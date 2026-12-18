@@ -3,6 +3,101 @@
 -- =====================================================================================
 
 -- ---------- Roles: los del gym se leen de gym_staff (solo gyms de la llamada); admin/editor siguen en user_roles ----------
+
+-- ---------- Puentes de auth ----------
+-- Estas funciones de Mundo Fit las llama el rol del gym, que en Supabase no puede usar
+-- el esquema auth. Mismo cuerpo; solo cambia auth.uid() -> athlete3_private.uid()
+-- y auth.users -> athlete3_private.auth_users.
+grant execute on function athlete3_private.uid() to authenticated;
+
+CREATE OR REPLACE FUNCTION athlete3_private.display_name_of(p_uid uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select left(coalesce(nullif(btrim(p.display_name), ''), nullif(btrim(u.raw_user_meta_data ->> 'full_name'), ''),
+                       nullif(split_part(u.email, '@', 1), ''), 'Usuario'), 80)
+  from athlete3_private.auth_users u left join athlete3.profiles p on p.id = u.id
+  where u.id = p_uid
+$function$;
+
+CREATE OR REPLACE FUNCTION athlete3_private.require_user_id()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := athlete3_private.uid();
+begin
+  if v_uid is null then
+    raise exception using errcode = '28000', message = 'ATHLETE:UNAUTHENTICATED';
+  end if;
+  return v_uid;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION athlete3_private.tg_synced_row()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := athlete3_private.uid();
+  v_is_end_user boolean := current_user in ('authenticated', 'anon');
+  v_mutation uuid := nullif(current_setting('athlete3.mutation_id', true), '')::uuid;
+begin
+  if tg_op = 'INSERT' then
+    if v_is_end_user then
+      if v_uid is null then
+        raise exception using errcode = '28000', message = 'ATHLETE:UNAUTHENTICATED';
+      end if;
+      if new.user_id is not null and new.user_id <> v_uid then
+        raise exception using errcode = '42501', message = 'ATHLETE:FORBIDDEN',
+          detail = 'user_id no coincide con la identidad autenticada';
+      end if;
+      new.user_id := v_uid;
+    end if;
+    if new.user_id is not null then
+      perform athlete3_private.lock_user(new.user_id);
+    end if;
+    new.created_at := now();
+    new.updated_at := now();
+    new.revision := 1;
+    if new.deleted_at is not null then
+      raise exception using errcode = 'P0001', message = 'ATHLETE:VALIDATION_FAILED',
+        detail = 'no se puede crear un registro ya eliminado';
+    end if;
+  else
+    if new.id is distinct from old.id or new.user_id is distinct from old.user_id then
+      raise exception using errcode = '42501', message = 'ATHLETE:FORBIDDEN',
+        detail = 'id y user_id son inmutables';
+    end if;
+    if old.deleted_at is not null then
+      raise exception using errcode = 'P0001', message = 'ATHLETE:INVALID_STATE',
+        detail = 'el registro está eliminado';
+    end if;
+    if new.revision is distinct from old.revision then
+      raise exception using errcode = 'P0001', message = 'ATHLETE:CONFLICT',
+        detail = 'la revisión no coincide con la actual';
+    end if;
+    if old.user_id is not null then
+      perform athlete3_private.lock_user(old.user_id);
+    end if;
+    new.created_at := old.created_at;
+    new.updated_at := now();
+    new.revision := old.revision + 1;
+    if new.deleted_at is not null then
+      new.deleted_at := now();
+    end if;
+  end if;
+  new.change_seq := nextval('athlete3_private.change_seq');
+  new.last_mutation_id := v_mutation;
+  return new;
+end;
+$function$;
+
 create or replace function athlete3_private.has_role(p_uid uuid, p_role text)
 returns boolean language sql stable set search_path = '' as $$
   select case when p_role in ('admin', 'editor')
@@ -53,7 +148,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'status', a.status, 'branch', a.branch_slug, 'branchName', (select b.name from athlete3_private.gym_branches b where b.gym_id = a.gym_id and b.slug = a.branch_slug),
     'note', a.note)
   || case when p_for_pro then jsonb_build_object('clientId', a.client_id, 'clientName', athlete3_private.display_name_of(a.client_id),
-         'clientEmail', (select u.email from auth.users u where u.id = a.client_id), 'proNote', a.pro_note)
+         'clientEmail', (select u.email from athlete3_private.auth_users u where u.id = a.client_id), 'proNote', a.pro_note)
      else jsonb_build_object('professionalId', a.professional_id, 'professionalName', athlete3_private.display_name_of(a.professional_id),
          'canCancel', a.status = 'booked' and a.starts_at - now() >= interval '24 hours') end
 $$;
@@ -136,7 +231,7 @@ begin
       where (exists (select 1 from athlete3_private.gym_members m where m.user_id = h.user_id and m.gym_id = g.id)
              -- Mundo Fit (como antes): también a quien usa su app sin membresía, pero no a usuarios de ATHLETE.
              or (g.slug = 'mundo-fit' and not exists (select 1 from athlete3_private.gym_members m where m.user_id = h.user_id)
-                 and coalesce((select u.raw_user_meta_data->>'app' from auth.users u where u.id = h.user_id), '') <> 'athlete'))
+                 and coalesce((select u.raw_user_meta_data->>'app' from athlete3_private.auth_users u where u.id = h.user_id), '') <> 'athlete'))
         and h.birth_date is not null and (
         (extract(month from h.birth_date) = extract(month from v_today) and extract(day from h.birth_date) = extract(day from v_today))
         or (extract(month from h.birth_date) = 2 and extract(day from h.birth_date) = 29 and extract(month from v_today) = 2 and extract(day from v_today) = 28
