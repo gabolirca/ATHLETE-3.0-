@@ -1,46 +1,34 @@
-# Borrador · ATHLETE multi-gimnasio (NO aplicar todavía)
+# ATHLETE multi-gimnasio · migraciones (NO aplicar a producción todavía)
 
-Base única en el proyecto de Supabase que se va a pagar. ATHLETE es la app principal; cada gimnasio asociado
-(Mundo Fit, Power Strength, Power Milk…) es un registro en `athlete3.gyms` y todo lo suyo lleva `gym_id`.
-Se aplica **después** de que Mundo Fit esté aprobada en Apple y Google, primero en una copia de pruebas.
+Una sola base (proyecto de Supabase de Mundo Fit). Mundo Fit queda como un gym más (oculto en ATHLETE); ATHLETE es
+la app para los demás gyms y para usuarios individuales. Contrato para las apps: `docs/agentes/contrato-base.md`.
 
-## Archivos
-- `0001_tenancy_skeleton.sql` — Fase 1: `gyms`, equipo por gym (`gym_staff`), `gym_id` obligatorio en las 14 tablas
-  del gym, llaves compuestas (una sede/membresía de otro gym no se puede referenciar) y ayudantes
-  `require_gym_role` / `require_gym_member` / `my_gyms` / `platform_create_gym`.
-- `0001_isolation_test.sql` — pruebas con dos gyms. Se corrió sobre las 42 migraciones de Mundo Fit en un Postgres
-  local (PGlite): pasan todas (cada gym solo ve lo suyo, nadie lee las tablas directo, llaves compuestas, Mundo Fit
-  conserva sus 3 sedes).
+## Migraciones (se aplican DESPUÉS de las 42 de Mundo Fit, en este orden)
+1. `20261219000100_athlete3_gyms_schema.sql` — `gyms`, `gym_staff` (por sede), solicitudes de alta, decisión de historial,
+   `gym_id` en las 14 tablas del gym y en el chat, llaves compuestas, contexto del gym (`use_gym`, `context_gyms`).
+2. `20261219000200_athlete3_gyms_security.sql` — rol `athlete3_gym_exec` y reglas: las funciones del gym solo ven filas
+   de los gyms de la llamada aunque una consulta olvide filtrar.
+3. `20261219000300_athlete3_gyms_functions.sql` — **generado** con `tools/gen.py`: las 59 funciones del gym de Mundo
+   Fit con `p_gym_id` opcional (sin él, la app de Mundo Fit funciona igual).
+4. `20261219000400_athlete3_gyms_helpers.sql` — roles por gym, membresía con gracia por gym, estadísticas y caché por
+   gym, avisos diarios por gym (los de Mundo Fit con el mismo texto que hoy).
+5. `20261219000500_athlete3_gyms_api.sql` — nuevas: unirme a un gym, estado de membresía, historial de Mundo Fit,
+   solicitudes y bajas (recepción), sedes/membresías/marca/gracia (dueño), alta de gyms (LIRCA).
 
-## Reglas de aislamiento
-1. Tablas del gym en `athlete3_private`, RLS forzado y **sin políticas**: solo se tocan por RPC.
-2. Toda RPC del gym recibe `p_gym_id` y lo primero que hace es `require_gym_role(p_gym_id, …)` o
-   `require_gym_member(p_gym_id)`.
-3. Llaves foráneas compuestas `(gym_id, …)` entre tablas del gym.
-4. Datos personales (entrenos, nutrición, cuerpo, salud) son del usuario, sin `gym_id`. El gym solo ve lo que el socio
-   comparte con su coach/nutriólogo de ese gym (vínculo `pro_links` con `gym_id`).
-5. Prueba automática obligatoria por cada RPC: con el `gym_id` de otro gym debe responder FORBIDDEN.
+## Pruebas (Postgres 17 local, igual al de Supabase)
+- **Las 137 pruebas de base de Mundo Fit pasan** con estas migraciones encima (sin ellas también: 137).
+- `test_multigym.sql` con Mundo Fit, Power Strength y Power Milk: cada gym solo ve lo suyo, el dueño de uno no toca otro,
+  coach y chat por gym, recepción no lee tablas directo, gracia de 5 días (PS) y 7 (Mundo Fit), baja, historial.
+- Cómo correrlas: `tools/withpg.sh` arranca un Postgres local; `tools/reset.mjs <migraciones MF> <estas>` crea la base;
+  `tools/runsql.mjs test_multigym.sql` corre las pruebas; las de Mundo Fit con `npx vitest run` en su carpeta de tests.
 
-## Fase 2: RPC de Mundo Fit que deben recibir `p_gym_id` (45)
-appointment_pros, book_appointment, cancel_appointment, challenge_status, chat_mark_read, chat_messages_page,
-chat_send, chat_threads, chat_unread_count, coach_create_invite, coach_delete_template, coach_list_clients,
-coach_list_templates, coach_save_program, coach_save_template, current_user_is_admin, delete_my_account, gym_info,
-gym_routines, my_appointments, my_plan_files, pro_accept_invite, pro_add_plan_file, pro_agenda, pro_book_for,
-pro_client_health, pro_create_invite, pro_delete_plan_file, pro_end_link, pro_get_availability, pro_health_flags,
-pro_list_clients, pro_plan_files, pro_set_availability, pro_status, pro_update_appointment, staff_delete_routine,
-staff_list_members, staff_list_routines, staff_list_team, staff_order_routines, staff_save_routine,
-staff_set_challenge, staff_set_member, staff_set_roles.
-Después de la Fase 2, los roles del gym se borran de `user_roles` (quedan solo `admin` de LIRCA y `editor` de la
-biblioteca ATHLETE).
+## Al aplicar en producción (cuando Apple apruebe)
+1. Respaldo completo de la base.
+2. Aplicar las 5 en orden. Revisar con la app de Mundo Fit: entrar, entrenar, chat, citas, panel de recepción.
+3. Las migraciones de ATHLETE (`backend/supabase/migrations`: biblioteca, versión completa, etc.) se renumeran después
+   de estas; privacidad, salud y push ya existen en Mundo Fit y no se duplican.
 
-## Al juntar ATHLETE con Mundo Fit (cuidado)
-- **Fechas repetidas**: `20261120000100_athlete3_library` (ATHLETE) y `20261120000100_athlete3_chat` (Mundo Fit)
-  tienen el mismo número. Las de ATHLETE se renumeran después de las de Mundo Fit.
-- **Roles**: varias migraciones reescriben el `check` de `user_roles` con su propia lista. La lista final debe ser
-  `admin, editor, nutritionist, coach, staff, owner` (o solo `admin, editor` tras la Fase 2).
-- **Duplicados**: privacidad, ficha de salud y push ya existen en Mundo Fit; de ATHLETE solo entran biblioteca,
-  versión completa (`entitlements`, con `source = 'gym_membership'` + `gym_id`) y lo híbrido que falte.
-
-## Fase 3
-- App: selector de "gym activo" (`my_gyms`), marca del gym desde `gyms.brand`, ATHLETE solo si no hay gym.
-- Panel: cada gym entra a su panel con su `gym_id`; LIRCA ve la lista de gyms.
+## Pendientes conocidos
+- Recepción por sede (`gym_staff.branch_slug`): ya existe el dato; falta que las listas de recepción filtren por sede.
+- `coach_comments.gym_id`: se dejó fuera para no cambiar lo que sincroniza la app de Mundo Fit.
+- La app ATHLETE debe registrar cuentas con `app = 'athlete'` (ver contrato).
