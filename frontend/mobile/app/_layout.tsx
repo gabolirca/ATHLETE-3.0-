@@ -12,6 +12,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { AthleteDataProvider, useAthleteData } from '@/data/AthleteDataProvider';
 import { OfficialTrainingProvider } from '@/data/OfficialTrainingProvider';
 import { AccountProvider } from '@/account/AccountProvider';
+import { PrivacyGate } from '@/account/PrivacyGate';
 import type { OpenErrorSelection } from '@athlete/data';
 import { BrandIntro } from '@/brand/BrandIntro';
 import { useFonts } from 'expo-font';
@@ -102,7 +103,9 @@ function RootStorageGate() {
     return (
       <AccountProvider>
         <OfficialTrainingProvider>
-          <AppStack />
+          <PrivacyGate>
+            <AppStack />
+          </PrivacyGate>
         </OfficialTrainingProvider>
       </AccountProvider>
     );

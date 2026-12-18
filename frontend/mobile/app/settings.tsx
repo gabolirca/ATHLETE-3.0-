@@ -4,9 +4,10 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { IconTile, TILE } from '@/components/IconTile';
 import { useAvatar } from '@/profile/avatar';
 import { useOptionalAccount } from '@/account/AccountProvider';
-import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { AccountCard } from '@/account/AccountCard';
+import { PRIVACY_URL } from '@/account/deleteAccount';
 import { AppInput } from '@/components/AppInput';
 import { Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
@@ -115,6 +116,19 @@ export default function SettingsScreen() {
 
     <NutritionSettingsCard/>
     <AccountCard/>
+
+    <Section title="PRIVACIDAD">
+      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={s.row}>
+        <IconTile icon="shield-lock-outline" color={TILE.teal}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Aviso de privacidad</Text><Text style={s.rowDetail}>Qué datos guardamos, para qué y tus derechos</Text></View>
+        <Ionicons name="open-outline" size={17} color={colors.secondary}/>
+      </Pressable>
+      {signedIn ? <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi cuenta" onPress={() => router.push('/account/delete' as never)} style={s.row}>
+        <IconTile icon="account-remove-outline" color={TILE.pink}/>
+        <View style={s.flex}><Text style={[s.rowTitle, { color: colors.red }]}>Eliminar mi cuenta</Text><Text style={s.rowDetail}>Borra tu cuenta y todos tus datos para siempre</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      </Pressable> : null}
+    </Section>
 
     {status ? <Text accessibilityRole={status.ok ? undefined : 'alert'} style={[s.status, { color: status.ok ? colors.green : colors.red }]}>{status.ok ? '✓ ' : ''}{status.text}</Text> : null}
 
