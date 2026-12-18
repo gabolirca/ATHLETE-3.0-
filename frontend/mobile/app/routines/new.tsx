@@ -14,6 +14,7 @@ import { RoutineInputSchema } from '@/data/trainingSchemas';
 import type { Exercise } from '@/data/trainingTypes';
 import { colors, themed } from '@/theme/colors';
 import { RoutineDiagnosisCard, topMuscle } from '@/routines/diagnosis';
+import { showLocked, useFullVersion } from '@/plan/fullVersion';
 import { RoutineBadge, RoutineStylePicker, setRoutineStyle, suggestRoutineStyle, type RoutineStyle } from '@/routines/routineStyle';
 
 type PlannedExercise = Exercise & { sets: string; reps: string; restSeconds: string; version: number };
@@ -32,6 +33,7 @@ export default function NewRoutineScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
   const { ready, error: dataError } = useLocalDataReady();
+  const plan = useFullVersion();
   const [name, setName] = useState('');
   const [chosenStyle, setChosenStyle] = useState<RoutineStyle | null>(null);
   const [showStyle, setShowStyle] = useState(false);
@@ -118,7 +120,7 @@ export default function NewRoutineScreen() {
       <Eyebrow>{selected.length ? 'AGREGAR MÁS EJERCICIOS' : 'ELIGE EJERCICIOS'}</Eyebrow>
       <Ionicons name={showPicker ? 'chevron-up' : 'chevron-down'} size={18} color={colors.secondary}/>
     </Pressable>
-    {showPicker ? <ExercisePicker selectedIds={selected.map((item) => item.id)} multi onSelect={toggleExercise} /> : null}
+    {showPicker ? <ExercisePicker selectedIds={selected.map((item) => item.id)} multi onSelect={toggleExercise} lockFull={!plan.full} onLocked={(e) => showLocked(e.name)} /> : null}
   </Screen>;
 }
 

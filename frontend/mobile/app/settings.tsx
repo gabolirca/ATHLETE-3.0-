@@ -8,6 +8,7 @@ import { Image, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react
 import Constants from 'expo-constants';
 import { AccountCard } from '@/account/AccountCard';
 import { PRIVACY_URL } from '@/account/deleteAccount';
+import { sourceLabel, useFullVersion } from '@/plan/fullVersion';
 import { AppInput } from '@/components/AppInput';
 import { Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
@@ -52,6 +53,7 @@ export default function SettingsScreen() {
   const nameDraft = useRef('');
   const avatar = useAvatar();
   const account = useOptionalAccount();
+  const plan = useFullVersion();
   const signedIn = account?.auth?.status === 'signed_in' ? account.auth : null;
 
   useFocusEffect(useCallback(() => {
@@ -82,6 +84,12 @@ export default function SettingsScreen() {
         <Text style={s.meName} numberOfLines={1}>{prefs?.displayName || 'Tu nombre'}</Text>
         <Text style={s.rowDetail} numberOfLines={1}>{signedIn?.user.email ?? 'Sin cuenta: tus datos viven en este teléfono'}</Text>
       </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+    </Pressable>
+
+    <Pressable accessibilityRole="button" accessibilityLabel="Versión completa" onPress={() => router.push('/plan' as never)} style={[s.me, plan.full && { borderColor: colors.green }]}>
+      <IconTile icon={plan.full ? 'star-circle' : 'lock-open-outline'} color={TILE.blue}/>
+      <View style={s.flex}><Text style={s.rowTitle}>{plan.full ? 'Versión completa' : 'Versión gratis'}</Text><Text style={s.rowDetail}>{plan.full ? sourceLabel(plan.source) : 'Ver qué trae la versión completa'}</Text></View>
       <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
     </Pressable>
 

@@ -296,11 +296,20 @@ async function renderTeam() {
     <div class="card" style="margin-top:18px">${(data ?? []).map((m) => `<div class="row spread" style="padding:10px 0;border-top:1px solid var(--border)">
       <div><b>${esc(m.email)}</b> <span class="chip">${m.role === 'admin' ? 'DUEÑO' : 'COACH'}</span></div>
       ${m.role === 'editor' ? `<button class="btn danger" data-rm="${esc(m.email)}">Quitar</button>` : ''}</div>`).join('')}
-      <form class="row" id="addf" style="margin-top:16px"><input type="email" id="addem" placeholder="correo@del-coach.com" required style="flex:1;min-width:220px"><button class="btn primary">Agregar coach</button></form></div>`;
+      <form class="row" id="addf" style="margin-top:16px"><input type="email" id="addem" placeholder="correo@del-coach.com" required style="flex:1;min-width:220px"><button class="btn primary">Agregar coach</button></form></div>
+    <h2>VERSIÓN COMPLETA DE CORTESÍA</h2>
+    <div class="card"><p class="muted" style="margin-top:0">Regala la versión completa por unos días (testers, coaches, promociones). 0 días la quita. La persona debe tener cuenta.</p>
+      <form class="row" id="courf"><input type="email" id="couem" placeholder="correo@de-la-persona.com" required style="flex:1;min-width:220px"><input type="number" id="coudays" min="0" max="3660" value="30" style="width:110px"><button class="btn primary">Guardar cortesía</button></form></div>`;
   document.getElementById('addf').onsubmit = async (e) => {
     e.preventDefault();
     const { error: err } = await sb.rpc('library_set_editor', { p_email: document.getElementById('addem').value, p_enabled: true });
     err ? fail(err) : (toast('Coach agregado.'), renderTeam());
+  };
+  document.getElementById('courf').onsubmit = async (e) => {
+    e.preventDefault();
+    const days = Number(document.getElementById('coudays').value);
+    const { data: r, error: err } = await sb.rpc('grant_courtesy', { p_email: document.getElementById('couem').value, p_days: days });
+    err ? fail(err) : toast(r?.until ? `Cortesía hasta el ${new Date(r.until).toLocaleDateString('es-MX')}.` : 'Cortesía quitada.');
   };
   $app.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => {
     if (!confirm(`¿Quitar a ${b.dataset.rm} del equipo?`)) return;

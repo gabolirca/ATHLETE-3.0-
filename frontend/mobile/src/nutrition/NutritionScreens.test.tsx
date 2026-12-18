@@ -16,6 +16,8 @@ const mockNutrition = {
   setTarget: jest.fn().mockResolvedValue({}),
 };
 
+const mockPlan = { full: true, loading: false, source: 'courtesy', expiresAt: null, trialUsed: false, signedIn: true, refresh: jest.fn(), startTrial: jest.fn() };
+jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => mockPlan }));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
@@ -110,4 +112,13 @@ test('el calendario elige un día pasado y no deja elegir días futuros', async 
   expect(firstOfPrev).toBeTruthy();
   await fireEvent.press(firstOfPrev!);
   await waitFor(() => expect(mockNutrition.loadDay.mock.calls.at(-1)?.[0]).not.toBe(today));
+});
+
+test('versión gratis: Nutrición muestra el candado y lleva a la versión completa', async () => {
+  mockPlan.full = false;
+  try {
+    const screen = await render(<NutritionScreen />);
+    expect(screen.getByText('Tu nutrición, en la versión completa')).toBeTruthy();
+    expect(screen.getByText('Ver versión completa')).toBeTruthy();
+  } finally { mockPlan.full = true; }
 });
