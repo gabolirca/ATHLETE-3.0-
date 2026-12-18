@@ -94,6 +94,11 @@ export default function SettingsScreen() {
         <View style={s.flex}><Text style={s.rowTitle}>Mi meta</Text><Text style={s.rowDetail}>{summary || 'Contesta 4 preguntas para empezar'}</Text></View>
         <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
       </Pressable>
+      {signedIn ? <Pressable accessibilityRole="button" accessibilityLabel="Salud y lesiones" onPress={() => router.push('/health' as never)} style={s.row}>
+        <IconTile icon="medical-bag" color={TILE.pink}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Salud y lesiones</Text><Text style={s.rowDetail}>Molestias, condiciones y fecha de nacimiento para entrenar seguro</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      </Pressable> : null}
     </Section>
 
     <Section title="ENTRENAMIENTO">

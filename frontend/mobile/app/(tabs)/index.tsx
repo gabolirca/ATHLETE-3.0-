@@ -21,6 +21,7 @@ import { weekDays } from '@/lib/week';
 import { daySummary, modalityInfo, todayWeekday } from '@/program/format';
 import { useProgram, useStartDay } from '@/program/useProgram';
 import { DailyWeightCard } from '@/progress/DailyWeightCard';
+import { HealthPromptCard } from '@/health/HealthPromptCard';
 import { localDateOfDevice } from '@/lib/localDate';
 import { getOnboardingDone } from '@/settings/devicePrefs';
 import { colors, themed } from '@/theme/colors';
@@ -191,6 +192,7 @@ export default function HomeScreen() {
       {weeksStreak > 0 ? <Text style={s.muted}>Racha: {weeksStreak} {weeksStreak === 1 ? 'semana' : 'semanas'} cumpliendo tu meta 🔥</Text> : null}
     </Pressable>
 
+    <HealthPromptCard/>
     {repository ? <DailyWeightCard repository={repository}/> : null}
 
     <StreakCelebration from={party?.from ?? 0} to={party?.to ?? null} onClose={() => { if (party) void setSeenStreak(party.to); setParty(null); }}/>
