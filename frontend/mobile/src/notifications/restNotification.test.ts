@@ -25,7 +25,8 @@ test('el fin de descanso usa el sonido del sistema y se marca para sonar con la 
 
 test('con la app abierta: el descanso suena sin banner; otras notificaciones no suenan', () => {
   expect(foregroundBehavior({ kind: 'rest-end' })).toEqual({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: true, shouldSetBadge: false });
-  expect(foregroundBehavior(undefined).shouldPlaySound).toBe(false);
+  // Un aviso push (no es fin de descanso) se muestra como banner y suena.
+  expect(foregroundBehavior({ kind: 'push' })).toEqual({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false });
 });
 
 test('descansos de menos de 2 segundos no programan aviso', async () => {

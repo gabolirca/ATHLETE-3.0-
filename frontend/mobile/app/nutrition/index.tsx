@@ -18,6 +18,7 @@ import { PlanView } from '@/nutrition/PlanView';
 import { FEATURES } from '@/config/features';
 import { TARGET_SOURCE_LABEL } from '@/nutrition/targetLabels';
 import { colors, themed } from '@/theme/colors';
+import { NutritionGate } from '@/plan/NutritionGate';
 import { BrandHeader } from '@/brand/BrandHeader';
 
 type DayState = { meals: MealEntry[]; summary: NutritionDaySummary; target: NutritionTarget | null; plan: NutritionPlan | null } | null;
@@ -238,4 +239,4 @@ const s = themed(() => StyleSheet.create({
   hint: { color: colors.secondary, fontSize: 11, lineHeight: 16 },
 }));
 
-export default function NutritionStackScreen() { return <NutritionScreen/>; }
+export default function NutritionStackScreen() { return <NutritionGate><NutritionScreen/></NutritionGate>; }

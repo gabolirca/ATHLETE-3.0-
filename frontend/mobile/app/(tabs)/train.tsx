@@ -12,6 +12,7 @@ import type { Exercise, Routine, TrainingOverview } from '@/data/trainingTypes';
 import { HybridCard } from '@/program/HybridCard';
 import { useProgram } from '@/program/useProgram';
 import { routineFocus, topMuscle } from '@/routines/diagnosis';
+import { FREE_LIMITS, canCreateRoutine, showLocked, useFullVersion } from '@/plan/fullVersion';
 import { RoutineBadge, RoutineStyleSheet, suggestRoutineStyle, useRoutineStyles, type RoutineStyle } from '@/routines/routineStyle';
 import { useAppRefresh } from '@/brand/useAppRefresh';
 import { colors, themed } from '@/theme/colors';
@@ -34,6 +35,7 @@ export default function TrainScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
   const hybrid = useProgram();
+  const plan = useFullVersion();
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [overview, setOverview] = useState<TrainingOverview | null>(null);
   const [catalog, setCatalog] = useState<Map<string, Exercise>>(new Map());
@@ -80,7 +82,9 @@ export default function TrainScreen() {
         return <RowCard key={r.id} title={r.name} detail={`${r.exercises.length} ejercicios${focus ? ` · ${focus}` : ''}`} label={`Empezar ${r.name}`} onPress={() => void openRoutine(r)}
           leading={<Pressable accessibilityRole="button" accessibilityLabel={`Cambiar ícono de ${r.name}`} hitSlop={6} onPress={() => setStyling({ routine: r, style })}><RoutineBadge style={style}/></Pressable>}/>;
       })}
-      <RowCard icon="plus-circle-outline" title="Crear rutina" detail="Elige ejercicios, series y descansos" onPress={() => router.push('/routines/new')}/>
+      {canCreateRoutine(plan.full, routines.length)
+        ? <RowCard icon="plus-circle-outline" title="Crear rutina" detail={plan.full ? 'Elige ejercicios, series y descansos' : `Llevas ${routines.length} de ${FREE_LIMITS.routines} rutinas propias`} onPress={() => router.push('/routines/new')}/>
+        : <RowCard icon="lock-outline" title="Más rutinas propias" detail="Rutinas ilimitadas en la versión completa" onPress={() => showLocked('Rutinas ilimitadas')}/>}
       <RowCard icon="lightning-bolt" title="Sesión libre" detail="Sin rutina: agrega ejercicios sobre la marcha" onPress={() => router.push('/workout/new')}/>
     </View>
 

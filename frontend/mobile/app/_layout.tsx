@@ -12,10 +12,12 @@ import { ActionButton } from '@/components/ActionButton';
 import { AthleteDataProvider, useAthleteData } from '@/data/AthleteDataProvider';
 import { OfficialTrainingProvider } from '@/data/OfficialTrainingProvider';
 import { AccountProvider } from '@/account/AccountProvider';
+import { PrivacyGate } from '@/account/PrivacyGate';
 import type { OpenErrorSelection } from '@athlete/data';
 import { BrandIntro } from '@/brand/BrandIntro';
 import { useFonts } from 'expo-font';
 import { FONT_FILES } from '@/theme/fonts';
+import { setupAppNotifications } from '@/notifications/restNotification';
 
 /** Vuelve a dibujar al cambiar de tema (claro/oscuro) sin cerrar la app. */
 function useThemeVersion(): number {
@@ -26,6 +28,7 @@ function useThemeVersion(): number {
 
 export default function RootLayout() {
   useFonts(FONT_FILES); // mientras carga se ve la fuente del sistema: no bloquea el arranque
+  useEffect(() => { void setupAppNotifications().catch(() => undefined); }, []); // manejador y canal de avisos listos
   useThemeVersion();
   return (
     <SafeAreaProvider>
@@ -102,7 +105,9 @@ function RootStorageGate() {
     return (
       <AccountProvider>
         <OfficialTrainingProvider>
-          <AppStack />
+          <PrivacyGate>
+            <AppStack />
+          </PrivacyGate>
         </OfficialTrainingProvider>
       </AccountProvider>
     );

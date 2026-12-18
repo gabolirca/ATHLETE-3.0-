@@ -11,6 +11,7 @@ import { ACTIVITIES, describeCardio, type UnitSystem } from '@/cardio/cardioForm
 import { mergeHistory } from '@/data/history';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { HistoryItem } from '@/data/trainingTypes';
+import { FREE_LIMITS, historyCutoff, useFullVersion } from '@/plan/fullVersion';
 import { colors, themed } from '@/theme/colors';
 
 const when = (iso: string) => new Date(iso).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
@@ -21,6 +22,11 @@ export default function HistoryScreen() {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [unitSystem, setUnitSystem] = useState<UnitSystem>('metric');
   const [error, setError] = useState(false);
+  // Versión gratis: últimos días. Lo anterior no se borra; se ve con la versión completa.
+  const plan = useFullVersion();
+  const cutoff = historyCutoff(plan.full);
+  const shown = cutoff ? items.filter((i) => new Date(i.startedAt) >= cutoff) : items;
+  const hidden = items.length - shown.length;
   const load = useCallback(() => {
     if (!repository) return;
     Promise.all([repository.listHistory(), repository.listCardio(), repository.getPreferences().catch(() => null)])
@@ -33,11 +39,12 @@ export default function HistoryScreen() {
     <View><Eyebrow>FUERZA Y CARDIO · ESTE DISPOSITIVO</Eyebrow><Title>Historial</Title></View>
     {error ? <EmptyState icon="alert-circle-outline" title="No pudimos leer el historial" detail="Tus registros se conservan en el almacenamiento local." action="Reintentar" onAction={load}/> : null}
     {!items.length && !error ? <EmptyState icon="time-outline" title="Aún no tienes actividad" detail="Cuando completes un entrenamiento o registres cardio, aparecerá aquí." action="Iniciar entrenamiento" onAction={() => router.push('/workout/new')}/> : null}
-    {items.map((item) => item.kind === 'strength'
+    {shown.map((item) => item.kind === 'strength'
       ? <Pressable key={`s-${item.workout.id}`} accessibilityRole="button" accessibilityLabel={`Ver sesión del ${new Date(item.startedAt).toLocaleDateString('es-MX')}`} onPress={() => router.push(`/history/${item.workout.id}`)}>
           <Card><Row><View style={s.heading}><View style={s.icon}><Ionicons name="barbell-outline" size={18} color={colors.blue}/></View><View><Label>Entrenamiento de fuerza</Label><Text style={s.detail}>{when(item.startedAt)}</Text></View></View><Ionicons name="chevron-forward" size={16} color={colors.muted}/></Row><Row><Text style={s.detail}>{item.workout.exerciseCount} ejercicios · {item.workout.setCount} series · {item.workout.durationMinutes ?? 0} min</Text><LocalSaveBadge status={item.workout.syncStatus}/></Row></Card>
         </Pressable>
       : <CardioRow key={`c-${item.cardio.id}`} item={item} unitSystem={unitSystem} onPress={() => router.push(`/cardio/${item.cardio.id}`)}/>)}
+    {hidden > 0 ? <Pressable accessibilityRole="button" onPress={() => router.push('/plan' as never)}><Card><Row><View style={s.heading}><View style={s.icon}><Ionicons name="lock-closed" size={18} color={colors.blue}/></View><View style={s.flex}><Label>{hidden} {hidden === 1 ? 'registro anterior' : 'registros anteriores'}</Label><Text style={s.detail}>Ves los últimos {FREE_LIMITS.historyDays} días. Tu historial completo está guardado: se ve en la versión completa.</Text></View></View></Row></Card></Pressable> : null}
   </Screen>;
 }
 
@@ -49,4 +56,4 @@ function CardioRow({ item, unitSystem, onPress }: { item: Extract<HistoryItem, {
   </Pressable>;
 }
 
-const s=themed(() => StyleSheet.create({heading:{flexDirection:'row',alignItems:'center',gap:11},icon:{width:40,height:40,borderRadius:13,backgroundColor:colors.accentSoft,alignItems:'center',justifyContent:'center'},cardioIcon:{backgroundColor:colors.greenSoft},detail:{color:colors.secondary,fontSize:11,marginTop:4}}));
+const s=themed(() => StyleSheet.create({flex:{flex:1},heading:{flexDirection:'row',alignItems:'center',gap:11,flex:1},icon:{width:40,height:40,borderRadius:13,backgroundColor:colors.accentSoft,alignItems:'center',justifyContent:'center'},cardioIcon:{backgroundColor:colors.greenSoft},detail:{color:colors.secondary,fontSize:11,marginTop:4}}));

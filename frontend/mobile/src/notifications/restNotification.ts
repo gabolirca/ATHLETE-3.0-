@@ -11,6 +11,8 @@ import * as Notifications from 'expo-notifications';
 /** Sonido del aviso: el del sistema. Para uno propio, agrégalo en app.json (expo-notifications → sounds) y pon aquí su nombre. */
 export const APP_SOUND = 'default';
 const ANDROID_CHANNEL = 'descanso';
+/** Canal de los avisos push en Android. */
+export const PUSH_CHANNEL = 'avisos';
 const REST_KIND = 'rest-end';
 
 let scheduledId: string | null = null;
@@ -18,10 +20,34 @@ let permission: 'unknown' | 'granted' | 'denied' = 'unknown';
 let handlerSet = false;
 let channelReady = false;
 
-/** Qué hacer con una notificación que llega con la app abierta: el fin de descanso suena; lo demás, nada. */
+/**
+ * Qué hacer con una notificación que llega con la app abierta: el fin de descanso solo suena (el temporizador ya está
+ * en pantalla); un aviso push (mensaje, rutina, cita) se muestra como banner; lo demás, nada.
+ */
 export function foregroundBehavior(data: Record<string, unknown> | undefined) {
   const rest = data?.kind === REST_KIND;
-  return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: rest, shouldSetBadge: false };
+  return { shouldShowBanner: !rest, shouldShowList: !rest, shouldPlaySound: true, shouldSetBadge: false };
+}
+
+export function installNotificationHandler() { setHandler(); }
+
+/** Android 8+: el sonido lo fija el canal. Crea el canal de avisos. */
+export async function ensurePushChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    await Notifications.setNotificationChannelAsync(PUSH_CHANNEL, {
+      name: 'Avisos de ATHLETE', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 120, 250],
+    });
+  } catch { /* sin canal: Android usa el de por defecto */ }
+}
+
+/**
+ * Al abrir la app (con o sin cuenta): manejador de primer plano y canales listos, para que cualquier aviso que llegue
+ * (aunque todavía no se haya registrado el teléfono en esta apertura) suene.
+ */
+export async function setupAppNotifications(): Promise<void> {
+  setHandler();
+  await Promise.all([ensurePushChannel(), ensureChannel()]);
 }
 
 function setHandler() {

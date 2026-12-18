@@ -1,20 +1,23 @@
 import React from 'react';
+import { localDateOfDevice } from '@/lib/localDate';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const today = new Date().toISOString();
+// Fecha LOCAL del teléfono (no la de UTC): de noche en México, UTC ya va en el día siguiente (y en domingo, en la otra semana).
+const todayLocal = localDateOfDevice(new Date());
 const mockRepository = {
   getWeeklyLoad: jest.fn().mockResolvedValue(null), listPrograms: jest.fn().mockResolvedValue([]), programWeeks: jest.fn().mockResolvedValue([]), getBenchmarks: jest.fn().mockResolvedValue([]),
   getProgress: jest.fn().mockResolvedValue({ weeklyVolumeKg: 0, sessionsThisMonth: 4, dailyVolumeKg: [], measurements: [
     { id: 'm1', type: 'weight_kg', value: 78, unit: 'kg', measuredAt: new Date(Date.now() - 28 * 86_400_000).toISOString(), localVersion: null, serverVersion: null, syncStatus: 'synced' },
     { id: 'm2', type: 'weight_kg', value: 76.5, unit: 'kg', measuredAt: today, localVersion: null, serverVersion: null, syncStatus: 'synced' },
-  ], records: [{ exerciseId: 'e1', exerciseName: 'Sentadilla', weightKg: 100, reps: 5, measuredAt: today, e1rm: { valueKg: 116.7, weightKg: 100, reps: 5, localDate: today.slice(0, 10) } }] }),
+  ], records: [{ exerciseId: 'e1', exerciseName: 'Sentadilla', weightKg: 100, reps: 5, measuredAt: today, e1rm: { valueKg: 116.7, weightKg: 100, reps: 5, localDate: todayLocal } }] }),
   getOverview: jest.fn().mockResolvedValue({ sessionsThisWeek: 3, activityMinutesThisWeek: 0, pendingSyncCount: 0, latestWorkout: null }),
   getWeeklyMuscleVolume: jest.fn().mockResolvedValue({ items: [], totalSets: 0, sessions: 0 }),
   getStreak: jest.fn().mockResolvedValue({ days: { current: 4, best: 9, todayDone: true, atRisk: false, daysSinceLast: 0 }, weeks: { current: 3, best: 3 }, programName: null }),
   getBodyGoals: jest.fn().mockResolvedValue({ weight_kg: 75, waist_cm: null, chest_cm: null, hip_cm: null }),
   getAthleteProfile: jest.fn().mockResolvedValue({ displayName: 'Gabo', goals: ['Bajar grasa', '5 días por semana'], experienceLevel: null, heightCm: null, weightKg: null, sports: [] }),
   addBodyMeasurement: jest.fn().mockResolvedValue(undefined), tombstoneBodyMeasurement: jest.fn(), saveBodyGoal: jest.fn(),
-  listCardio: jest.fn().mockResolvedValue([{ localDate: today.slice(0, 10) }]),
+  listCardio: jest.fn().mockResolvedValue([{ localDate: todayLocal }]),
   listHistory: jest.fn().mockResolvedValue([{ startedAt: today, setCount: 18 }, { startedAt: today, setCount: 12 }]), getPreferences: jest.fn().mockResolvedValue({ unitSystem: 'metric' }),
 };
 jest.mock('expo-router', () => {

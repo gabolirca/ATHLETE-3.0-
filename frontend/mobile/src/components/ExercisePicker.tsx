@@ -36,10 +36,13 @@ function ChipRow({ label, values, selected, onSelect }: { label: string; values:
   </ScrollView>;
 }
 
-export function ExercisePicker({ selectedIds = [], onSelect, multi = false }: {
+export function ExercisePicker({ selectedIds = [], onSelect, multi = false, lockFull = false, onLocked }: {
   selectedIds?: string[];
   onSelect: (exercise: Exercise) => void;
   multi?: boolean;
+  /** Versión gratis: los ejercicios de la versión completa se ven con candado y no se pueden agregar. */
+  lockFull?: boolean;
+  onLocked?: (exercise: Exercise) => void;
 }) {
   const repository = useTrainingRepository();
   const [query, setQuery] = useState('');
@@ -72,13 +75,14 @@ export function ExercisePicker({ selectedIds = [], onSelect, multi = false }: {
       <Text style={styles.count}>{visible.length} {visible.length === 1 ? 'ejercicio' : 'ejercicios'}{multi && selectedIds.length ? ` · ${selectedIds.length} elegidos` : ''}</Text>
       {visible.length === 0 ? <Text style={styles.empty}>No encontramos ejercicios con esa búsqueda o filtros.</Text> : visible.map((exercise) => {
         const selected = selectedIds.includes(exercise.id);
-        return <Pressable key={exercise.id} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${exercise.name}${exercise.tier === 'pro' ? ', Pro' : ''}`} onPress={() => onSelect(exercise)}>
+        const locked = lockFull && exercise.tier === 'pro' && !selected;
+        return <Pressable key={exercise.id} accessibilityRole="button" accessibilityState={{ selected, disabled: locked }} accessibilityLabel={`${exercise.name}${exercise.tier === 'pro' ? ', Pro' : ''}`} onPress={() => (locked ? onLocked?.(exercise) : onSelect(exercise))}>
           <Card accent={selected ? colors.blue : undefined}><View style={styles.exercise}>
             <View style={styles.flex}>
               <View style={styles.nameRow}><Label>{exercise.name}</Label>{exercise.tier === 'pro' ? <Text style={styles.pro}>PRO</Text> : null}{exercise.isCustom ? <Text style={styles.mine}>TUYO</Text> : null}</View>
               <Text style={styles.meta}>{exercise.muscleGroup} · {exercise.equipment ?? 'Sin equipo'}{exercise.mechanics === 'compound' ? ' · Compuesto' : exercise.mechanics === 'isolation' ? ' · Aislamiento' : ''}</Text>
             </View>
-            <Text style={styles.select}>{selected ? (multi ? '✓' : 'Añadido') : (multi ? '＋' : 'Añadir')}</Text>
+            {locked ? <Text style={styles.lock}>🔒</Text> : <Text style={styles.select}>{selected ? (multi ? '✓' : 'Añadido') : (multi ? '＋' : 'Añadir')}</Text>}
           </View></Card>
         </Pressable>;
       })}
@@ -98,6 +102,7 @@ const styles = themed(() => StyleSheet.create({
   exercise: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   flex: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  lock: { fontSize: 14 },
   pro: { color: colors.amber, fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: colors.amber, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
   mine: { color: colors.accentText, fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: colors.accentText, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
   meta: { color: colors.secondary, fontSize: 11, marginTop: 5 },

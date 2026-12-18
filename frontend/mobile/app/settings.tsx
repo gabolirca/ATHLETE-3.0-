@@ -4,9 +4,11 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { IconTile, TILE } from '@/components/IconTile';
 import { useAvatar } from '@/profile/avatar';
 import { useOptionalAccount } from '@/account/AccountProvider';
-import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { AccountCard } from '@/account/AccountCard';
+import { PRIVACY_URL } from '@/account/deleteAccount';
+import { sourceLabel, useFullVersion } from '@/plan/fullVersion';
 import { AppInput } from '@/components/AppInput';
 import { Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
@@ -51,6 +53,7 @@ export default function SettingsScreen() {
   const nameDraft = useRef('');
   const avatar = useAvatar();
   const account = useOptionalAccount();
+  const plan = useFullVersion();
   const signedIn = account?.auth?.status === 'signed_in' ? account.auth : null;
 
   useFocusEffect(useCallback(() => {
@@ -84,6 +87,12 @@ export default function SettingsScreen() {
       <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
     </Pressable>
 
+    <Pressable accessibilityRole="button" accessibilityLabel="Versión completa" onPress={() => router.push('/plan' as never)} style={[s.me, plan.full && { borderColor: colors.green }]}>
+      <IconTile icon={plan.full ? 'star-circle' : 'lock-open-outline'} color={TILE.blue}/>
+      <View style={s.flex}><Text style={s.rowTitle}>{plan.full ? 'Versión completa' : 'Versión gratis'}</Text><Text style={s.rowDetail}>{plan.full ? sourceLabel(plan.source) : 'Ver qué trae la versión completa'}</Text></View>
+      <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+    </Pressable>
+
     <Section title="TU PERFIL">
       {prefs ? <AppInput label="Tu nombre" defaultValue={prefs.displayName} onChangeText={(v) => { nameDraft.current = v; }}
         onBlur={() => { if (nameDraft.current.trim() !== prefs.displayName) void save({ displayName: nameDraft.current.trim() }); }}
@@ -93,6 +102,11 @@ export default function SettingsScreen() {
         <View style={s.flex}><Text style={s.rowTitle}>Mi meta</Text><Text style={s.rowDetail}>{summary || 'Contesta 4 preguntas para empezar'}</Text></View>
         <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
       </Pressable>
+      {signedIn ? <Pressable accessibilityRole="button" accessibilityLabel="Salud y lesiones" onPress={() => router.push('/health' as never)} style={s.row}>
+        <IconTile icon="medical-bag" color={TILE.pink}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Salud y lesiones</Text><Text style={s.rowDetail}>Molestias, condiciones y fecha de nacimiento para entrenar seguro</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      </Pressable> : null}
     </Section>
 
     <Section title="ENTRENAMIENTO">
@@ -115,6 +129,19 @@ export default function SettingsScreen() {
 
     <NutritionSettingsCard/>
     <AccountCard/>
+
+    <Section title="PRIVACIDAD">
+      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={s.row}>
+        <IconTile icon="shield-lock-outline" color={TILE.teal}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Aviso de privacidad</Text><Text style={s.rowDetail}>Qué datos guardamos, para qué y tus derechos</Text></View>
+        <Ionicons name="open-outline" size={17} color={colors.secondary}/>
+      </Pressable>
+      {signedIn ? <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi cuenta" onPress={() => router.push('/account/delete' as never)} style={s.row}>
+        <IconTile icon="account-remove-outline" color={TILE.pink}/>
+        <View style={s.flex}><Text style={[s.rowTitle, { color: colors.red }]}>Eliminar mi cuenta</Text><Text style={s.rowDetail}>Borra tu cuenta y todos tus datos para siempre</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      </Pressable> : null}
+    </Section>
 
     {status ? <Text accessibilityRole={status.ok ? undefined : 'alert'} style={[s.status, { color: status.ok ? colors.green : colors.red }]}>{status.ok ? '✓ ' : ''}{status.text}</Text> : null}
 

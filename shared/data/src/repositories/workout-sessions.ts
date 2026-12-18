@@ -53,20 +53,37 @@ export class LocalWorkoutSessionRepository extends Repository implements Workout
     return row;
   }
 
-  private async detail(session: LocalRow, tx?: SqlExecutor): Promise<WorkoutSessionDetail> {
-    const exercises = await this.store.select('session_exercise', 'WHERE session_id = ? AND deleted_at IS NULL ORDER BY position, id', [session.id], tx);
-    const ids = exercises.map((e) => e.id);
-    const sets = ids.length === 0 ? [] : await this.store.select(
-      'strength_set',
-      `WHERE session_exercise_id IN (${ids.map(() => '?').join(',')}) AND deleted_at IS NULL ORDER BY position, id`,
-      ids, tx);
-    return {
+  /**
+   * Detalle de varias sesiones con 2 lecturas en total (ejercicios y series en lote), en vez de 2 por sesión.
+   * Los IN (...) van en tramos para no pasar el límite de parámetros de SQLite.
+   */
+  private async details(sessions: readonly LocalRow[], tx?: SqlExecutor): Promise<WorkoutSessionDetail[]> {
+    if (sessions.length === 0) return [];
+    const exercises = await this.selectIn('session_exercise', 'session_id', sessions.map((x) => String(x.id)), 'ORDER BY position, id', tx);
+    const sets = await this.selectIn('strength_set', 'session_exercise_id', exercises.map((e) => String(e.id)), 'ORDER BY position, id', tx);
+    const setsBy = groupBy(sets, 'session_exercise_id');
+    const exBy = groupBy(exercises, 'session_id');
+    return sessions.map((session) => ({
       ...this.store.toContract<WorkoutSession>('workout_session', session),
-      exercises: exercises.map((e) => ({
+      exercises: (exBy.get(String(session.id)) ?? []).map((e) => ({
         ...this.store.toContract<SessionExercise>('session_exercise', e),
-        sets: sets.filter((s) => s.session_exercise_id === e.id).map((s) => this.store.toContract<StrengthSet>('strength_set', s)),
+        sets: (setsBy.get(String(e.id)) ?? []).map((x) => this.store.toContract<StrengthSet>('strength_set', x)),
       })),
-    };
+    }));
+  }
+
+  private async detail(session: LocalRow, tx?: SqlExecutor): Promise<WorkoutSessionDetail> {
+    return (await this.details([session], tx))[0]!;
+  }
+
+  /** Filas vivas de `entity` cuya `column` está en `values`, en tramos de 400 parámetros. */
+  private async selectIn(entity: 'session_exercise' | 'strength_set' | 'workout_session', column: string, values: readonly string[], order: string, tx?: SqlExecutor): Promise<LocalRow[]> {
+    const out: LocalRow[] = [];
+    for (let i = 0; i < values.length; i += 400) {
+      const part = values.slice(i, i + 400);
+      out.push(...await this.store.select(entity, `WHERE ${column} IN (${part.map(() => '?').join(',')}) AND deleted_at IS NULL ${order}`, part, tx));
+    }
+    return out;
   }
 
   getActive(): Promise<Result<WorkoutSessionDetail | null>> {
@@ -78,6 +95,17 @@ export class LocalWorkoutSessionRepository extends Repository implements Workout
 
   getDetail(sessionId: string): Promise<Result<WorkoutSessionDetail>> {
     return guard(async () => this.detail(await this.loadSession(sessionId)));
+  }
+
+  /** Detalle de varias sesiones a la vez (mismo orden que `sessionIds`; las que no existen se omiten). */
+  getDetails(sessionIds: readonly string[]): Promise<Result<WorkoutSessionDetail[]>> {
+    return guard(async () => {
+      if (sessionIds.length === 0) return [];
+      const rows = await this.selectIn('workout_session', 'id', [...new Set(sessionIds)], '', undefined);
+      const byId = new Map(rows.map((r) => [String(r.id), r]));
+      const ordered = sessionIds.map((id) => byId.get(id)).filter((r): r is LocalRow => r !== undefined);
+      return this.details(ordered);
+    });
   }
 
   listHistory(query: SessionHistoryQuery, page?: PageRequest): Promise<Result<Page<WorkoutSessionSummary>>> {
@@ -96,8 +124,7 @@ export class LocalWorkoutSessionRepository extends Repository implements Workout
       const rows = await this.store.select('workout_session',
         `WHERE ${where.join(' AND ')} ORDER BY local_date DESC, started_at DESC, id LIMIT ? OFFSET ?`, [...params, p.limit + 1, offset]);
       const items: WorkoutSessionSummary[] = [];
-      for (const row of rows.slice(0, p.limit)) {
-        const d = await this.detail(row);
+      for (const d of await this.details(rows.slice(0, p.limit))) {
         const s = summarizeStrengthSession(d);
         items.push({
           sessionId: d.id, status: d.status, localDate: d.localDate, startedAt: d.startedAt, endedAt: d.endedAt,
@@ -121,9 +148,11 @@ export class LocalWorkoutSessionRepository extends Repository implements Workout
          WHERE e.exercise_id = ? AND s.deleted_at IS NULL AND e.deleted_at IS NULL AND w.deleted_at IS NULL
            AND w.status <> 'discarded'${filter}
          ORDER BY w.local_date, s.completed_at, s.position`, params);
+      // Las series completas en lote (antes: una lectura por serie).
+      const full = new Map((await this.selectIn('strength_set', 'id', rows.map((r) => r.id), '')).map((x) => [String(x.id), x]));
       const out: Array<StrengthSet & { sessionId: string; localDate: LocalDate }> = [];
       for (const r of rows) {
-        const set = await this.store.get('strength_set', r.id);
+        const set = full.get(r.id);
         if (set) out.push({ ...this.store.toContract<StrengthSet>('strength_set', set), sessionId: r.session_id, localDate: r.local_date });
       }
       return out;
@@ -338,4 +367,14 @@ export class LocalWorkoutSessionRepository extends Repository implements Workout
   deleteSet(setId: string): Promise<Result<void>> {
     return guard(() => this.store.remove('strength_set', setId));
   }
+}
+
+function groupBy(rows: readonly LocalRow[], key: string): Map<string, LocalRow[]> {
+  const out = new Map<string, LocalRow[]>();
+  for (const r of rows) {
+    const k = String(r[key]);
+    const list = out.get(k);
+    if (list) list.push(r); else out.set(k, [r]);
+  }
+  return out;
 }
