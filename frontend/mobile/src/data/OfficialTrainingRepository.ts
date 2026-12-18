@@ -367,34 +367,43 @@ export class OfficialTrainingRepository implements TrainingRepository {
     return { newRecords, previous: previousPerformance(history.value, sessionId) };
   }
 
+  /**
+   * Sesiones completadas con su detalle, leídas en lote: 1 lectura de la página + 3 de los detalles, sin importar
+   * cuántas sesiones haya (antes eran 2 por sesión, dos veces: cientos de lecturas al abrir Inicio o Progreso).
+   */
+  private async completedPage(query: { from?: string; to?: string } = {}, limit = 100) {
+    const page = unwrap(await this.data.sessions.listHistory({ status: ['completed'], ...query }, { limit }));
+    const details = unwrap(await this.data.sessions.getDetails(page.items.map((i) => i.sessionId)));
+    const byId = new Map(details.map((d) => [d.id, d]));
+    return {
+      pairs: page.items.flatMap((item) => { const detail = byId.get(item.sessionId); return detail ? [{ item, detail }] : []; }),
+      nextCursor: page.nextCursor,
+    };
+  }
+
   async listHistory(): Promise<Workout[]> {
-    const page = unwrap(await this.data.sessions.listHistory({ status: ['completed'] }, { limit: 100 }));
-    return Promise.all(page.items.map(async (item) => {
-      const detail = unwrap(await this.data.sessions.getDetail(item.sessionId));
-      return toWorkout(detail, item.exerciseCount, item.workingSetCount, item.volumeKg);
-    }));
+    return (await this.completedPage()).pairs.map(({ item, detail }) => toWorkout(detail, item.exerciseCount, item.workingSetCount, item.volumeKg));
   }
 
   async getOverview(): Promise<TrainingOverview> {
     const active = unwrap(await this.data.sessions.getActive());
-    const history = unwrap(await this.data.sessions.listHistory({ status: ['completed'] }, { limit: 100 }));
-    const sessions = await Promise.all(history.items.map((item) => this.data.sessions.getDetail(item.sessionId)));
+    const { pairs } = await this.completedPage();
     const now = new Date();
     const weekStart = new Date(now); weekStart.setDate(now.getDate() - 6);
-    const workoutDetails = sessions.filter((item) => item.ok).map((item) => item.value);
+    const workoutDetails = pairs.map((p) => p.detail);
     const weekFrom = localDate(new Date(now.getTime() - 7 * 86_400_000));
     const cardio = unwrap(await this.data.cardio.list({ from: weekFrom }, { limit: 100 })).items;
     const summary = summarizeWeek(localDate(now), workoutDetails, cardio);
     const status = await this.data.sync.status();
     let latestWorkout: Workout | null = active ? toWorkout(active, active.exercises.length, active.exercises.reduce((n, e) => n + e.sets.length, 0), null) : null;
-    if (!latestWorkout && history.items[0]) latestWorkout = toWorkout(unwrap(await this.data.sessions.getDetail(history.items[0].sessionId)), history.items[0].exerciseCount, history.items[0].workingSetCount, history.items[0].volumeKg);
+    if (!latestWorkout && pairs[0]) latestWorkout = toWorkout(pairs[0].detail, pairs[0].item.exerciseCount, pairs[0].item.workingSetCount, pairs[0].item.volumeKg);
     return { sessionsThisWeek: summary.completedStrengthSessions + summary.cardioSessions, strengthSessionsThisWeek: summary.completedStrengthSessions, cardioSessionsThisWeek: summary.cardioSessions, activityMinutesThisWeek: Math.round(summary.activeSeconds / 60), pendingSyncCount: status.pendingCount, latestWorkout };
   }
 
   async getProgress(): Promise<ProgressSummary> {
-    const history = await this.listHistory();
-    const details = await Promise.all(history.map((session) => this.data.sessions.getDetail(session.id)));
-    const allDetails = details.filter((item) => item.ok).map((item) => item.value);
+    const { pairs } = await this.completedPage();
+    const history = pairs.map(({ item, detail }) => toWorkout(detail, item.exerciseCount, item.workingSetCount, item.volumeKg));
+    const allDetails = pairs.map((p) => p.detail);
     const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
     const today = localDate();
     const dailyVolumeKg = Array.from({ length: 7 }, (_, offset) => {
@@ -521,10 +530,8 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const status: ProgramWeekStatus = {};
     const active = unwrap(await this.data.sessions.getActive());
     if (active?.trainingDayId && dayIds.has(active.trainingDayId)) status[active.trainingDayId] = { workoutId: active.id, active: true };
-    const history = unwrap(await this.data.sessions.listHistory({ status: ['completed'], from }, { limit: 100 }));
-    for (const item of history.items) {
-      const d = await this.data.sessions.getDetail(item.sessionId);
-      if (d.ok && d.value.trainingDayId && dayIds.has(d.value.trainingDayId)) status[d.value.trainingDayId] = { workoutId: d.value.id };
+    for (const { detail: d } of (await this.completedPage({ from })).pairs) {
+      if (d.trainingDayId && dayIds.has(d.trainingDayId)) status[d.trainingDayId] = { workoutId: d.id };
     }
     for (const c of unwrap(await this.data.cardio.list({ from }, { limit: 100 })).items) {
       if (c.trainingDayId && dayIds.has(c.trainingDayId)) status[c.trainingDayId] = { cardioId: c.id };
@@ -563,13 +570,11 @@ export class OfficialTrainingRepository implements TrainingRepository {
     for (const p of unwrap(await this.data.plans.listPlans()).filter((x) => x.kind === 'program')) {
       for (const d of unwrap(await this.data.plans.getPlan(p.id)).days) modalityOf.set(d.id, d.modality);
     }
-    const history = unwrap(await this.data.sessions.listHistory({ status: ['completed'], from: sinceDate }, { limit: 100 }));
-    for (const h of history.items) {
-      const d = await this.data.sessions.getDetail(h.sessionId);
-      if (!d.ok || !d.value.endedAt) continue;
-      const minutes = Math.round((Date.parse(d.value.endedAt) - Date.parse(d.value.startedAt)) / 60_000);
-      const modality = d.value.trainingDayId ? modalityOf.get(d.value.trainingDayId) : null;
-      items.push({ localDate: d.value.localDate, minutes, rpe: d.value.sessionRpe, kind: modality === 'conditioning' ? 'conditioning' : 'strength' });
+    for (const { detail: d } of (await this.completedPage({ from: sinceDate })).pairs) {
+      if (!d.endedAt) continue;
+      const minutes = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 60_000);
+      const modality = d.trainingDayId ? modalityOf.get(d.trainingDayId) : null;
+      items.push({ localDate: d.localDate, minutes, rpe: d.sessionRpe, kind: modality === 'conditioning' ? 'conditioning' : 'strength' });
     }
     for (const c of unwrap(await this.data.cardio.list({ from: sinceDate }, { limit: 100 })).items) {
       items.push({ localDate: c.localDate, minutes: Math.round(c.durationSeconds / 60), rpe: c.rpe, kind: c.activity === 'circuit' || c.activity === 'hybrid' ? 'conditioning' : 'cardio' });
@@ -710,7 +715,7 @@ export class OfficialTrainingRepository implements TrainingRepository {
     let cursor: string | null = null;
     do {
       const page: { items: Array<{ sessionId: string }>; nextCursor: string | null } = unwrap(await this.data.sessions.listHistory({ status: ['completed'], ...(from ? { from } : {}) }, { cursor, limit: 100 }));
-      for (const item of page.items) { const d = await this.data.sessions.getDetail(item.sessionId); if (d.ok) out.push(d.value); }
+      out.push(...unwrap(await this.data.sessions.getDetails(page.items.map((item) => item.sessionId))));
       cursor = page.nextCursor;
     } while (cursor && out.length < 1000);
     return out;
@@ -764,14 +769,12 @@ export class OfficialTrainingRepository implements TrainingRepository {
   async previousBlockResult(sessionId: string, blockId: string) {
     const current = unwrap(await this.data.sessions.getDetail(sessionId));
     if (!current.trainingDayId) return null;
-    const history = unwrap(await this.data.sessions.listHistory({ status: ['completed'], to: current.localDate }, { limit: 100 }));
-    for (const item of history.items) { // más recientes primero
+    for (const { item, detail } of (await this.completedPage({ to: current.localDate })).pairs) { // más recientes primero
       if (item.sessionId === sessionId || item.startedAt >= current.startedAt) continue;
-      const detail = await this.data.sessions.getDetail(item.sessionId);
-      if (!detail.ok || detail.value.trainingDayId !== current.trainingDayId) continue;
+      if (detail.trainingDayId !== current.trainingDayId) continue;
       const results = await this.data.sessions.listBlockResults(item.sessionId);
       const r = results.ok ? results.value.find((x) => x.trainingBlockId === blockId) : undefined;
-      if (r) return { localDate: detail.value.localDate, roundsCompleted: r.roundsCompleted, extraReps: r.extraReps, durationSeconds: r.durationSeconds };
+      if (r) return { localDate: detail.localDate, roundsCompleted: r.roundsCompleted, extraReps: r.extraReps, durationSeconds: r.durationSeconds };
     }
     return null;
   }
@@ -784,8 +787,7 @@ export class OfficialTrainingRepository implements TrainingRepository {
       this.data.exercises.listMuscleGroups(),
     ]);
     const recent = unwrap(history).items.filter((item) => item.localDate >= from);
-    const details = (await Promise.all(recent.map((item) => this.data.sessions.getDetail(item.sessionId))))
-      .filter((item) => item.ok).map((item) => item.value);
+    const details = unwrap(await this.data.sessions.getDetails(recent.map((item) => item.sessionId)));
     const current = unwrap(active);
     if (current && current.localDate >= from && !details.some((d) => d.id === current.id)) details.push(current);
 
