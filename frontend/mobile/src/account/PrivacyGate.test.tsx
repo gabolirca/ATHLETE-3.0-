@@ -8,6 +8,7 @@ const mockSignOut = jest.fn();
 let mockAuth: unknown = { status: 'signed_in', user: { id: 'u-1', email: 'ana@correo.mx' } };
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@/account/rpc', () => ({ call: (...a: unknown[]) => mockCall(...a) }));
+jest.mock('@/push/PushRegistrar', () => ({ PushRegistrar: () => null }));
 jest.mock('@/account/AccountProvider', () => ({ useOptionalAccount: () => ({ auth: mockAuth, signOut: mockSignOut }) }));
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (k: string) => mockStore[k] ?? null,

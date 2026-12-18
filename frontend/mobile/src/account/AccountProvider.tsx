@@ -6,6 +6,7 @@ import { cloudUnavailableReason, getCloud } from './cloud';
 import { linkAccountIfNeeded } from './linkAccount';
 import { forgetGoogleAccount, signInWithApple, signInWithGoogle } from './socialSignIn';
 import { emitRemoteChange, onLocalChange } from '@/data/localChanges';
+import { unregisterPush } from '@/push/push';
 import { DEFAULT_SCHEDULER_OPTIONS, SyncScheduler, type SyncOutcome, type SyncSchedulerOptions } from './syncScheduler';
 
 export type AccountLink = 'none' | 'linked' | 'other-account';
@@ -188,6 +189,7 @@ export function AccountProvider({ children, syncOptions = DEFAULT_SCHEDULER_OPTI
 
   const signOut = useCallback(async () => {
     if (!cloud) return;
+    await unregisterPush(); // este teléfono deja de recibir los avisos de la cuenta
     await cloud.auth.signOut();
     await forgetGoogleAccount();
     linkingFor.current = null;

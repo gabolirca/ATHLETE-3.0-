@@ -8,6 +8,7 @@ import { Title } from '@/components/Typography';
 import { useOptionalAccount } from '@/account/AccountProvider';
 import { PRIVACY_URL } from '@/account/deleteAccount';
 import { call } from '@/account/rpc';
+import { PushRegistrar } from '@/push/PushRegistrar';
 import { colors, themed } from '@/theme/colors';
 
 /** Versión del aviso publicado. Si cambia el texto del aviso, se sube y la app vuelve a pedir la aceptación. */
@@ -54,7 +55,7 @@ export function PrivacyGate({ children }: { children: ReactNode }) {
   }, [userId]);
 
   if (state === 'needed') return <PrivacyConsent onAccept={accept} onSignOut={() => void account?.signOut()}/>;
-  return <>{children}</>;
+  return <>{state === 'ok' && userId ? <PushRegistrar/> : null}{children}</>;
 }
 
 function Check({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
