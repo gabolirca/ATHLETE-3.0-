@@ -93,6 +93,14 @@ export default function SettingsScreen() {
       <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
     </Pressable>
 
+    <Section title="MI GIMNASIO">
+      <Pressable accessibilityRole="button" accessibilityLabel="Buscar mi gimnasio asociado" onPress={() => router.push('/gym' as never)} style={s.row}>
+        <IconTile icon="dumbbell" color={TILE.blue}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Buscar mi gimnasio</Text><Text style={s.rowDetail}>Solicita acceso y recibe los beneficios de tu gym</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      </Pressable>
+    </Section>
+
     <Section title="TU PERFIL">
       {prefs ? <AppInput label="Tu nombre" defaultValue={prefs.displayName} onChangeText={(v) => { nameDraft.current = v; }}
         onBlur={() => { if (nameDraft.current.trim() !== prefs.displayName) void save({ displayName: nameDraft.current.trim() }); }}
