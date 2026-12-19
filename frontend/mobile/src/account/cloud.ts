@@ -40,7 +40,7 @@ export function getCloud(): Cloud | null {
   const supabase = createAthleteSupabaseClient(env.value, storage);
   cached = {
     reason: null,
-    cloud: { env: env.value, supabase, auth: new SupabaseAuthService(supabase.auth, { redirectTo: AUTH_REDIRECT }), transport: new SupabaseSyncTransport(supabase) },
+    cloud: { env: env.value, supabase, auth: new SupabaseAuthService(supabase.auth, { redirectTo: AUTH_REDIRECT, signUpData: { app: 'athlete' } }), transport: new SupabaseSyncTransport(supabase) },
   };
   return cached.cloud;
 }

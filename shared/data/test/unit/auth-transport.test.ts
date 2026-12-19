@@ -52,6 +52,19 @@ describe('registro e inicio de sesión', () => {
     expect(auth.signUp).toHaveBeenCalledWith({ email: 'ana@test.local', password: 'Segura12345' });
   });
 
+  it('registro ATHLETE marca la app en los metadatos del usuario', async () => {
+    const auth = fakeAuth();
+    const r = await new SupabaseAuthService(auth, { signUpData: { app: 'athlete' } }).signUp({ email: 'ana@test.local', password: 'Segura12345', timeZone: 'UTC' });
+    expect(r.ok).toBe(true);
+    expect(auth.signUp).toHaveBeenCalledWith({ email: 'ana@test.local', password: 'Segura12345', options: { data: { app: 'athlete' } } });
+  });
+
+  it('alta por código ATHLETE también marca la app en los metadatos', async () => {
+    const auth = fakeAuth();
+    await new SupabaseAuthService(auth, { signUpData: { app: 'athlete' } }).requestEmailCode({ email: 'ana@test.local' });
+    expect(auth.signInWithOtp).toHaveBeenCalledWith({ email: 'ana@test.local', options: { shouldCreateUser: true, data: { app: 'athlete' } } });
+  });
+
   it('no revela si el correo ya existe', async () => {
     const auth = fakeAuth({ signUp: vi.fn(async () => ({ data: { user: null, session: null }, error: { message: 'User already registered', code: 'user_already_exists', status: 422 } })) });
     const r = await new SupabaseAuthService(auth).signUp({ email: 'ana@test.local', password: 'Segura12345', timeZone: 'UTC' });
@@ -262,6 +275,23 @@ describe('Apple y Google (0.4.0)', () => {
     expect(!missing.ok && missing.error.code).toBe('VALIDATION_FAILED');
     await svc.signInWithIdToken({ provider: 'apple', idToken: 'a.token.sig', nonce: 'raw-nonce' });
     expect(auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'apple', token: 'a.token.sig', nonce: 'raw-nonce' });
+  });
+
+  it('marca como ATHLETE solo una cuenta recién creada con Apple o Google', async () => {
+    const fresh = { id: 'u-new', email: 'nuevo@test.local', created_at: new Date(NOW - 10_000).toISOString(), user_metadata: {} };
+    const auth = fakeAuth({ signInWithIdToken: vi.fn(async () => ({ data: { user: fresh, session: session(3600) }, error: null })) });
+    await new SupabaseAuthService(auth, { now: () => NOW, signUpData: { app: 'athlete' } }).signInWithIdToken({ provider: 'google', idToken: 'g.token.sig' });
+    expect(auth.updateUser).toHaveBeenCalledWith({ data: { app: 'athlete' } });
+  });
+
+  it('no toca una cuenta vieja (puede ser socio de Mundo Fit) ni una ya marcada', async () => {
+    const old = { id: 'u-old', email: 'socio@test.local', created_at: new Date(NOW - 30 * 86_400_000).toISOString(), user_metadata: {} };
+    const tagged = { id: 'u-tag', email: 't@test.local', created_at: new Date(NOW - 5_000).toISOString(), user_metadata: { app: 'athlete' } };
+    for (const user of [old, tagged]) {
+      const auth = fakeAuth({ signInWithIdToken: vi.fn(async () => ({ data: { user, session: session(3600) }, error: null })) });
+      await new SupabaseAuthService(auth, { now: () => NOW, signUpData: { app: 'athlete' } }).signInWithIdToken({ provider: 'google', idToken: 'g.token.sig' });
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    }
   });
 });
 

@@ -26,6 +26,11 @@ import { localDateOfDevice } from '@/lib/localDate';
 import { getOnboardingDone } from '@/settings/devicePrefs';
 import { colors, themed } from '@/theme/colors';
 import { display } from '@/theme/fonts';
+import { isVisibleHistoryDate } from '@/gym/historyVisibility';
+import { gymApi, type MyGym } from '@/gym/gymApi';
+import { useOptionalAccount } from '@/account/AccountProvider';
+import { readGymSnapshot, writeGyms } from '@/gym/offlineCache';
+import { getActiveGymId, setActiveGymId } from '@/gym/activeGym';
 
 /** "Buenos días" / "Buenas tardes" / "Buenas noches" según la hora del teléfono. */
 export function greeting(now: Date): string {
@@ -45,6 +50,8 @@ export function initials(name: string): string {
 export default function HomeScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
+  const account = useOptionalAccount();
+  const userId = account?.auth?.status === 'signed_in' ? account.auth.user.id : null;
   const { ready, error } = useLocalDataReady();
   const hybrid = useProgram();
   const startDay = useStartDay();
@@ -60,6 +67,7 @@ export default function HomeScreen() {
   const [goal, setGoal] = useState(4);
   const [notice, setNotice] = useState('');
   const [phrase, setPhrase] = useState(sessionPhrase);
+  const [activeGym, setActiveGym] = useState<MyGym | null>(null);
   // Cada vez que vuelves a abrir la app, otra frase.
   useEffect(() => { const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setPhrase(nextPhrase()); }); return () => sub.remove(); }, []);
 
@@ -83,9 +91,10 @@ export default function HomeScreen() {
     }).catch(() => undefined);
     repository.listHistory().then((items) => {
       if (!isActive()) return;
-      setDoneDates(items.map((w) => localDateOfDevice(new Date(w.startedAt))));
+      const visibleItems = items.filter((w) => isVisibleHistoryDate(w.startedAt));
+      setDoneDates(visibleItems.map((w) => localDateOfDevice(new Date(w.startedAt))));
       const sets: Record<string, number> = {};
-      for (const it of items) {
+      for (const it of visibleItems) {
         const d = localDateOfDevice(new Date(it.startedAt));
         sets[d] = (sets[d] ?? 0) + it.setCount;
       }
@@ -104,8 +113,19 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     void load(() => active);
+    void gymApi.myGyms().then(async (items) => {
+      if (userId) await writeGyms(userId, items);
+      const usable = items.filter((item) => item.membership.state === 'active' || item.membership.state === 'grace');
+      const current = getActiveGymId();
+      const chosen = usable.find((item) => item.id === current) ?? usable[0] ?? null;
+      if (chosen && chosen.id !== current) void setActiveGymId(chosen.id);
+      if (active) setActiveGym(chosen);
+    }).catch(async () => {
+      const cached = userId ? await readGymSnapshot(userId) : null;
+      if (active) setActiveGym(cached?.gyms.find((item) => item.membership.state === 'active' || item.membership.state === 'grace') ?? null);
+    });
     return () => { active = false; };
-  }, [load]));
+  }, [load, userId]));
   const refresh = useAppRefresh(useCallback(() => { setPhrase(nextPhrase()); return Promise.all([load(), hybrid.refresh()]); }, [load, hybrid]));
 
   if (error || loadError) return <Screen><Title>Inicio</Title><EmptyState icon="cloud-offline-outline" title="No pudimos leer tus datos locales" detail="Tus sesiones siguen guardadas. Vuelve a intentar en un momento." action="Reintentar" onAction={() => repository?.getOverview().then(setOverview).catch(() => setLoadError(true))} /></Screen>;
@@ -138,6 +158,11 @@ export default function HomeScreen() {
 
   return <Screen refreshing={refresh.refreshing} onRefresh={refresh.onRefresh}>
     <BrandHeader initials={initials(name)}/>
+    {activeGym ? <Pressable accessibilityRole="button" accessibilityLabel={`Abrir modo gym de ${activeGym.name}`} onPress={() => router.push('/gym' as never)} style={s.gymBanner}>
+      <View style={[s.gymMark, { backgroundColor: brandColor(activeGym.brand) }]}><Ionicons name="barbell" size={19} color="white"/></View>
+      <View style={s.flex}><Text style={s.gymKicker}>TU GIMNASIO</Text><Text style={s.gymName}>{activeGym.name}</Text><Text style={s.gymDetail}>{activeGym.membership.state === 'grace' ? `Te quedan ${activeGym.membership.graceDaysLeft ?? 0} días de gracia` : 'Rutinas, chat, nutrición y citas'}</Text></View>
+      <Ionicons name="chevron-forward" size={19} color={colors.secondary}/>
+    </Pressable> : null}
     <View style={s.rowBetween}>
       <View style={s.flex}><Text style={s.date}>{date}</Text><Title>{name ? `Hola, ${name.split(' ')[0]}` : greeting(now)}</Title></View>
       {daysStreak > 0 ? <Pressable accessibilityRole="button" style={s.chip} accessibilityLabel={`Racha de ${daysStreak} ${daysStreak === 1 ? 'día' : 'días'}`} onPress={() => setParty({ from: Math.max(0, daysStreak - 1), to: daysStreak })}><AnimatedA lit size={28}/><Text style={s.chipText}>{daysStreak} {daysStreak === 1 ? 'DÍA' : 'DÍAS'}</Text></Pressable> : null}
@@ -201,6 +226,8 @@ export default function HomeScreen() {
 
 const s = themed(() => StyleSheet.create({
   flex: { flex: 1 }, rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  gymBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  gymMark: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, gymKicker: { color: colors.secondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }, gymName: { color: colors.text, fontSize: 16, fontWeight: '800' }, gymDetail: { color: colors.secondary, fontSize: 12 },
   date: { color: colors.secondary, fontSize: 13, textTransform: 'capitalize' },
   quote: { flexDirection: 'row', gap: 8, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: colors.blue },
   quoteMark: { color: colors.blue, fontSize: 34, lineHeight: 34, ...display },
@@ -246,3 +273,8 @@ const s = themed(() => StyleSheet.create({
   dayFoot: { fontSize: 9, fontWeight: '800', color: colors.secondary, minHeight: 11 },
   modTile: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 }));
+
+function brandColor(brand: Record<string, unknown> | null) {
+  const palette = brand?.colors;
+  return palette && typeof palette === 'object' && 'primary' in palette && typeof palette.primary === 'string' ? palette.primary : colors.blue;
+}

@@ -13,6 +13,7 @@ import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { HistoryItem } from '@/data/trainingTypes';
 import { FREE_LIMITS, historyCutoff, useFullVersion } from '@/plan/fullVersion';
 import { colors, themed } from '@/theme/colors';
+import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 
 const when = (iso: string) => new Date(iso).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -25,12 +26,13 @@ export default function HistoryScreen() {
   // Versión gratis: últimos días. Lo anterior no se borra; se ve con la versión completa.
   const plan = useFullVersion();
   const cutoff = historyCutoff(plan.full);
-  const shown = cutoff ? items.filter((i) => new Date(i.startedAt) >= cutoff) : items;
-  const hidden = items.length - shown.length;
+  const sinceImportChoice = items.filter((i) => isVisibleHistoryDate(i.startedAt));
+  const shown = cutoff ? sinceImportChoice.filter((i) => new Date(i.startedAt) >= cutoff) : sinceImportChoice;
+  const hidden = sinceImportChoice.length - shown.length;
   const load = useCallback(() => {
     if (!repository) return;
     Promise.all([repository.listHistory(), repository.listCardio(), repository.getPreferences().catch(() => null)])
-      .then(([workouts, cardio, prefs]) => { setItems(mergeHistory(workouts, cardio)); if (prefs) setUnitSystem(prefs.unitSystem); setError(false); })
+      .then(([workouts, cardio, prefs]) => { setItems(mergeHistory(workouts.filter((w) => isVisibleHistoryDate(w.startedAt)), cardio.filter((c) => isVisibleHistoryDate(c.startedAt)))); if (prefs) setUnitSystem(prefs.unitSystem); setError(false); })
       .catch(() => setError(true));
   }, [repository]);
   useFocusEffect(useCallback(() => { load(); }, [load]));

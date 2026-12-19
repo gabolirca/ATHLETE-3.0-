@@ -26,19 +26,19 @@ export type AuthSessionLike = {
   expires_at?: number; // segundos epoch
   user: AuthUserLike;
 };
-export type AuthUserLike = { id: string; email?: string | null; email_confirmed_at?: string | null; user_metadata?: Record<string, unknown> | null };
+export type AuthUserLike = { id: string; email?: string | null; email_confirmed_at?: string | null; created_at?: string | null; user_metadata?: Record<string, unknown> | null };
 export type AuthErrorLike = { message: string; status?: number; code?: string; name?: string };
 type R<T> = Promise<{ data: T; error: AuthErrorLike | null }>;
 
 export interface AuthClientLike {
-  signUp(credentials: { email: string; password: string; options?: { emailRedirectTo?: string } }): R<{ user: AuthUserLike | null; session: AuthSessionLike | null }>;
+  signUp(credentials: { email: string; password: string; options?: { emailRedirectTo?: string; data?: Record<string, unknown> } }): R<{ user: AuthUserLike | null; session: AuthSessionLike | null }>;
   signInWithPassword(credentials: { email: string; password: string }): R<{ user: AuthUserLike | null; session: AuthSessionLike | null }>;
   signOut(options?: { scope?: 'global' | 'local' | 'others' }): Promise<{ error: AuthErrorLike | null }>;
   resetPasswordForEmail(email: string, options?: { redirectTo?: string }): R<unknown>;
   updateUser(attributes: { password?: string; data?: Record<string, unknown> }): R<{ user: AuthUserLike | null }>;
   getSession(): R<{ session: AuthSessionLike | null }>;
   refreshSession(): R<{ session: AuthSessionLike | null; user: AuthUserLike | null }>;
-  signInWithOtp(credentials: { email: string; options?: { shouldCreateUser?: boolean; emailRedirectTo?: string } }): R<unknown>;
+  signInWithOtp(credentials: { email: string; options?: { shouldCreateUser?: boolean; emailRedirectTo?: string; data?: Record<string, unknown> } }): R<unknown>;
   verifyOtp(params: { email: string; token: string; type: 'email' }): R<{ user: AuthUserLike | null; session: AuthSessionLike | null }>;
   signInWithIdToken(credentials: { provider: 'apple' | 'google'; token: string; nonce?: string }): R<{ user: AuthUserLike | null; session: AuthSessionLike | null }>;
   onAuthStateChange(callback: (event: string, session: AuthSessionLike | null) => void): { data: { subscription: { unsubscribe(): void } } };
@@ -47,6 +47,8 @@ export interface AuthClientLike {
 export type SupabaseAuthServiceOptions = {
   /** Deep link de la app para confirmación de correo y recuperación (p. ej. `athlete3://auth/callback`). */
   redirectTo?: string;
+  /** Metadata requerido por ATHLETE para separar estas cuentas de Mundo Fit. */
+  signUpData?: Record<string, unknown>;
   logger?: Logger;
   now?: () => number;
   /** Renovar si quedan menos de estos ms para expirar. */
@@ -131,7 +133,10 @@ export class SupabaseAuthService implements AuthService {
     const { data, error } = await this.auth.signUp({
       email,
       password,
-      ...(this.options.redirectTo ? { options: { emailRedirectTo: this.options.redirectTo } } : {}),
+      ...((this.options.redirectTo || this.options.signUpData) ? { options: {
+        ...(this.options.redirectTo ? { emailRedirectTo: this.options.redirectTo } : {}),
+        ...(this.options.signUpData ? { data: this.options.signUpData } : {}),
+      } } : {}),
     });
     if (error) {
       // No revelar si el correo ya está registrado (enumeración de cuentas).
@@ -214,7 +219,7 @@ export class SupabaseAuthService implements AuthService {
     this.lastCode.set(email, this.now());
     const { error } = await this.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true, ...(this.options.redirectTo ? { emailRedirectTo: this.options.redirectTo } : {}) },
+      options: { shouldCreateUser: true, ...(this.options.redirectTo ? { emailRedirectTo: this.options.redirectTo } : {}), ...(this.options.signUpData ? { data: this.options.signUpData } : {}) },
     });
     if (error) {
       const mapped = this.mapError(error);
@@ -261,7 +266,24 @@ export class SupabaseAuthService implements AuthService {
       return err(error ? this.mapError(error) : appError('UNAUTHENTICATED', 'No se pudo iniciar sesión.'));
     }
     this.log.info('auth.sign_in', { method: provider });
+    await this.tagNewSocialUser(data.user ?? null);
     return ok(this.signedIn(data.session));
+  }
+
+  /**
+   * Apple y Google crean la cuenta sin pasar por signUp, así que no llevan signUpData.
+   * Solo a una cuenta recién creada (menos de 2 minutos) y sin esas marcas se le ponen:
+   * una cuenta vieja puede ser de otra app (p. ej. socio de Mundo Fit) y no se toca.
+   */
+  private async tagNewSocialUser(user: AuthUserLike | null): Promise<void> {
+    const wanted = this.options.signUpData;
+    if (!wanted || !user?.created_at) return;
+    const age = this.now() - Date.parse(user.created_at);
+    if (!(age >= -60_000 && age < 120_000)) return;
+    const meta = user.user_metadata ?? {};
+    if (Object.keys(wanted).every((k) => k in meta)) return;
+    const { error } = await this.auth.updateUser({ data: wanted });
+    if (error) this.log.warn('auth.tag_new_user_failed', { code: error.code ?? 'unknown' });
   }
 
   onStateChange(listener: (state: AuthState) => void): () => void {

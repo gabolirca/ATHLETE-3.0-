@@ -13,6 +13,7 @@ import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { CardioEntry, ExerciseRecord, StreakSummary, Workout } from '@/data/trainingTypes';
 import { achievements } from '@/profile/achievements';
 import { colors, themed } from '@/theme/colors';
+import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 
 type Tab = 'grid' | 'logros';
 type Tile = { id: string; kind: 'workout' | 'cardio'; date: string; title: string; sub: string };
@@ -49,7 +50,7 @@ export default function ProfileScreen() {
       ]);
       if (alive) setData({
         name: prefs.displayName, goal: athlete?.goals[0] ?? null, level: athlete?.experienceLevel ? LEVEL[athlete.experienceLevel] ?? null : null,
-        workouts: workouts.filter((w) => w.state === 'completed'), cardio, streak, records: progress?.records ?? [],
+        workouts: workouts.filter((w) => w.state === 'completed' && isVisibleHistoryDate(w.startedAt)), cardio: cardio.filter((c) => isVisibleHistoryDate(c.startedAt)), streak, records: progress?.records ?? [],
       });
     })().catch(() => undefined);
     return () => { alive = false; };
