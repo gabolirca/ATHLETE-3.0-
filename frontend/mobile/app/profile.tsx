@@ -104,6 +104,15 @@ export default function ProfileScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.push('/train')} style={[s.action, s.actionRed]}><MaterialCommunityIcons name="calendar-star" size={16} color="white"/><Text style={[s.actionText, { color: 'white' }]}>Mi programa</Text></Pressable>
     </View>
 
+    <View style={s.quick}>{([
+      ['flag-checkered', 'Mi meta', '/onboarding'],
+      ['medical-bag', 'Salud', '/health'],
+      ['theme-light-dark', 'Tema y unidades', '/settings'],
+      ['shield-lock-outline', 'Privacidad', '/settings'],
+    ] as const).map(([icon, label, route]) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(route as never)} style={s.quickBtn}>
+      <MaterialCommunityIcons name={icon} size={18} color={colors.text}/><Text style={s.quickText}>{label}</Text>
+    </Pressable>)}</View>
+
     {highlights.length ? <Text style={s.section}>MIS MEJORES MARCAS</Text> : null}
     {highlights.length ? <View style={s.highlights}>{highlights.map((h, i) => <View key={h.key} style={s.hl}>
       <View style={[s.hlCircle, { borderColor: [colors.amber, colors.blue, colors.green, colors.amber, colors.blue][i % 5] }]}>
@@ -142,6 +151,9 @@ function StatTile({ icon, value, label, color }: { icon: string; value: string; 
 }
 
 const s = themed(() => StyleSheet.create({
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  quickBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  quickText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   flex: { flex: 1 },
   cover: { height: 150, marginHorizontal: -20, marginTop: -10, justifyContent: 'flex-start', backgroundColor: colors.surfaceRaised },
   coverImg: {},

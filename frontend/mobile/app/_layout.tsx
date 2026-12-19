@@ -15,6 +15,7 @@ import { AccountProvider } from '@/account/AccountProvider';
 import { PrivacyGate } from '@/account/PrivacyGate';
 import { HistoryOriginGate } from '@/gym/HistoryOriginGate';
 import { GymSetupGate } from '@/gym/GymSetupGate';
+import { SideMenu } from '@/nav/SideMenu';
 import type { OpenErrorSelection } from '@athlete/data';
 import { BrandIntro } from '@/brand/BrandIntro';
 import { useFonts } from 'expo-font';
@@ -55,9 +56,12 @@ function AppStack() {
 
 function ThemedStack() {
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black } }}>
-      <Stack.Screen name="(tabs)" />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black } }}>
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+      <SideMenu />
+    </>
   );
 }
 
