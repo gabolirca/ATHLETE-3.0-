@@ -9,17 +9,17 @@ import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { Eyebrow, Title } from '@/components/Typography';
 import { colors, themed } from '@/theme/colors';
-import { call } from '@/account/rpc';
 import { gymApi, type GymApi, type GymInfo, type GymStatus, type PublicGym } from './gymApi';
 import { useOptionalAccount } from '@/account/AccountProvider';
+import { setActiveGymId } from './activeGym';
 import { readGymSnapshot, writeGymInfo, writeGymStatus, writeGyms } from './offlineCache';
 
-type GymService = 'gym_routines' | 'chat_threads' | 'my_plan_files' | 'my_appointments';
-const SERVICES: Array<{ rpc: GymService; title: string; icon: string }> = [
-  { rpc: 'gym_routines', title: 'Rutinas del gym', icon: 'barbell-outline' },
-  { rpc: 'chat_threads', title: 'Chat con tu equipo', icon: 'chatbubbles-outline' },
-  { rpc: 'my_plan_files', title: 'Plan de nutrición', icon: 'nutrition-outline' },
-  { rpc: 'my_appointments', title: 'Citas', icon: 'calendar-outline' },
+const SERVICES: Array<{ route: string; title: string; icon: string }> = [
+  { route: '/gym-routines', title: 'Rutinas del gym', icon: 'barbell-outline' },
+  { route: '/chat', title: 'Chat con tu equipo', icon: 'chatbubbles-outline' },
+  { route: '/nutrition/pro', title: 'Plan de nutrición', icon: 'nutrition-outline' },
+  { route: '/appointments', title: 'Citas', icon: 'calendar-outline' },
+  { route: '/challenge', title: 'Reto del mes', icon: 'trophy-outline' },
 ];
 
 export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
@@ -33,7 +33,6 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
   const [selection, setSelection] = useState<PublicGym | null>(null);
   const [joinState, setJoinState] = useState<GymStatus | null>(null);
   const [gymInfo, setGymInfo] = useState<GymInfo | null>(null);
-  const [serviceData, setServiceData] = useState<{ name: GymService; value: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -71,6 +70,7 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
       setJoinState(status);
       if (userId) await writeGymStatus(userId, selection.id, status);
       if (status.state === 'active' || status.state === 'grace') {
+        void setActiveGymId(selection.id);
         const info = await api.info(selection.id);
         setGymInfo(info);
         if (userId) await writeGymInfo(userId, info);
@@ -96,11 +96,9 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
     finally { setBusy(false); }
   }
 
-  async function openService(rpc: GymService) {
+  function openService(route: string) {
     if (!selection || !joinState || joinState.state === 'expired' || joinState.state === 'pending' || joinState.state === 'none') return;
-    setServiceData(null); setError('');
-    try { setServiceData({ name: rpc, value: await call(rpc, { p_gym_id: selection.id }) }); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar esta sección.'); }
+    void setActiveGymId(selection.id).then(() => router.push(route as never));
   }
 
   return <Screen>
@@ -112,18 +110,17 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
       {gymInfo?.privacyUrl ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(gymInfo.privacyUrl!).catch(() => undefined)}><Text style={s.link}>Aviso de privacidad de {gymInfo.name}</Text></Pressable> : null}
       {joinState.state === 'grace' ? <View style={s.notice}><Ionicons name="time-outline" size={20} color={colors.amber}/><Text style={s.noticeText}>Te quedan {joinState.graceDaysLeft ?? 0} días de gracia. Tus datos se conservan; al vencer, las funciones del gym se bloquean.</Text></View> : null}
       {joinState.state === 'active' ? <Text style={s.copy}>Tu membresía está activa. Aquí encontrarás los servicios de tu gimnasio.</Text> : <Text style={s.copy}>Tu gimnasio está en periodo de gracia.</Text>}
-      {SERVICES.map((item) => <Pressable key={item.rpc} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => void openService(item.rpc)}><Card><View style={s.row}><Ionicons name={item.icon as never} size={20} color={brandColor(gymInfo?.brand)}/><Text style={s.gymName}>{item.title}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></View></Card></Pressable>)}
-      {serviceData ? <Card><Text style={s.gymName}>{SERVICES.find((x) => x.rpc === serviceData.name)?.title}</Text><Text style={s.muted}>{describeServiceData(serviceData.value)}</Text></Card> : null}
+      {SERVICES.map((item) => <Pressable key={item.route} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => openService(item.route)}><Card><View style={s.row}><Ionicons name={item.icon as never} size={20} color={brandColor(gymInfo?.brand)}/><Text style={s.gymName}>{item.title}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></View></Card></Pressable>)}
       {myGyms.length > 1 ? <>
         <ActionButton secondary onPress={() => setSwitching(!switching)}>{switching ? 'Cerrar selector' : 'Cambiar de gimnasio'}</ActionButton>
-        {switching ? myGyms.filter((g) => g.membership.state === 'active' || g.membership.state === 'grace').map((g) => <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`Cambiar a ${g.name}`} onPress={() => { setSelection({ id: g.id, name: g.name, city: g.city, brand: g.brand }); setJoinState(g.membership); setServiceData(null); setSwitching(false); }} style={s.gymCard}><Text style={s.gymName}>{g.name}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></Pressable>) : null}
+        {switching ? myGyms.filter((g) => g.membership.state === 'active' || g.membership.state === 'grace').map((g) => <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`Cambiar a ${g.name}`} onPress={() => { setSelection({ id: g.id, name: g.name, city: g.city, brand: g.brand }); setJoinState(g.membership); setSwitching(false); }} style={s.gymCard}><Text style={s.gymName}>{g.name}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></Pressable>) : null}
       </> : null}
     </> : joinState?.state === 'expired' ? <>
       <View style={[s.heroIcon, { backgroundColor: colors.redSoft }]}><Ionicons name="lock-closed-outline" size={28} color={colors.red}/></View>
       <Eyebrow>MEMBRESÍA VENCIDA</Eyebrow><Title>Continúa con ATHLETE</Title>
       <Text style={s.copy}>Las funciones de {selection?.name} están bloqueadas hasta que recepción reactive tu membresía. Tus entrenamientos y datos personales se conservan.</Text>
       <ActionButton onPress={() => router.replace('/')}>Seguir con ATHLETE</ActionButton>
-      <ActionButton secondary onPress={() => void api.requestJoin(selection!.id).then(refreshStatus).catch(() => setError('No pudimos avisar a recepción.'))}>Ya pagué, avisar a recepción</ActionButton>
+      <ActionButton secondary onPress={() => void refreshStatus()}>Ya renové, revisar de nuevo</ActionButton>
     </> : joinState?.state === 'pending' ? <>
       <View style={[s.heroIcon, { backgroundColor: colors.greenSoft }]}><Ionicons name="time-outline" size={30} color={colors.green}/></View>
       <Eyebrow>SOLICITUD PENDIENTE</Eyebrow><Title>Te esperamos en {selection?.name}</Title>
@@ -154,10 +151,5 @@ function brandColor(brand: Record<string, unknown> | null | undefined) {
   return colors.blue;
 }
 
-function describeServiceData(value: unknown): string {
-  if (Array.isArray(value)) return value.length ? value.map((item) => typeof item === 'object' && item !== null && 'title' in item ? String(item.title) : typeof item === 'object' && item !== null && 'name' in item ? String(item.name) : 'Disponible').join('\n') : 'Todavía no hay elementos para mostrar.';
-  if (value && typeof value === 'object') return Object.entries(value).map(([key, item]) => `${key}: ${String(item)}`).join('\n') || 'Sin información disponible.';
-  return value == null ? 'Todavía no hay elementos para mostrar.' : String(value);
-}
 
 const s = themed(() => StyleSheet.create({ back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 38 }, backText: { color: colors.accentText, fontWeight: '700' }, heroIcon: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, brandLogo: { width: 58, height: 58, resizeMode: 'contain' }, copy: { color: colors.secondary, fontSize: 14, lineHeight: 21 }, link: { color: colors.accentText, fontSize: 13, fontWeight: '700' }, notice: { flexDirection: 'row', gap: 10, padding: 13, backgroundColor: colors.amberSoft, borderRadius: 14 }, noticeText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 19 }, search: { minHeight: 54, borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, input: { flex: 1, color: colors.text, fontSize: 16, minHeight: 48 }, gymCard: { minHeight: 76, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 12 }, gymSelected: { borderColor: colors.blue, backgroundColor: colors.accentSoft }, logo: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, flex: { flex: 1, gap: 3 }, gymName: { color: colors.text, fontSize: 15, fontWeight: '800' }, muted: { color: colors.secondary, fontSize: 12, lineHeight: 17 }, individual: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 15, flexDirection: 'row', gap: 12, alignItems: 'center' }, row: { flexDirection: 'row', gap: 12, alignItems: 'center' }, error: { color: colors.red, fontSize: 13 } }));

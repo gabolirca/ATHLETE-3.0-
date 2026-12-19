@@ -30,6 +30,7 @@ import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 import { gymApi, type MyGym } from '@/gym/gymApi';
 import { useOptionalAccount } from '@/account/AccountProvider';
 import { readGymSnapshot, writeGyms } from '@/gym/offlineCache';
+import { getActiveGymId, setActiveGymId } from '@/gym/activeGym';
 
 /** "Buenos días" / "Buenas tardes" / "Buenas noches" según la hora del teléfono. */
 export function greeting(now: Date): string {
@@ -114,7 +115,11 @@ export default function HomeScreen() {
     void load(() => active);
     void gymApi.myGyms().then(async (items) => {
       if (userId) await writeGyms(userId, items);
-      if (active) setActiveGym(items.find((item) => item.membership.state === 'active' || item.membership.state === 'grace') ?? null);
+      const usable = items.filter((item) => item.membership.state === 'active' || item.membership.state === 'grace');
+      const current = getActiveGymId();
+      const chosen = usable.find((item) => item.id === current) ?? usable[0] ?? null;
+      if (chosen && chosen.id !== current) void setActiveGymId(chosen.id);
+      if (active) setActiveGym(chosen);
     }).catch(async () => {
       const cached = userId ? await readGymSnapshot(userId) : null;
       if (active) setActiveGym(cached?.gyms.find((item) => item.membership.state === 'active' || item.membership.state === 'grace') ?? null);
