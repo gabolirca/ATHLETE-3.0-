@@ -8,31 +8,33 @@ import { Title } from '@/components/Typography';
 import { useOptionalAccount } from '@/account/AccountProvider';
 import { colors, themed } from '@/theme/colors';
 import { gymApi } from './gymApi';
-
-const key = (userId: string) => `athlete3.gym-prompt.${userId.replace(/[^a-zA-Z0-9]/g, '')}`;
+import { gymPromptStorageKey, readGymSnapshot, writeGyms } from './offlineCache';
 
 /** Pregunta una vez tras crear/usar cuenta ATHLETE; la membresía y solicitudes siempre se leen de las RPC. */
 export function GymSetupGate({ children }: { children: ReactNode }) {
   const account = useOptionalAccount();
   const router = useRouter();
   const userId = account?.auth?.status === 'signed_in' ? account.auth.user.id : null;
-  const [state, setState] = useState<'checking' | 'prompt' | 'done'>('checking');
+  const [state, setState] = useState<'prompt' | 'done'>('done');
 
   useEffect(() => {
     if (!userId) { setState('done'); return; }
     let alive = true;
-    setState('checking');
     void (async () => {
-      const dismissed = await SecureStore.getItemAsync(key(userId)).catch(() => null);
+      const dismissed = await SecureStore.getItemAsync(gymPromptStorageKey(userId)).catch(() => null);
       if (dismissed) { if (alive) setState('done'); return; }
+      const cached = await readGymSnapshot(userId);
+      if (cached?.gyms.some((g) => g.membership.state !== 'none')) { if (alive) setState('done'); return; }
       try {
         const memberships = await gymApi.myGyms();
+        await writeGyms(userId, memberships);
         const hasGym = memberships.some((g) => g.membership.state !== 'none');
         if (hasGym) {
-          await SecureStore.setItemAsync(key(userId), '1').catch(() => undefined);
+          await SecureStore.setItemAsync(gymPromptStorageKey(userId), '1').catch(() => undefined);
           if (alive) setState('done');
         } else if (alive) setState('prompt');
       } catch {
+        // Una respuesta fallida no impide entrar en ATHLETE. Se conserva el estado previo si existe.
         if (alive) setState('done');
       }
     })();
@@ -40,11 +42,10 @@ export function GymSetupGate({ children }: { children: ReactNode }) {
   }, [userId]);
 
   async function dismiss() {
-    if (userId) await SecureStore.setItemAsync(key(userId), '1').catch(() => undefined);
+    if (userId) await SecureStore.setItemAsync(gymPromptStorageKey(userId), '1').catch(() => undefined);
     setState('done');
   }
 
-  if (state === 'checking') return <Screen><Title>Preparando ATHLETE…</Title></Screen>;
   if (state === 'prompt') return <Screen>
     <Title>¿Tu gym está asociado?</Title>
     <Text style={s.copy}>Si tu gimnasio trabaja con ATHLETE, recepción puede vincular tu cuenta para mostrarte su marca y beneficios.</Text>

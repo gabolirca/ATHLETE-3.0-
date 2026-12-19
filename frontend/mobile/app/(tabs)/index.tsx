@@ -28,6 +28,8 @@ import { colors, themed } from '@/theme/colors';
 import { display } from '@/theme/fonts';
 import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 import { gymApi, type MyGym } from '@/gym/gymApi';
+import { useOptionalAccount } from '@/account/AccountProvider';
+import { readGymSnapshot, writeGyms } from '@/gym/offlineCache';
 
 /** "Buenos días" / "Buenas tardes" / "Buenas noches" según la hora del teléfono. */
 export function greeting(now: Date): string {
@@ -47,6 +49,8 @@ export function initials(name: string): string {
 export default function HomeScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
+  const account = useOptionalAccount();
+  const userId = account?.auth?.status === 'signed_in' ? account.auth.user.id : null;
   const { ready, error } = useLocalDataReady();
   const hybrid = useProgram();
   const startDay = useStartDay();
@@ -108,11 +112,15 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     void load(() => active);
-    void gymApi.myGyms().then((items) => {
+    void gymApi.myGyms().then(async (items) => {
+      if (userId) await writeGyms(userId, items);
       if (active) setActiveGym(items.find((item) => item.membership.state === 'active' || item.membership.state === 'grace') ?? null);
-    }).catch(() => { if (active) setActiveGym(null); });
+    }).catch(async () => {
+      const cached = userId ? await readGymSnapshot(userId) : null;
+      if (active) setActiveGym(cached?.gyms.find((item) => item.membership.state === 'active' || item.membership.state === 'grace') ?? null);
+    });
     return () => { active = false; };
-  }, [load]));
+  }, [load, userId]));
   const refresh = useAppRefresh(useCallback(() => { setPhrase(nextPhrase()); return Promise.all([load(), hybrid.refresh()]); }, [load, hybrid]));
 
   if (error || loadError) return <Screen><Title>Inicio</Title><EmptyState icon="cloud-offline-outline" title="No pudimos leer tus datos locales" detail="Tus sesiones siguen guardadas. Vuelve a intentar en un momento." action="Reintentar" onAction={() => repository?.getOverview().then(setOverview).catch(() => setLoadError(true))} /></Screen>;

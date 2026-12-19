@@ -11,6 +11,8 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { colors, themed } from '@/theme/colors';
 import { call } from '@/account/rpc';
 import { gymApi, type GymApi, type GymInfo, type GymStatus, type PublicGym } from './gymApi';
+import { useOptionalAccount } from '@/account/AccountProvider';
+import { readGymSnapshot, writeGymInfo, writeGymStatus, writeGyms } from './offlineCache';
 
 type GymService = 'gym_routines' | 'chat_threads' | 'my_plan_files' | 'my_appointments';
 const SERVICES: Array<{ rpc: GymService; title: string; icon: string }> = [
@@ -22,6 +24,8 @@ const SERVICES: Array<{ rpc: GymService; title: string; icon: string }> = [
 
 export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
   const router = useRouter();
+  const account = useOptionalAccount();
+  const userId = account?.auth?.status === 'signed_in' ? account.auth.user.id : null;
   const [query, setQuery] = useState('');
   const [gyms, setGyms] = useState<PublicGym[]>([]);
   const [myGyms, setMyGyms] = useState<Array<{ id: string; name: string; city: string; brand: Record<string, unknown> | null; membership: GymStatus }>>([]);
@@ -36,6 +40,7 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
   useEffect(() => {
     let alive = true;
     void api.myGyms().then((items) => {
+      if (userId) void writeGyms(userId, items);
       if (!alive) return;
       setMyGyms(items.map((item) => ({ ...item, city: '' })));
       const member = items.find((item) => item.membership.state !== 'none');
@@ -43,9 +48,19 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
         setSelection({ id: member.id, name: member.name, city: '', brand: member.brand });
         setJoinState(member.membership);
       }
-    }).catch(() => undefined);
+    }).catch(async () => {
+      const cached = userId ? await readGymSnapshot(userId) : null;
+      if (!alive || !cached) return;
+      setMyGyms(cached.gyms.map((item) => ({ ...item, city: '' })));
+      const member = cached.gyms.find((item) => item.membership.state !== 'none');
+      if (member) {
+        setSelection({ id: member.id, name: member.name, city: '', brand: member.brand });
+        setJoinState(member.membership);
+        setGymInfo(cached.infoById[member.id] ?? null);
+      }
+    });
     return () => { alive = false; };
-  }, [api]);
+  }, [api, userId]);
 
   useEffect(() => { let alive = true; void api.publicGyms(query).then((items) => { if (alive) setGyms(items); }).catch((cause) => { if (alive) setError(cause instanceof Error ? cause.message : 'No pudimos buscar gimnasios. Intenta de nuevo.'); }); return () => { alive = false; }; }, [api, query]);
 
@@ -54,10 +69,23 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
     try {
       const status = await api.status(selection.id);
       setJoinState(status);
-      if (status.state === 'active' || status.state === 'grace') setGymInfo(await api.info(selection.id));
+      if (userId) await writeGymStatus(userId, selection.id, status);
+      if (status.state === 'active' || status.state === 'grace') {
+        const info = await api.info(selection.id);
+        setGymInfo(info);
+        if (userId) await writeGymInfo(userId, info);
+      }
       else setGymInfo(null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos consultar tu solicitud.'); }
-  }, [api, selection]);
+    } catch (cause) {
+      const cached = userId ? await readGymSnapshot(userId) : null;
+      const member = cached?.gyms.find((g) => g.id === selection.id);
+      if (member) {
+        setJoinState(member.membership);
+        setGymInfo(cached?.infoById[selection.id] ?? null);
+        setError('Sin conexión: mostramos el último estado guardado.');
+      } else setError(cause instanceof Error ? cause.message : 'No pudimos consultar tu solicitud.');
+    }
+  }, [api, selection, userId]);
   useFocusEffect(useCallback(() => { void refreshStatus(); }, [refreshStatus]));
 
   async function requestJoin() {
