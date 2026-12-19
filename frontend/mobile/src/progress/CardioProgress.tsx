@@ -11,6 +11,7 @@ import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { CardioEntry } from '@/data/trainingTypes';
 import { localDateOfDevice } from '@/lib/localDate';
 import { colors, themed } from '@/theme/colors';
+import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
@@ -22,7 +23,7 @@ export function CardioProgress() {
   useFocusEffect(useCallback(() => {
     let active = true;
     if (repository) Promise.all([repository.listCardio(), repository.getPreferences().catch(() => null)]).then(([items, prefs]) => {
-      if (active) { setEntries(items); if (prefs) setUnitSystem(prefs.unitSystem); }
+      if (active) { setEntries(items.filter((item) => isVisibleHistoryDate(item.startedAt))); if (prefs) setUnitSystem(prefs.unitSystem); }
     }).catch(() => { if (active) setEntries([]); });
     return () => { active = false; };
   }, [repository]));

@@ -52,6 +52,19 @@ describe('registro e inicio de sesión', () => {
     expect(auth.signUp).toHaveBeenCalledWith({ email: 'ana@test.local', password: 'Segura12345' });
   });
 
+  it('registro ATHLETE marca la app en los metadatos del usuario', async () => {
+    const auth = fakeAuth();
+    const r = await new SupabaseAuthService(auth, { signUpData: { app: 'athlete' } }).signUp({ email: 'ana@test.local', password: 'Segura12345', timeZone: 'UTC' });
+    expect(r.ok).toBe(true);
+    expect(auth.signUp).toHaveBeenCalledWith({ email: 'ana@test.local', password: 'Segura12345', options: { data: { app: 'athlete' } } });
+  });
+
+  it('alta por código ATHLETE también marca la app en los metadatos', async () => {
+    const auth = fakeAuth();
+    await new SupabaseAuthService(auth, { signUpData: { app: 'athlete' } }).requestEmailCode({ email: 'ana@test.local' });
+    expect(auth.signInWithOtp).toHaveBeenCalledWith({ email: 'ana@test.local', options: { shouldCreateUser: true, data: { app: 'athlete' } } });
+  });
+
   it('no revela si el correo ya existe', async () => {
     const auth = fakeAuth({ signUp: vi.fn(async () => ({ data: { user: null, session: null }, error: { message: 'User already registered', code: 'user_already_exists', status: 422 } })) });
     const r = await new SupabaseAuthService(auth).signUp({ email: 'ana@test.local', password: 'Segura12345', timeZone: 'UTC' });

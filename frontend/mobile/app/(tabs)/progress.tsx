@@ -23,6 +23,7 @@ import { MuscleVolumeRow } from '@/progress/muscleVolume';
 import { bodyTrend, chartPath, monthSummary, recentRecords, weeklyGoal, weeklySessions } from '@/progress/progressView';
 import { BRAND } from '@/brand/assets';
 import { formatKg } from '@/progress/records';
+import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 import { colors, themed } from '@/theme/colors';
 import { display, displayBold } from '@/theme/fonts';
 
@@ -63,8 +64,8 @@ export default function ProgressScreen() {
     repository.getStreak().then(setStreak).catch(() => setStreak(null));
     repository.getBodyGoals().then(setGoals).catch(() => setGoals(null));
     repository.getAthleteProfile().then((p) => setGoalDays(weeklyGoal(p.goals))).catch(() => undefined);
-    repository.listHistory().then((items) => setHistory(items.map((w) => ({ localDate: localDateOfDevice(new Date(w.startedAt)), sets: w.setCount })))).catch(() => setHistory([]));
-    repository.listCardio().then((items) => setCardioDates(items.map((c) => c.localDate))).catch(() => setCardioDates([]));
+    repository.listHistory().then((items) => setHistory(items.filter((w) => isVisibleHistoryDate(w.startedAt)).map((w) => ({ localDate: localDateOfDevice(new Date(w.startedAt)), sets: w.setCount })))).catch(() => setHistory([]));
+    repository.listCardio().then((items) => setCardioDates(items.filter((c) => isVisibleHistoryDate(c.startedAt)).map((c) => c.localDate))).catch(() => setCardioDates([]));
     repository.getWeeklyLoad(4).then(setLoad).catch(() => setLoad(null));
     (async () => {
       const [program] = await repository.listPrograms();
@@ -89,7 +90,7 @@ export default function ProgressScreen() {
   const chart = trend && trend.points.length > 1 ? chartPath(trend.points, goal, W, H) : null;
   const muscles = (volume?.items ?? []).filter((m) => m.sets > 0 || m.status === 'low');
   const scaleMax = Math.max(22, ...muscles.map((m) => m.sets));
-  const month = monthSummary({ workouts: history, cardioDates, recordDates: (summary?.records ?? []).map((r) => r.measuredAt.slice(0, 10)) }, today);
+  const month = monthSummary({ workouts: history, cardioDates, recordDates: (summary?.records ?? []).map((r) => localDateOfDevice(new Date(r.measuredAt))) }, today);
   const weeksChart = weeklySessions([...history.map((h) => h.localDate), ...cardioDates], today);
 
   return <Screen refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
@@ -128,12 +129,13 @@ export default function ProgressScreen() {
     <View style={s.section}>
       <View style={s.rowBetween}><SectionTitle icon="trophy-variant" color={colors.amber} title="Récords"/>{(summary?.records.length ?? 0) > 4 ? <Pressable accessibilityRole="button" onPress={() => setAllRecords(!allRecords)} hitSlop={10}><Text style={s.more}>{allRecords ? 'Ver menos' : 'Ver todos'}</Text></Pressable> : null}</View>
       {records.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recRow}>{records.map((r) => {
-        const isToday = r.measuredAt.slice(0, 10) === today;
+        const recordDate = localDateOfDevice(new Date(r.measuredAt));
+        const isToday = recordDate === today;
         return <View key={r.exerciseId} style={[s.recCard, isToday && s.recToday]} accessibilityLabel={`${r.exerciseName}: ${formatKg(r.weightKg)} kilos por ${r.reps ?? 'sin'} repeticiones`}>
           <View style={s.recIcon}><MaterialCommunityIcons name={isToday ? 'trophy' : 'weight-lifter'} size={20} color={colors.amber}/></View>
           <Text style={s.recValue}>{formatKg(r.weightKg)}<Text style={s.unitSm}> kg</Text>{r.reps ? <Text style={s.unitSm}> × {r.reps}</Text> : null}</Text>
           <Text style={s.recName} numberOfLines={2}>{r.exerciseName}</Text>
-          <Text style={[s.recDate, isToday && { color: colors.accentText }]}>{isToday ? 'Récord de hoy' : dayLabel(r.measuredAt.slice(0, 10), today)}</Text>
+          <Text style={[s.recDate, isToday && { color: colors.accentText }]}>{isToday ? 'Récord de hoy' : dayLabel(recordDate, today)}</Text>
         </View>;
       })}</ScrollView> : <View style={s.card}><Text style={s.muted}>Tus récords aparecen cuando registras series con peso.</Text></View>}
     </View>
