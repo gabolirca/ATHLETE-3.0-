@@ -13,6 +13,8 @@ end $$;
 grant athlete3_gym_exec to postgres;
 
 grant usage on schema athlete3, athlete3_private to athlete3_gym_exec;
+-- Para pasarle funciones a este rol necesita CREATE en el esquema; se quita al final de la parte 3.
+grant create on schema athlete3, athlete3_private to athlete3_gym_exec;
 grant select, insert, update, delete on all tables in schema athlete3, athlete3_private to athlete3_gym_exec;
 grant usage, select on all sequences in schema athlete3, athlete3_private to athlete3_gym_exec;
 grant execute on all functions in schema athlete3, athlete3_private to athlete3_gym_exec;

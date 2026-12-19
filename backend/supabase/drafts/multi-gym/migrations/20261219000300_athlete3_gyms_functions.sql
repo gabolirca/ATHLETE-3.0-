@@ -1897,3 +1897,6 @@ begin
 end;
 $function$;
 alter function athlete3_private.panel_stats_fresh(p_days integer, p_branch text, p_today date) owner to athlete3_gym_exec;
+
+-- Los dueños ya quedaron; el rol del gym no necesita crear nada en los esquemas.
+revoke create on schema athlete3, athlete3_private from athlete3_gym_exec;
