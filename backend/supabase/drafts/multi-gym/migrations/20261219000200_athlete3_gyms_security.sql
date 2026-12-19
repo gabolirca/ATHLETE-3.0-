@@ -12,11 +12,26 @@ do $$ begin
 end $$;
 grant athlete3_gym_exec to postgres;
 
-grant usage on schema athlete3, athlete3_private, auth to athlete3_gym_exec;
+grant usage on schema athlete3, athlete3_private to athlete3_gym_exec;
+-- Para pasarle funciones a este rol necesita CREATE en el esquema; se quita al final de la parte 3.
+grant create on schema athlete3, athlete3_private to athlete3_gym_exec;
 grant select, insert, update, delete on all tables in schema athlete3, athlete3_private to athlete3_gym_exec;
 grant usage, select on all sequences in schema athlete3, athlete3_private to athlete3_gym_exec;
-grant select on auth.users to athlete3_gym_exec;
-grant execute on all functions in schema athlete3, athlete3_private, auth to athlete3_gym_exec;
+grant execute on all functions in schema athlete3, athlete3_private to athlete3_gym_exec;
+
+-- En Supabase, postgres no puede ceder el esquema auth. El rol del gym lee
+-- usuarios y el uid de la llamada por estos dos puentes, que son de postgres.
+create view athlete3_private.auth_users as
+  select u.id, u.email, u.raw_user_meta_data from auth.users u;
+revoke all on athlete3_private.auth_users from public, anon, authenticated;
+grant select on athlete3_private.auth_users to athlete3_gym_exec, service_role;
+
+create function athlete3_private.uid()
+returns uuid language sql stable security definer set search_path = '' as $$
+  select auth.uid()
+$$;
+revoke all on function athlete3_private.uid() from public, anon, authenticated;
+grant execute on function athlete3_private.uid() to athlete3_gym_exec, service_role;
 do $$ begin
   if exists (select 1 from pg_namespace where nspname = 'storage') then
     execute 'grant usage on schema storage to athlete3_gym_exec';

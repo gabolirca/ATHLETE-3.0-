@@ -76,6 +76,13 @@ for short in PUBLIC:
     if r['auth']: out.append(f"grant execute on function {name}({ident}) to authenticated;")
     if r['svc']: out.append(f"grant execute on function {name}({ident}) to service_role;")
 for name in REOWN:
+    if 'auth.' in meta[name].get('def',''):
+        out.append("\n"+meta[name]['def'].rstrip()+";")
     out.append(f"alter function {name}({meta[name]['args']}) owner to athlete3_gym_exec;")
-open(sys.argv[1],'w').write("\n".join(out)+"\n")
+# En Supabase postgres no puede ceder el esquema auth: las funciones del rol del gym
+# leen usuarios y uid por los puentes athlete3_private.auth_users / athlete3_private.uid().
+out.append("\n-- Los dueños ya quedaron; el rol del gym no necesita crear nada en los esquemas.\nrevoke create on schema athlete3, athlete3_private from athlete3_gym_exec;")
+txt="\n".join(out)+"\n"
+txt=re.sub(r"\bauth\.users\b","athlete3_private.auth_users",txt).replace("auth.uid()","athlete3_private.uid()")
+open(sys.argv[1],'w').write(txt)
 print('ok', len(PUBLIC))

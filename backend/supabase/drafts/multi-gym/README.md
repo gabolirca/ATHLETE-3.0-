@@ -32,3 +32,13 @@ la app para los demás gyms y para usuarios individuales. Contrato para las apps
 - Recepción por sede (`gym_staff.branch_slug`): ya existe el dato; falta que las listas de recepción filtren por sede.
 - `coach_comments.gym_id`: se dejó fuera para no cambiar lo que sincroniza la app de Mundo Fit.
 - La app ATHLETE debe registrar cuentas con `app = 'athlete'` (ver contrato).
+
+## Aplicado a producción (2026-12-18)
+Proyecto `hdmtawljiwqsccxfungr`, con respaldo previo en `~/Proyectos/GYM/respaldos/`.
+En el historial de Supabase quedó así: `athlete3_gyms_schema`, `athlete3_gyms_security`, `athlete3_gyms_exec_create_grant`,
+`athlete3_gyms_functions_1..4` (la parte 3 partida en 4), `athlete3_gyms_helpers`, `athlete3_gyms_api`.
+Ajustes que pidió Supabase (ya están en estos archivos):
+- `postgres` no puede ceder el esquema `auth`: el rol del gym usa `athlete3_private.uid()` y la vista `athlete3_private.auth_users`.
+- Para cambiar el dueño de una función, el rol necesita CREATE en el esquema; se da en la parte 2 y se quita al final de la parte 3.
+Verificado: 177 funciones idénticas a local (cuerpo y dueño), MF 137/137 en local con auth cerrado como en Supabase,
+pruebas en producción como dueño, coach y socio (con rollback) y conteos de filas iguales al respaldo.

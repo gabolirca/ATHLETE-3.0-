@@ -689,7 +689,7 @@ begin
         + (select count(*) from athlete3.cardio_sessions c where c.user_id = l.client_id and c.deleted_at is null and c.local_date > current_date - 7),
       'assignedPlans', (select count(*) from athlete3.training_plans p where p.user_id = l.client_id and p.assigned_by = v_uid and p.deleted_at is null)
     ) order by l.created_at desc), '[]'::jsonb)
-    from athlete3_private.pro_links l join auth.users u on u.id = l.client_id
+    from athlete3_private.pro_links l join athlete3_private.auth_users u on u.id = l.client_id
     where l.professional_id = v_uid and l.scope = 'training' and l.ended_at is null);
 end;
 $function$;
@@ -1320,7 +1320,7 @@ begin
     'conditions', jsonb_array_length(coalesce(h.answers->'conditions', '[]'::jsonb)),
     'updatedAt', h.updated_at)), '{}'::jsonb)
   from athlete3_private.health_profiles h
-  where h.user_id in (select l.client_id from athlete3_private.pro_links l where l.professional_id = auth.uid() and l.ended_at is null)
+  where h.user_id in (select l.client_id from athlete3_private.pro_links l where l.professional_id = athlete3_private.uid() and l.ended_at is null)
     and athlete3_private.has_health_consent(h.user_id));
 end;
 $function$;
@@ -1348,7 +1348,7 @@ begin
                where p.user_id = l.client_id and p.deleted_at is null
                order by p.effective_from desc limit 1)
     ) order by l.created_at desc), '[]'::jsonb)
-    from athlete3_private.pro_links l join auth.users u on u.id = l.client_id
+    from athlete3_private.pro_links l join athlete3_private.auth_users u on u.id = l.client_id
     where l.professional_id = v_uid and l.scope = 'nutrition' and l.ended_at is null);
 end;
 $function$;
@@ -1512,7 +1512,7 @@ begin
   if p_email is null or char_length(btrim(p_email)) not between 5 and 254 then
     raise exception using errcode = '22023', message = 'ATHLETE:VALIDATION_FAILED', detail = 'correo no válido';
   end if;
-  select u.id into v_id from auth.users u where lower(u.email) = lower(btrim(p_email));
+  select u.id into v_id from athlete3_private.auth_users u where lower(u.email) = lower(btrim(p_email));
   if v_id is null then
     raise exception using errcode = 'P0002', message = 'ATHLETE:NOT_FOUND';
   end if;
@@ -1543,7 +1543,7 @@ begin
     select jsonb_build_object('userId', m.user_id, 'name', athlete3_private.display_name_of(m.user_id), 'email', u.email,
       'branchSlug', m.branch_slug, 'planSlug', m.plan_slug, 'validUntil', m.valid_until, 'appFull', m.app_full,
       'active', m.valid_until >= v_today, 'updatedAt', m.updated_at, 'roles', athlete3_private.roles_of(m.user_id)) as x
-    from athlete3_private.gym_members m join auth.users u on u.id = m.user_id
+    from athlete3_private.gym_members m join athlete3_private.auth_users u on u.id = m.user_id
     where (p_branch is null or m.branch_slug = p_branch)
       and case p_filter
         when 'active' then m.valid_until >= v_today
@@ -1591,7 +1591,7 @@ begin
   return coalesce((select jsonb_agg(x order by x->>'owner' desc, x->>'email') from (
     select jsonb_build_object('userId', u.id, 'name', athlete3_private.display_name_of(u.id), 'email', u.email,
       'roles', athlete3_private.roles_of(u.id), 'owner', athlete3_private.has_role(u.id, 'owner')) as x
-    from auth.users u
+    from athlete3_private.auth_users u
     where exists (select 1 from athlete3_private.gym_staff r where r.user_id = u.id)
     limit 200) t), '[]'::jsonb);
 end;
@@ -1715,7 +1715,7 @@ begin
     select jsonb_agg(jsonb_build_object('userId', x.id, 'name', x.name, 'email', x.email) order by x.name)
     from (
       select u.id, athlete3_private.display_name_of(u.id) as name, lower(u.email) as email
-      from auth.users u left join athlete3.profiles p on p.id = u.id
+      from athlete3_private.auth_users u left join athlete3.profiles p on p.id = u.id
       where u.email is not null
         and (case when v__gym is null or v__gym = athlete3_private.mundo_fit_id()
           then coalesce(u.raw_user_meta_data->>'app', '') <> 'athlete'
@@ -1778,7 +1778,7 @@ declare
   v_branches text[];
   v_includes boolean;
 begin
-  if not exists (select 1 from auth.users u where u.id = p_user_id) then
+  if not exists (select 1 from athlete3_private.auth_users u where u.id = p_user_id) then
     raise exception using errcode = 'P0002', message = 'ATHLETE:NOT_FOUND';
   end if;
   select p.branches, p.includes_app_full into v_branches, v_includes from athlete3_private.gym_plans p where p.slug = p_plan_slug;
@@ -1812,7 +1812,7 @@ declare
   v_boss boolean := athlete3_private.has_role(v_staff, 'owner') or athlete3_private.has_role(v_staff, 'admin');
   v_roles text[] := coalesce(p_roles, '{}');
 begin
-  if not exists (select 1 from auth.users u where u.id = p_user_id) then
+  if not exists (select 1 from athlete3_private.auth_users u where u.id = p_user_id) then
     raise exception using errcode = 'P0002', message = 'ATHLETE:NOT_FOUND';
   end if;
   if athlete3_private.has_role(p_user_id, 'owner') or athlete3_private.has_role(p_user_id, 'admin') then
@@ -1839,4 +1839,64 @@ alter function athlete3.staff_set_roles(p_user_id uuid, p_roles text[], p_gym_id
 revoke all on function athlete3.staff_set_roles(p_user_id uuid, p_roles text[], p_gym_id uuid) from public, anon;
 grant execute on function athlete3.staff_set_roles(p_user_id uuid, p_roles text[], p_gym_id uuid) to authenticated;
 alter function athlete3_private.gym_live_fresh(p_now timestamp with time zone) owner to athlete3_gym_exec;
+
+CREATE OR REPLACE FUNCTION athlete3_private.panel_stats_fresh(p_days integer DEFAULT 30, p_branch text DEFAULT NULL::text, p_today date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := athlete3_private.require_user_id();
+  v_staff boolean := athlete3_private.is_staff(v_uid);
+  v_today date := coalesce(p_today, (now() at time zone 'America/Mexico_City')::date);
+  v_days integer := least(greatest(coalesce(p_days, 30), 7), 90);
+  v_from date := v_today - (v_days - 1);
+  v_out jsonb;
+begin
+  if not v_staff and not athlete3_private.has_role(v_uid, 'coach') then
+    raise exception using errcode = '42501', message = 'ATHLETE:FORBIDDEN', detail = 'solo recepción y coaches';
+  end if;
+
+  with s as materialized (
+    select * from athlete3_private.gym_sessions(least(v_from, v_today - 27), v_today) x
+    where p_branch is null or x.branch_slug = p_branch
+  )
+  select jsonb_build_object(
+    'today', v_today, 'days', v_days, 'branch', p_branch,
+    'byDay', (select jsonb_agg(jsonb_build_object('date', d::date, 'sessions', (select count(*) from s where s.local_date = d::date)) order by d)
+              from generate_series(v_from, v_today, interval '1 day') d),
+    'byHour', (select jsonb_agg((select count(*) from s where s.hour = h and s.local_date > v_today - 28) order by h) from generate_series(0, 23) h),
+    'sessionsToday', (select count(*) from s where s.local_date = v_today),
+    'sessionsYesterday', (select count(*) from s where s.local_date = v_today - 1),
+    'sessionsWeek', (select count(*) from s where s.local_date > v_today - 7),
+    'sessionsPrevWeek', (select count(*) from s where s.local_date between v_today - 13 and v_today - 7),
+    'activeUsersWeek', (select count(distinct s.user_id) from s where s.local_date > v_today - 7),
+    'members', (select jsonb_build_object(
+        'active', count(*) filter (where m.valid_until >= v_today),
+        'expiring', count(*) filter (where m.valid_until between v_today and v_today + 7),
+        'expired', count(*) filter (where m.valid_until < v_today),
+        'activeMonthAgo', count(*) filter (where m.valid_until >= v_today - 30 and m.updated_at < (v_today - 30)::timestamptz))
+      from athlete3_private.gym_members m where p_branch is null or m.branch_slug = p_branch),
+    'atRisk', case when v_staff then coalesce((select jsonb_agg(r order by (r->>'days')::int desc nulls first) from (
+        select jsonb_build_object('userId', m.user_id, 'name', athlete3_private.display_name_of(m.user_id), 'email', u.email,
+          'branch', m.branch_slug, 'lastDate', l.last_date, 'days', case when l.last_date is null then null else v_today - l.last_date end) as r
+        from athlete3_private.gym_members m
+        join athlete3_private.auth_users u on u.id = m.user_id
+        left join lateral (
+          select max(d) as last_date from (
+            select w.local_date as d from athlete3.workout_sessions w where w.user_id = m.user_id and w.deleted_at is null and w.status = 'completed'
+            union all select c.local_date from athlete3.cardio_sessions c where c.user_id = m.user_id and c.deleted_at is null) z
+        ) l on true
+        where m.valid_until >= v_today and (p_branch is null or m.branch_slug = p_branch)
+          and (l.last_date is null or l.last_date <= v_today - 14)
+        order by l.last_date nulls first
+        limit 50) q), '[]'::jsonb) else null end
+  ) into v_out;
+  return v_out;
+end;
+$function$;
 alter function athlete3_private.panel_stats_fresh(p_days integer, p_branch text, p_today date) owner to athlete3_gym_exec;
+
+-- Los dueños ya quedaron; el rol del gym no necesita crear nada en los esquemas.
+revoke create on schema athlete3, athlete3_private from athlete3_gym_exec;
