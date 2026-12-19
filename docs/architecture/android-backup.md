@@ -1,6 +1,6 @@
 # Android Auto Backup y bases cifradas
 
-**Fecha:** 5-nov-2026 · **Revisó:** backend (Claude Code) · **Afecta a:** `apps/mobile/app.json` (equipo móvil) y `@athlete/data`
+**Fecha:** 5-nov-2026 · **Revisó:** backend (Claude Code) · **Afecta a:** `frontend/mobile/app.json` (equipo móvil) y `@athlete/data`
 
 ## 1. Configuración actual (integración `6fa0c61`)
 
@@ -20,7 +20,6 @@ se respaldan las preferencias compartidas que no son `SecureStore`.
 
 | Ruta en el dispositivo | Contenido | Respaldo en la nube | Transferencia entre dispositivos |
 |---|---|---|---|
-| `files/SQLite/athlete3.db` (+`-wal`, `-shm`) | Base legacy cifrada | Excluida (no está incluida) | Excluida |
 | `files/SQLite/athlete3-<uuid>.db` (+`-wal`, `-shm`) | Base oficial cifrada | Excluida | Excluida |
 | `files/athlete3-backups/**` | Copias de la migración (cifradas) | Excluida | Excluida |
 | `shared_prefs/SecureStore.xml` | Claves de las bases, identidad y marcador del almacén activo (cifrados con una clave del Keystore) | **Excluida explícitamente** | **Excluida explícitamente** |
@@ -37,7 +36,7 @@ Al restaurar habría archivos sin claves.
 
 1. **Ninguna base cifrada se respalda con el mecanismo del sistema.** La recuperación entre dispositivos se hace con
    la cuenta y la sync (Supabase), que no depende de mover claves.
-2. **Cambio solicitado al equipo móvil en `apps/mobile/app.json`:** `"android": { "package": "com.athlete.mobile",
+2. **Cambio solicitado al equipo móvil en `frontend/mobile/app.json`:** `"android": { "package": "com.athlete.mobile",
    "allowBackup": false }`. Además:
    - mantener el plugin `expo-secure-store` con `configureAndroidBackup` por defecto, porque sus
      `dataExtractionRules` siguen excluyendo las bases y SecureStore en la transferencia entre dispositivos;
@@ -66,5 +65,5 @@ Al restaurar habría archivos sin claves.
     viajan en respaldos cifrados;
   - el llavero sobrevive a la desinstalación.
 
-  El selector cubre los tres casos (§5 de `seleccion-almacen.md`). Falta decidir si los archivos se marcan con
+  El selector cubre los tres casos (§4 de `seleccion-almacen.md`). Falta decidir si los archivos se marcan con
   `isExcludedFromBackup`.
