@@ -276,6 +276,23 @@ describe('Apple y Google (0.4.0)', () => {
     await svc.signInWithIdToken({ provider: 'apple', idToken: 'a.token.sig', nonce: 'raw-nonce' });
     expect(auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'apple', token: 'a.token.sig', nonce: 'raw-nonce' });
   });
+
+  it('marca como ATHLETE solo una cuenta recién creada con Apple o Google', async () => {
+    const fresh = { id: 'u-new', email: 'nuevo@test.local', created_at: new Date(NOW - 10_000).toISOString(), user_metadata: {} };
+    const auth = fakeAuth({ signInWithIdToken: vi.fn(async () => ({ data: { user: fresh, session: session(3600) }, error: null })) });
+    await new SupabaseAuthService(auth, { now: () => NOW, signUpData: { app: 'athlete' } }).signInWithIdToken({ provider: 'google', idToken: 'g.token.sig' });
+    expect(auth.updateUser).toHaveBeenCalledWith({ data: { app: 'athlete' } });
+  });
+
+  it('no toca una cuenta vieja (puede ser socio de Mundo Fit) ni una ya marcada', async () => {
+    const old = { id: 'u-old', email: 'socio@test.local', created_at: new Date(NOW - 30 * 86_400_000).toISOString(), user_metadata: {} };
+    const tagged = { id: 'u-tag', email: 't@test.local', created_at: new Date(NOW - 5_000).toISOString(), user_metadata: { app: 'athlete' } };
+    for (const user of [old, tagged]) {
+      const auth = fakeAuth({ signInWithIdToken: vi.fn(async () => ({ data: { user, session: session(3600) }, error: null })) });
+      await new SupabaseAuthService(auth, { now: () => NOW, signUpData: { app: 'athlete' } }).signInWithIdToken({ provider: 'google', idToken: 'g.token.sig' });
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    }
+  });
 });
 
 describe('transporte de sync', () => {
