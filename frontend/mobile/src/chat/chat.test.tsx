@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => ({
@@ -11,7 +12,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null, MaterialCommunity
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('./chatApi', () => ({
   ...jest.requireActual('./chatApi'),
-  chatApi: { threads: jest.fn(), page: jest.fn(), send: jest.fn(), markRead: jest.fn(), unread: jest.fn() },
+  chatApi: { threads: jest.fn(), page: jest.fn(), send: jest.fn(), markRead: jest.fn(), unread: jest.fn(), report: jest.fn(), block: jest.fn() },
   myUserId: async () => 'U1',
   subscribeChat: () => () => undefined,
 }));
@@ -42,4 +43,32 @@ test('conversación: carga, marca leídos y lo que envías aparece al momento', 
   await fireEvent.press(view.getByLabelText('Enviar'));
   await waitFor(() => expect(view.getByText('Va, voy')).toBeTruthy());
   expect(mockApi.send).toHaveBeenCalledWith('L1', 'Va, voy');
+});
+
+test('reportar la conversación y un mensaje; bloquear con confirmación deja el chat de solo lectura', async () => {
+  mockApi.page.mockResolvedValue([{ id: 'm1', body: 'Mensaje feo', createdAt: '2026-11-20T10:00:00Z', mine: false, readAt: null }]);
+  mockApi.report.mockResolvedValue({ id: 'R1' });
+  mockApi.block.mockResolvedValue(undefined);
+  const view = await render(<ChatScreen/>);
+  await waitFor(() => expect(view.getByText('Mensaje feo')).toBeTruthy());
+
+  await fireEvent.press(view.getByLabelText('Opciones: reportar o bloquear'));
+  await fireEvent.press(view.getByText('Reportar conversación'));
+  await fireEvent.press(view.getByText('Acoso u ofensas'));
+  await waitFor(() => expect(mockApi.report).toHaveBeenCalledWith('L1', 'abuse', undefined, undefined));
+  expect(view.getByText(/revisará el reporte/)).toBeTruthy();
+  await fireEvent.press(view.getByText('Listo'));
+
+  await fireEvent(view.getByText('Mensaje feo'), 'longPress');
+  await fireEvent.press(view.getByText('Spam o publicidad'));
+  await waitFor(() => expect(mockApi.report).toHaveBeenCalledWith('L1', 'spam', undefined, 'm1'));
+  await fireEvent.press(view.getByText('Listo'));
+
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => { void buttons?.find((b) => b.style === 'destructive')?.onPress?.(); });
+  await fireEvent.press(view.getByLabelText('Opciones: reportar o bloquear'));
+  await fireEvent.press(view.getByText('Bloquear a Gabo Lira'));
+  await waitFor(() => expect(mockApi.block).toHaveBeenCalledWith('L1'));
+  await waitFor(() => expect(view.getByText(/ya no enviar mensajes/)).toBeTruthy());
+  expect(view.queryByLabelText('Mensaje')).toBeNull();
+  alert.mockRestore();
 });

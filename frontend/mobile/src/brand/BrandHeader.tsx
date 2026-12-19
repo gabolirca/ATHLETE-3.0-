@@ -9,18 +9,18 @@ import { openSideMenu } from '@/nav/sideMenuStore';
 import { colors, themed, themeMode } from '@/theme/colors';
 
 /**
- * Encabezado de las pestañas: a la izquierda tu foto (abre el menú lateral) y el logo de ATHLETE;
- * a la derecha los mensajes con su globito de no leídos (solo con cuenta).
+ * Encabezado de las pestañas: tu foto (abre el menú lateral) a la izquierda, el logo de ATHLETE al centro
+ * y los mensajes con su globito de no leídos a la derecha (solo con cuenta).
  */
 export function BrandHeader({ initials }: { initials?: string }) {
   const account = useOptionalAccount();
   const signedIn = account?.auth?.status === 'signed_in';
   return <View style={s.row}>
-    <View style={s.left}>
-      <MenuAvatar initials={initials}/>
+    <View pointerEvents="none" style={s.center}>
       <Image source={lockupFor(themeMode)} accessibilityLabel="ATHLETE" resizeMode="contain" style={s.logo}/>
     </View>
-    {signedIn ? <ChatButton/> : null}
+    <MenuAvatar initials={initials}/>
+    {signedIn ? <ChatButton/> : <View style={s.spacer}/>}
   </View>;
 }
 
@@ -42,9 +42,10 @@ function ChatButton() {
 }
 
 const s = themed(() => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  left: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  logo: { height: 22, width: 22 * LOCKUP_RATIO },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+  center: { position: 'absolute', left: 56, right: 56, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  logo: { height: 24, width: 24 * LOCKUP_RATIO, maxWidth: '100%' },
+  spacer: { width: 44, height: 44 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   avatarImg: { width: 42, height: 42, borderRadius: 21 }, initials: { color: colors.text, fontSize: 14, fontWeight: '700' },
   menuDot: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },

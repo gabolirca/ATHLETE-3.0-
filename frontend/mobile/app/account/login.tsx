@@ -144,8 +144,8 @@ function AppleButton({ onPress, disabled }: { onPress: () => void; disabled: boo
 
 const s = themed(() => StyleSheet.create({
   social: { gap: 12 },
-  apple: { width: '100%', height: 52 },
-  google: { height: 52, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DADCE0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  apple: { width: '100%', height: 46 },
+  google: { height: 46, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DADCE0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   googleText: { color: '#1F1F1F', fontSize: 17, fontWeight: '600' },
   pressed: { opacity: 0.6 },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },

@@ -11,6 +11,14 @@ export type ChatThread = {
 export type ChatMessage = { id: string; body: string; createdAt: string; mine: boolean; readAt: string | null; pending?: boolean };
 type Row = { id: string; link_id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null };
 
+export type ReportReason = 'spam' | 'abuse' | 'inappropriate' | 'other';
+export const REPORT_REASONS: ReadonlyArray<{ id: ReportReason; label: string }> = [
+  { id: 'abuse', label: 'Acoso u ofensas' },
+  { id: 'inappropriate', label: 'Contenido inapropiado' },
+  { id: 'spam', label: 'Spam o publicidad' },
+  { id: 'other', label: 'Otro motivo' },
+];
+
 export const chatApi = {
   threads: () => call<ChatThread[]>('chat_threads'),
   page: (linkId: string, before?: string) => call<ChatMessage[]>('chat_messages_page', { p_link_id: linkId, p_before: before ?? null }, 'Esta conversación ya no existe.'),
@@ -19,6 +27,10 @@ export const chatApi = {
     .then((m) => { kickPush(); return m; }),
   markRead: (linkId: string) => call<number>('chat_mark_read', { p_link_id: linkId }),
   unread: () => call<number>('chat_unread_count'),
+  // Apple 1.2: reportar (la conversación o un mensaje) y bloquear (termina el vínculo; queda de solo lectura).
+  report: (linkId: string, reason: ReportReason, details?: string, messageId?: string) =>
+    call<{ id: string }>('chat_report', { p_link_id: linkId, p_reason: reason, p_details: details ?? null, p_message_id: messageId ?? null }, 'Esta conversación ya no existe.', 'No se pudo enviar el reporte.'),
+  block: (linkId: string) => call<void>('chat_block', { p_link_id: linkId }, 'Esta conversación ya no existe.'),
 };
 
 export async function myUserId(): Promise<string | null> {
