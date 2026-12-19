@@ -7,8 +7,7 @@
 --   * Rutina: lista de ejercicios del catálogo global (jsonb). Programa: calendario semana × día que apunta a rutinas.
 -- =====================================================================================
 
-alter table athlete3_private.user_roles drop constraint user_roles_role_check;
-alter table athlete3_private.user_roles add constraint user_roles_role_check check (role in ('admin', 'nutritionist', 'coach', 'editor'));
+-- El rol 'editor' ya está en user_roles_role_check desde la migración multi-gym (no se vuelve a tocar).
 
 -- Rol del usuario actual en el panel: 'admin', 'editor' o NULL.
 create function athlete3.library_role()
