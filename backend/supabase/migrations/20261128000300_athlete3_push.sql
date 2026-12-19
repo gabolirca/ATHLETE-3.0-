@@ -1,10 +1,10 @@
--- =====================================================================================
--- ATHLETE 3.0 — Notificaciones push (Expo Push → APNs / FCM). Adaptado de Mundo Fit (20261128000300 + MF-04).
---   1. push_tokens: el token de cada teléfono, ligado a la cuenta con sesión en él. Se borra con la cuenta.
---   2. push_outbox: avisos pendientes, con textos fijos que crea la base (por ahora solo send_test_push; los
---      avisos de programas y recordatorios se agregan después). La función `enviar-avisos` los manda a Expo.
---   Nadie puede escribir avisos arbitrarios a otra persona.
--- =====================================================================================
+-- Notificaciones push (Expo Push → APNs / FCM).
+--   1. push_tokens: el token de cada teléfono, ligado a la cuenta que tiene sesión en él (si otra cuenta entra en el
+--      mismo teléfono, el token pasa a esa cuenta). Se borra en cascada al borrar la cuenta.
+--   2. push_outbox: avisos pendientes. Los llenan triggers de la base (mensaje nuevo, rutina asignada, comentario del
+--      coach, plan en PDF, cita agendada o cancelada por el profesional) y send_test_push().
+--      La función del servidor `enviar-avisos` los toma con claim_push_batch() (solo service_role) y los manda a Expo.
+--   Nadie puede escribir avisos arbitrarios a otra persona: solo los triggers, con textos fijos.
 
 create table athlete3_private.push_tokens (
   token text primary key check (token ~ '^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,100}\]$'),
@@ -88,7 +88,7 @@ begin
   if v_uid is null then raise exception using errcode = '42501', message = 'ATHLETE:FORBIDDEN'; end if;
   perform athlete3_private.consume_rate_limit('test_push', 10, 3600);
   select count(*) into v_n from athlete3_private.push_tokens where user_id = v_uid;
-  perform athlete3_private.push_enqueue(v_uid, 'ATHLETE', 'Así te van a llegar los avisos de ATHLETE 💪', '/settings');
+  perform athlete3_private.push_enqueue(v_uid, 'Mundo Fit', 'Así te van a llegar los avisos de tu coach y tu nutriólogo 💪', '/settings');
   return jsonb_build_object('devices', v_n);
 end;
 $$;
@@ -128,95 +128,77 @@ as $$
   with d as (delete from athlete3_private.push_tokens where token = any (p_tokens) returning 1) select count(*)::int from d;
 $$;
 
-
--- Límite para "despertar" el envío desde una sesión.
-create function athlete3.push_kick()
-returns void
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
+-- ---------- Triggers: qué genera un aviso ----------
+create function athlete3_private.tg_push_chat()
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  perform athlete3_private.consume_rate_limit('push_kick', 30, 60);
+  perform athlete3_private.push_enqueue(new.recipient_id, athlete3_private.display_name_of(new.sender_id), new.body, '/chat/' || new.link_id::text);
+  return null;
 end;
 $$;
+create trigger chat_messages_push after insert on athlete3.chat_messages for each row execute function athlete3_private.tg_push_chat();
+
+create function athlete3_private.tg_push_plan()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.assigned_by is not null and new.assigned_by <> new.user_id then
+    perform athlete3_private.push_enqueue(new.user_id, 'Nueva rutina de tu coach',
+      format('%s te asignó «%s». Ya la tienes en Entrenar.', coalesce(new.assigned_by_name, 'Tu coach'), new.name), '/train');
+  end if;
+  return null;
+end;
+$$;
+create trigger training_plans_push after insert on athlete3.training_plans for each row execute function athlete3_private.tg_push_plan();
+
+create function athlete3_private.tg_push_comment()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.author_id is not null and new.author_id <> new.user_id then
+    perform athlete3_private.push_enqueue(new.user_id, new.author_name, new.body, '/');
+  end if;
+  return null;
+end;
+$$;
+create trigger coach_comments_push after insert on athlete3.coach_comments for each row execute function athlete3_private.tg_push_comment();
+
+create function athlete3_private.tg_push_plan_file()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform athlete3_private.push_enqueue(new.client_id, 'Tu plan de alimentación',
+    format('%s subió «%s». Ábrelo en Nutrición.', coalesce(athlete3_private.display_name_of(new.professional_id), 'Tu nutriólogo'), new.title), '/nutrition');
+  return null;
+end;
+$$;
+create trigger nutrition_plan_files_push after insert on athlete3_private.nutrition_plan_files for each row execute function athlete3_private.tg_push_plan_file();
+
+create function athlete3_private.tg_push_appointment()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_when text := to_char(new.starts_at at time zone 'America/Mexico_City', 'DD/MM HH24:MI');
+begin
+  if tg_op = 'INSERT' and new.created_by is distinct from new.client_id then
+    perform athlete3_private.push_enqueue(new.client_id, 'Cita agendada', format('Tienes cita el %s. Puedes verla en Citas.', v_when), '/appointments');
+  elsif tg_op = 'UPDATE' and new.status = 'cancelled' and old.status <> 'cancelled' and new.cancelled_by is distinct from new.client_id then
+    perform athlete3_private.push_enqueue(new.client_id, 'Cita cancelada', format('Tu cita del %s se canceló. Agenda otra cuando quieras.', v_when), '/appointments');
+  end if;
+  return null;
+end;
+$$;
+create trigger appointments_push after insert or update of status on athlete3_private.appointments for each row execute function athlete3_private.tg_push_appointment();
 
 revoke all on function athlete3_private.push_enqueue(uuid, text, text, text) from public, anon, authenticated;
 revoke all on function athlete3.register_push_token(text, text) from public, anon;
 revoke all on function athlete3.unregister_push_token(text) from public, anon;
 revoke all on function athlete3.send_test_push() from public, anon;
-revoke all on function athlete3.push_kick() from public, anon;
 revoke all on function athlete3.claim_push_batch(integer) from public, anon, authenticated;
 revoke all on function athlete3.drop_push_tokens(text[]) from public, anon, authenticated;
 grant execute on function athlete3.register_push_token(text, text) to authenticated;
 grant execute on function athlete3.unregister_push_token(text) to authenticated;
 grant execute on function athlete3.send_test_push() to authenticated;
-grant execute on function athlete3.push_kick() to authenticated;
 grant execute on function athlete3.claim_push_batch(integer) to service_role;
 grant execute on function athlete3.drop_push_tokens(text[]) to service_role;
-
--- ---------- Cierre de privilegios (se repite en cada lote) ----------
-revoke execute on all functions in schema athlete3 from public, anon;
-revoke execute on all functions in schema athlete3_private from public, anon;
-revoke all on all tables in schema athlete3 from public, anon;
-revoke all on all tables in schema athlete3_private from public, anon;
-revoke all on all sequences in schema athlete3 from public, anon;
-revoke all on all sequences in schema athlete3_private from public, anon;
-
-do $$
-declare
-  r record;
-begin
-  -- 1) Toda tabla con RLS habilitado y forzado.
-  for r in
-    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and c.relkind in ('r', 'p')
-      and not (c.relrowsecurity and c.relforcerowsecurity)
-  loop
-    raise exception 'Tabla sin RLS forzado: %.%', r.nspname, r.relname;
-  end loop;
-
-  -- 2) Ninguna tabla accesible por anon.
-  for r in
-    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and c.relkind in ('r', 'p', 'v', 'm')
-      and (has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate, references, trigger'))
-  loop
-    raise exception 'Tabla accesible por anon: %.%', r.nspname, r.relname;
-  end loop;
-
-  -- 3) Ninguna función ejecutable por anon (cubre también PUBLIC).
-  for r in
-    select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and has_function_privilege('anon', p.oid, 'execute')
-  loop
-    raise exception 'Función ejecutable por anon: %.%', r.nspname, r.proname;
-  end loop;
-
-  -- 4) Ningún privilegio DELETE/TRUNCATE para authenticated (el borrado es lógico).
-  for r in
-    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and c.relkind in ('r', 'p')
-      and (has_table_privilege('authenticated', c.oid, 'delete') or has_table_privilege('authenticated', c.oid, 'truncate'))
-  loop
-    raise exception 'authenticated puede borrar físicamente: %.%', r.nspname, r.relname;
-  end loop;
-
-  -- 5) Toda función SECURITY DEFINER con search_path fijado.
-  for r in
-    select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and p.prosecdef
-      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) cfg where cfg like 'search_path=%')
-  loop
-    raise exception 'SECURITY DEFINER sin search_path: %.%', r.nspname, r.proname;
-  end loop;
-
-  -- 6) Nada nuevo en public creado por estas migraciones (heurística: objetos con prefijo athlete).
-  for r in
-    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public' and c.relname ilike 'athlete%'
-  loop
-    raise exception 'Objeto ATHLETE en public: %', r.relname;
-  end loop;
-end $$;
+revoke all on function athlete3_private.tg_push_chat() from public, anon, authenticated;
+revoke all on function athlete3_private.tg_push_plan() from public, anon, authenticated;
+revoke all on function athlete3_private.tg_push_comment() from public, anon, authenticated;
+revoke all on function athlete3_private.tg_push_plan_file() from public, anon, authenticated;
+revoke all on function athlete3_private.tg_push_appointment() from public, anon, authenticated;

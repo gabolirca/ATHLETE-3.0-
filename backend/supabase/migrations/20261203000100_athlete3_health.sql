@@ -1,9 +1,8 @@
--- =====================================================================================
--- ATHLETE 3.0 — Ficha de salud (PAR-Q + molestias por zona + condiciones) y fecha de nacimiento.
--- Adaptado de Mundo Fit (20261203000100): solo la ve el propio usuario (no hay coach del gym).
--- Son datos de salud (sensibles): se guardan solo con el consentimiento del aviso (has_health_consent) y se borran
--- con la cuenta. Las listas válidas son las de shared/domain/src/health.ts; si cambian allá, cambian aquí.
--- =====================================================================================
+-- Ficha de salud del socio (PAR-Q + dolores por zona + condiciones + discapacidad) y fecha de nacimiento.
+--   - Son datos de salud (sensibles): solo los ven el socio y los profesionales con vínculo vigente (coach o
+--     nutriólogo). Recepción no. Se borran con la cuenta. El consentimiento ya se pide en el aviso de privacidad.
+--   - Las listas válidas son las de shared/domain/src/health.ts; si cambian allá, cambian aquí.
+--   - La fecha de nacimiento sirve para la edad en la ficha y para el aviso de cumpleaños.
 
 create table athlete3_private.health_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -106,9 +105,6 @@ declare
   v_today date := (now() at time zone 'America/Mexico_City')::date;
   h athlete3_private.health_profiles;
 begin
-  if not athlete3_private.has_health_consent(v_uid) then
-    raise exception using errcode = '42501', message = 'ATHLETE:INVALID_STATE', detail = 'falta aceptar el aviso de privacidad (datos de salud)';
-  end if;
   perform athlete3_private.consume_rate_limit('save_health', 30, 3600);
   if p_birth_date is not null and (p_birth_date > v_today - interval '10 years' or p_birth_date < v_today - interval '100 years') then
     raise exception using errcode = '22023', message = 'ATHLETE:VALIDATION_FAILED', detail = 'fecha de nacimiento inválida';
@@ -121,75 +117,52 @@ begin
 end;
 $$;
 
+-- ---------- Coach y nutriólogo (vínculo vigente) ----------
+create function athlete3.pro_client_health(p_client_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := athlete3_private.require_user_id();
+  h athlete3_private.health_profiles;
+begin
+  if not exists (select 1 from athlete3_private.pro_links l where l.professional_id = v_uid and l.client_id = p_client_id and l.ended_at is null) then
+    raise exception using errcode = 'P0001', message = 'ATHLETE:NOT_FOUND', detail = 'no es tu atleta ni tu paciente';
+  end if;
+  select * into h from athlete3_private.health_profiles where user_id = p_client_id;
+  return athlete3_private.health_json(h);
+end;
+$$;
 
-revoke all on function athlete3.my_health() from public, anon;
-revoke all on function athlete3.save_my_health(jsonb, date) from public, anon;
+-- Para la lista: de cada atleta o paciente vigente, si tiene algo que el profesional debe ver primero.
+create function athlete3.pro_health_flags()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(h.user_id, jsonb_build_object(
+    'parq', exists (select 1 from jsonb_each(h.answers->'parq') e where e.value = 'true'::jsonb),
+    'clearance', h.answers->>'medicalClearance',
+    'pains', jsonb_array_length(coalesce(h.answers->'pains', '[]'::jsonb)),
+    'severe', exists (select 1 from jsonb_array_elements(coalesce(h.answers->'pains', '[]'::jsonb)) p where (p->>'level')::int = 3),
+    'conditions', jsonb_array_length(coalesce(h.answers->'conditions', '[]'::jsonb)),
+    'updatedAt', h.updated_at)), '{}'::jsonb)
+  from athlete3_private.health_profiles h
+  where h.user_id in (select l.client_id from athlete3_private.pro_links l where l.professional_id = auth.uid() and l.ended_at is null);
+$$;
+
 revoke all on function athlete3_private.clean_health(jsonb) from public, anon, authenticated;
 revoke all on function athlete3_private.health_json(athlete3_private.health_profiles) from public, anon, authenticated;
+revoke all on function athlete3.my_health() from public, anon;
+revoke all on function athlete3.save_my_health(jsonb, date) from public, anon;
+revoke all on function athlete3.pro_client_health(uuid) from public, anon;
+revoke all on function athlete3.pro_health_flags() from public, anon;
 grant execute on function athlete3.my_health() to authenticated;
 grant execute on function athlete3.save_my_health(jsonb, date) to authenticated;
-
--- ---------- Cierre de privilegios (se repite en cada lote) ----------
-revoke execute on all functions in schema athlete3 from public, anon;
-revoke execute on all functions in schema athlete3_private from public, anon;
-revoke all on all tables in schema athlete3 from public, anon;
-revoke all on all tables in schema athlete3_private from public, anon;
-revoke all on all sequences in schema athlete3 from public, anon;
-revoke all on all sequences in schema athlete3_private from public, anon;
-
-do $$
-declare
-  r record;
-begin
-  -- 1) Toda tabla con RLS habilitado y forzado.
-  for r in
-    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and c.relkind in ('r', 'p')
-      and not (c.relrowsecurity and c.relforcerowsecurity)
-  loop
-    raise exception 'Tabla sin RLS forzado: %.%', r.nspname, r.relname;
-  end loop;
-
-  -- 2) Ninguna tabla accesible por anon.
-  for r in
-    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and c.relkind in ('r', 'p', 'v', 'm')
-      and (has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate, references, trigger'))
-  loop
-    raise exception 'Tabla accesible por anon: %.%', r.nspname, r.relname;
-  end loop;
-
-  -- 3) Ninguna función ejecutable por anon (cubre también PUBLIC).
-  for r in
-    select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and has_function_privilege('anon', p.oid, 'execute')
-  loop
-    raise exception 'Función ejecutable por anon: %.%', r.nspname, r.proname;
-  end loop;
-
-  -- 4) Ningún privilegio DELETE/TRUNCATE para authenticated (el borrado es lógico).
-  for r in
-    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and c.relkind in ('r', 'p')
-      and (has_table_privilege('authenticated', c.oid, 'delete') or has_table_privilege('authenticated', c.oid, 'truncate'))
-  loop
-    raise exception 'authenticated puede borrar físicamente: %.%', r.nspname, r.relname;
-  end loop;
-
-  -- 5) Toda función SECURITY DEFINER con search_path fijado.
-  for r in
-    select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('athlete3', 'athlete3_private') and p.prosecdef
-      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) cfg where cfg like 'search_path=%')
-  loop
-    raise exception 'SECURITY DEFINER sin search_path: %.%', r.nspname, r.proname;
-  end loop;
-
-  -- 6) Nada nuevo en public creado por estas migraciones (heurística: objetos con prefijo athlete).
-  for r in
-    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public' and c.relname ilike 'athlete%'
-  loop
-    raise exception 'Objeto ATHLETE en public: %', r.relname;
-  end loop;
-end $$;
+grant execute on function athlete3.pro_client_health(uuid) to authenticated;
+grant execute on function athlete3.pro_health_flags() to authenticated;

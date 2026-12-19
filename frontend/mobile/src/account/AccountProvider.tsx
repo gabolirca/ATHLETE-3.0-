@@ -2,6 +2,7 @@ import { createContext, PropsWithChildren, useCallback, useContext, useEffect, u
 import { AppState } from 'react-native';
 import type { AuthState, SyncStatus } from '@athlete/contracts';
 import { useAthleteData } from '@/data/AthleteDataProvider';
+import { resetLocalForAccountSwitch } from '@/data/switchAccount';
 import { cloudUnavailableReason, getCloud } from './cloud';
 import { linkAccountIfNeeded } from './linkAccount';
 import { forgetGoogleAccount, signInWithApple, signInWithGoogle } from './socialSignIn';
@@ -37,12 +38,13 @@ const AccountContext = createContext<AccountContextValue | null>(null);
 /** `syncOptions` solo se cambia en pruebas (tiempos cortos); la app usa los tiempos por defecto. */
 export function AccountProvider({ children, syncOptions = DEFAULT_SCHEDULER_OPTIONS }: PropsWithChildren<{ syncOptions?: SyncSchedulerOptions }>) {
   const cloud = getCloud();
-  const { data, replaceData } = useAthleteData();
+  const { data, replaceData, retry } = useAthleteData();
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [link, setLink] = useState<AccountLink>('none');
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const resettingFor = useRef<typeof data>(null);
   const dataRef = useRef(data);
   dataRef.current = data;
   const linkRef = useRef(link);
@@ -134,7 +136,17 @@ export function AccountProvider({ children, syncOptions = DEFAULT_SCHEDULER_OPTI
     void (async () => {
       try {
         const outcome = await linkAccountIfNeeded(data, userId);
-        if (outcome.kind === 'other-account') { setLink('other-account'); return; }
+        if (outcome.kind === 'other-account') {
+          // Los datos del teléfono son de otra cuenta: se borran y se reabre todo limpio para la cuenta nueva.
+          setLink('other-account');
+          if (resettingFor.current === data) return; // ya se está limpiando esta base
+          resettingFor.current = data;
+          const failed = await resetLocalForAccountSwitch(data).catch(() => ['todo']);
+          if (failed.length) return; // no se pudo limpiar: se queda en "otra cuenta" (no mezcla datos)
+          linkingFor.current = null;
+          retry();
+          return;
+        }
         if (outcome.kind === 'linked') { dataRef.current = outcome.data; replaceData(outcome.data); }
         linkRef.current = 'linked';
         setLink('linked'); // activa la sincronización automática (primera subida inmediata)
@@ -143,7 +155,7 @@ export function AccountProvider({ children, syncOptions = DEFAULT_SCHEDULER_OPTI
         setSyncError(cause instanceof Error ? cause.message : 'No se pudieron vincular tus datos a la cuenta.');
       }
     })();
-  }, [auth, data, replaceData]);
+  }, [auth, data, replaceData, retry]);
 
   const requestCode = useCallback(async (email: string) => {
     if (!cloud) return 'La nube no está configurada en esta compilación.';

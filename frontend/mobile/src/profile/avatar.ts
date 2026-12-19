@@ -60,5 +60,13 @@ export function useAvatar(): string | null {
   return uri;
 }
 
+/** Al cambiar de cuenta: borra la foto de ESTE teléfono sin tocar la de la nube (es de la otra persona). */
+export async function forgetAvatarLocally(): Promise<void> {
+  const old = await SecureStore.getItemAsync(AVATAR_KEY).catch(() => null);
+  await SecureStore.deleteItemAsync(AVATAR_KEY).catch(() => undefined);
+  if (old) await FileSystem.deleteAsync(uriOf(old), { idempotent: true }).catch(() => undefined);
+  current = null; notify();
+}
+
 /** Solo para pruebas. */
 export function __resetAvatar() { current = undefined; }
