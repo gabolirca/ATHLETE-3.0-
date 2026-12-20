@@ -1,0 +1,471 @@
+import { createInitialMockDb, type MockDb, type MockGymStore } from './mockData';
+import type {
+  Appointment,
+  AppointmentStatus,
+  Athlete,
+  AvailabilityRule,
+  Branch,
+  CoachComment,
+  CoachProgram,
+  EditableRole,
+  GymBrand,
+  GymInfo,
+  HealthNote,
+  LibraryRoutine,
+  MemberRow,
+  MemberStatus,
+  MyGym,
+  PanelStats,
+  Patient,
+  PendingRequest,
+  Plan,
+  PlanFile,
+  PlatformGym,
+  Role,
+  SessionUser,
+  TeamRow,
+} from './types';
+
+let db: MockDb = createInitialMockDb();
+
+export function resetMockDb(): void {
+  db = createInitialMockDb();
+}
+
+function requireUser(): SessionUser {
+  if (!db.user) {
+    throw new Error('ATHLETE:UNAUTHENTICATED');
+  }
+  return db.user;
+}
+
+function requireGym(gymId: string): MockGymStore {
+  requireUser();
+  const store = db.gyms[gymId];
+  if (!store) {
+    throw new Error('ATHLETE:FORBIDDEN');
+  }
+  return store;
+}
+
+function requireRole(store: MockGymStore, allowed: Role[]): void {
+  const has = store.gym.roles.some((r) => allowed.includes(r));
+  if (!has) {
+    throw new Error('ATHLETE:FORBIDDEN');
+  }
+}
+
+export const mockApi = {
+  getSession: async (): Promise<SessionUser | null> => db.user,
+
+  signInWithPassword: async (email: string, _password: string): Promise<SessionUser> => {
+    const clean = email.trim().toLowerCase();
+    if (!clean) throw new Error('Ingresa un correo válido.');
+    const isAdmin = clean.includes('lirca') || clean.includes('gabo');
+    db.user = {
+      id: 'u-team-1',
+      email: clean,
+      name: isAdmin ? 'Gabo Lirca' : clean.split('@')[0] ?? 'Usuario',
+      isPlatformAdmin: isAdmin,
+    };
+    return db.user;
+  },
+
+  sendMagicLink: async (email: string): Promise<{ sentTo: string }> => {
+    const clean = email.trim().toLowerCase();
+    if (!clean || !clean.includes('@')) throw new Error('Ingresa un correo válido.');
+    return { sentTo: clean };
+  },
+
+  signOut: async (): Promise<void> => {
+    db.user = null;
+  },
+
+  myGyms: async (): Promise<MyGym[]> => {
+    requireUser();
+    return Object.values(db.gyms).map((s) => ({ ...s.gym, brand: { ...s.gym.brand } }));
+  },
+
+  gymInfo: async (gymId: string): Promise<GymInfo> => {
+    const store = requireGym(gymId);
+    return {
+      gymId: store.gym.gymId,
+      name: store.gym.name,
+      slug: store.gym.slug,
+      brand: { ...store.gym.brand },
+      graceDays: store.gym.graceDays,
+      branches: store.branches.map((b) => ({ ...b })),
+      plans: store.plans.map((p) => ({ ...p })),
+      roles: [...store.gym.roles],
+    };
+  },
+
+  panelStats: async (gymId: string): Promise<PanelStats> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    return { ...store.stats, peakHours: [...store.stats.peakHours] };
+  },
+
+  // ---------- Socios (recepción / dueño) ----------
+  staffPendingRequests: async (gymId: string): Promise<PendingRequest[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    return [...store.pending];
+  },
+
+  staffListMembers: async (
+    gymId: string,
+    query = '',
+    status: MemberStatus | 'all' = 'all',
+  ): Promise<MemberRow[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    const q = query.trim().toLowerCase();
+    return store.members.filter((m) => {
+      const matchQ = !q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q);
+      const matchStatus = status === 'all' || m.status === status;
+      return matchQ && matchStatus;
+    });
+  },
+
+  staffSetMember: async (
+    gymId: string,
+    input: {
+      userId?: string;
+      name: string;
+      email: string;
+      branchSlug: string;
+      planSlug: string;
+      validUntil: string;
+    },
+  ): Promise<MemberRow> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    const branch = store.branches.find((b) => b.slug === input.branchSlug);
+    const plan = store.plans.find((p) => p.slug === input.planSlug);
+    if (!branch || !plan) throw new Error('ATHLETE:VALIDATION_FAILED');
+
+    // Remover de solicitudes pendientes si existía
+    store.pending = store.pending.filter(
+      (req) => req.userId !== input.userId && req.email.toLowerCase() !== input.email.trim().toLowerCase(),
+    );
+
+    const existing = store.members.find(
+      (m) => m.userId === input.userId || m.email.toLowerCase() === input.email.trim().toLowerCase(),
+    );
+    const nextRow: MemberRow = {
+      userId: existing?.userId ?? input.userId ?? `u-${Date.now()}`,
+      name: input.name.trim(),
+      email: input.email.trim().toLowerCase(),
+      branchSlug: branch.slug,
+      branchName: branch.name,
+      planSlug: plan.slug,
+      planName: plan.name,
+      validUntil: input.validUntil,
+      status: 'active',
+      graceDaysLeft: null,
+      appFull: plan.includesAppFull,
+      active: true,
+    };
+
+    if (existing) {
+      Object.assign(existing, nextRow);
+    } else {
+      store.members.unshift(nextRow);
+      store.stats.activeMembers += 1;
+    }
+    return nextRow;
+  },
+
+  staffEndMember: async (gymId: string, userId: string): Promise<void> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    const member = store.members.find((m) => m.userId === userId);
+    if (!member) throw new Error('ATHLETE:NOT_FOUND');
+    member.status = 'expired';
+    member.active = false;
+    member.graceDaysLeft = 0;
+  },
+
+  // ---------- Equipo (dueño / recepción) ----------
+  staffListTeam: async (gymId: string): Promise<TeamRow[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    return store.team.map((t) => ({ ...t, roles: [...t.roles], branchSlugs: [...t.branchSlugs] }));
+  },
+
+  staffSetRoles: async (
+    gymId: string,
+    input: {
+      email: string;
+      name?: string;
+      roles: EditableRole[];
+      allBranches: boolean;
+      branchSlugs: string[];
+    },
+  ): Promise<TeamRow> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner']);
+    const cleanEmail = input.email.trim().toLowerCase();
+    const existing = store.team.find((t) => t.email.toLowerCase() === cleanEmail);
+    if (existing?.owner) {
+      throw new Error('ATHLETE:FORBIDDEN');
+    }
+    if (existing) {
+      existing.roles = [...input.roles];
+      existing.allBranches = input.allBranches;
+      existing.branchSlugs = input.allBranches ? [] : [...input.branchSlugs];
+      return { ...existing };
+    }
+    const created: TeamRow = {
+      userId: `u-team-${Date.now()}`,
+      name: input.name?.trim() || cleanEmail.split('@')[0] || 'Integrante',
+      email: cleanEmail,
+      roles: [...input.roles],
+      owner: false,
+      allBranches: input.allBranches,
+      branchSlugs: input.allBranches ? [] : [...input.branchSlugs],
+    };
+    store.team.push(created);
+    return created;
+  },
+
+  // ---------- Sedes, membresías, marca y días de gracia (dueño) ----------
+  ownerSaveBranch: async (gymId: string, branch: Branch): Promise<Branch> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner']);
+    const idx = store.branches.findIndex((b) => b.slug === branch.slug);
+    if (idx >= 0) store.branches[idx] = { ...branch };
+    else store.branches.push({ ...branch });
+    return branch;
+  },
+
+  ownerSavePlan: async (gymId: string, plan: Plan): Promise<Plan> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner']);
+    const idx = store.plans.findIndex((p) => p.slug === plan.slug);
+    if (idx >= 0) store.plans[idx] = { ...plan };
+    else store.plans.push({ ...plan });
+    return plan;
+  },
+
+  ownerSaveBrand: async (gymId: string, brand: GymBrand): Promise<GymBrand> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner']);
+    store.gym.brand = { ...brand };
+    return { ...store.gym.brand };
+  },
+
+  ownerSetGraceDays: async (gymId: string, graceDays: number): Promise<number> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner']);
+    if (graceDays < 0 || graceDays > 30) throw new Error('ATHLETE:VALIDATION_FAILED');
+    store.gym.graceDays = graceDays;
+    return graceDays;
+  },
+
+  // ---------- Coach (solo clientes vinculados) ----------
+  coachListClients: async (gymId: string): Promise<Athlete[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['coach', 'owner']);
+    return [...store.athletes];
+  },
+
+  coachListPrograms: async (gymId: string): Promise<CoachProgram[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['coach', 'owner']);
+    return [...store.programs];
+  },
+
+  coachSaveProgram: async (gymId: string, program: Omit<CoachProgram, 'updatedAt'>): Promise<CoachProgram> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['coach', 'owner']);
+    const saved: CoachProgram = { ...program, updatedAt: new Date().toISOString().slice(0, 10) };
+    const idx = store.programs.findIndex((p) => p.id === saved.id);
+    if (idx >= 0) store.programs[idx] = saved;
+    else store.programs.unshift(saved);
+    return saved;
+  },
+
+  coachListComments: async (gymId: string, clientId: string): Promise<CoachComment[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['coach', 'owner']);
+    return [...(store.commentsByClient[clientId] ?? [])];
+  },
+
+  coachAddComment: async (gymId: string, clientId: string, body: string): Promise<CoachComment> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['coach', 'owner']);
+    const comment: CoachComment = {
+      id: `com-${Date.now()}`,
+      body: body.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    const list = store.commentsByClient[clientId] ?? [];
+    list.unshift(comment);
+    store.commentsByClient[clientId] = list;
+    return comment;
+  },
+
+  // ---------- Nutriólogo (notas de salud aisladas) ----------
+  nutriListPatients: async (gymId: string): Promise<Patient[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    return [...store.patients];
+  },
+
+  nutriGetHealth: async (gymId: string, clientId: string): Promise<HealthNote | null> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    return store.healthByClient[clientId] ?? null;
+  },
+
+  nutriSaveHealth: async (gymId: string, clientId: string, note: Omit<HealthNote, 'updatedAt'>): Promise<HealthNote> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    const saved: HealthNote = { ...note, updatedAt: new Date().toISOString().slice(0, 10) };
+    store.healthByClient[clientId] = saved;
+    return saved;
+  },
+
+  nutriListPlanFiles: async (gymId: string, clientId: string): Promise<PlanFile[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    return [...(store.planFilesByClient[clientId] ?? [])];
+  },
+
+  nutriAddPlanFile: async (
+    gymId: string,
+    clientId: string,
+    input: { title: string; effectiveFrom: string; sizeBytes: number },
+  ): Promise<PlanFile> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    const file: PlanFile = {
+      id: `pdf-${Date.now()}`,
+      title: input.title.trim(),
+      effectiveFrom: input.effectiveFrom,
+      sizeBytes: input.sizeBytes,
+      url: `#pdf-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    const list = store.planFilesByClient[clientId] ?? [];
+    list.unshift(file);
+    store.planFilesByClient[clientId] = list;
+    const patient = store.patients.find((p) => p.clientId === clientId);
+    if (patient) patient.currentPlanTitle = file.title;
+    return file;
+  },
+
+  nutriAgenda: async (gymId: string): Promise<Appointment[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    return [...store.appointments];
+  },
+
+  nutriUpdateAppointment: async (gymId: string, id: string, status: AppointmentStatus): Promise<Appointment> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    const apt = store.appointments.find((a) => a.id === id);
+    if (!apt) throw new Error('ATHLETE:NOT_FOUND');
+    apt.status = status;
+    return { ...apt };
+  },
+
+  nutriGetAvailability: async (gymId: string): Promise<AvailabilityRule[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    return [...store.availability];
+  },
+
+  nutriSetAvailability: async (gymId: string, rules: AvailabilityRule[]): Promise<AvailabilityRule[]> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['nutritionist']);
+    store.availability = [...rules];
+    return [...store.availability];
+  },
+
+  // ---------- LIRCA (admin de plataforma) ----------
+  platformListGyms: async (): Promise<PlatformGym[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    return [...db.platformGyms];
+  },
+
+  platformCreateGym: async (input: {
+    name: string;
+    slug: string;
+    ownerEmail: string;
+    ownerName: string;
+    graceDays: number;
+  }): Promise<PlatformGym> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const gymId = `gym-${input.slug.trim().toLowerCase()}`;
+    const created: PlatformGym = {
+      gymId,
+      slug: input.slug.trim().toLowerCase(),
+      name: input.name.trim(),
+      ownerEmail: input.ownerEmail.trim().toLowerCase(),
+      ownerName: input.ownerName.trim(),
+      activeMembers: 0,
+      branchesCount: 1,
+      graceDays: input.graceDays,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    db.platformGyms.unshift(created);
+    db.gyms[gymId] = {
+      gym: {
+        gymId,
+        slug: created.slug,
+        name: created.name,
+        roles: ['owner', 'staff'],
+        brand: {
+          logoUrl: './brand/a-mark.png',
+          primaryColor: '#1769FF',
+          accentColor: '#2BC48A',
+          tagline: `Bienvenido a ${created.name}`,
+          instagram: '',
+          promoBanner: '',
+        },
+        graceDays: created.graceDays,
+      },
+      branches: [{ slug: 'principal', name: 'Sede Principal', hours: { weekdays: { open: '06:00', close: '22:00' } } }],
+      plans: [{ slug: 'mensual', name: 'Mensual', priceMxn: 550, durationMonths: 1, allBranches: true, branches: ['principal'], includesAppFull: false, note: null }],
+      stats: { sessionsToday: 0, sessionsYesterday: 0, peakHours: Array(12).fill(0), activeMembers: 0, expiringMembers: 0, graceMembers: 0, expiredMembers: 0 },
+      pending: [],
+      members: [],
+      team: [{ userId: `u-owner-${Date.now()}`, name: created.ownerName, email: created.ownerEmail, roles: ['owner'], owner: true, allBranches: true, branchSlugs: [] }],
+      athletes: [],
+      programs: [],
+      commentsByClient: {},
+      patients: [],
+      healthByClient: {},
+      planFilesByClient: {},
+      appointments: [],
+      availability: [],
+    };
+    return created;
+  },
+
+  // ---------- Biblioteca ATHLETE (integración de frontend/panel) ----------
+  libraryListRoutines: async (): Promise<LibraryRoutine[]> => {
+    requireUser();
+    return [...db.libraryRoutines];
+  },
+
+  librarySaveRoutine: async (
+    input: Omit<LibraryRoutine, 'id' | 'updatedAt'> & { id?: string },
+  ): Promise<LibraryRoutine> => {
+    requireUser();
+    const saved: LibraryRoutine = {
+      ...input,
+      id: input.id ?? `lib-${Date.now()}`,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+    const idx = db.libraryRoutines.findIndex((r) => r.id === saved.id);
+    if (idx >= 0) db.libraryRoutines[idx] = saved;
+    else db.libraryRoutines.unshift(saved);
+    return saved;
+  },
+};

@@ -1,0 +1,223 @@
+export type Role = 'owner' | 'staff' | 'coach' | 'nutritionist' | 'admin';
+export type EditableRole = 'staff' | 'coach' | 'nutritionist';
+
+export type GymBrand = {
+  logoUrl: string | null;
+  primaryColor: string;
+  accentColor: string;
+  tagline: string;
+  instagram: string;
+  promoBanner: string;
+};
+
+export type MyGym = {
+  gymId: string;
+  slug: string;
+  name: string;
+  roles: Role[];
+  brand: GymBrand;
+  graceDays: number;
+};
+
+export type DayHours = { open: string; close: string };
+
+export type Branch = {
+  slug: string;
+  name: string;
+  hours: {
+    weekdays?: DayHours;
+    saturday?: DayHours;
+    sunday?: DayHours;
+  };
+};
+
+export type Plan = {
+  slug: string;
+  name: string;
+  priceMxn: number;
+  durationMonths: number;
+  allBranches: boolean;
+  branches: string[];
+  includesAppFull: boolean;
+  note: string | null;
+};
+
+export type GymInfo = {
+  gymId: string;
+  name: string;
+  slug: string;
+  brand: GymBrand;
+  graceDays: number;
+  branches: Branch[];
+  plans: Plan[];
+  roles: Role[];
+};
+
+export type PanelStats = {
+  sessionsToday: number;
+  sessionsYesterday: number;
+  peakHours: number[];
+  activeMembers: number;
+  expiringMembers: number;
+  graceMembers: number;
+  expiredMembers: number;
+};
+
+export type MemberStatus = 'active' | 'expiring' | 'grace' | 'expired';
+
+export type MemberRow = {
+  userId: string;
+  name: string;
+  email: string;
+  branchSlug: string | null;
+  branchName: string | null;
+  planSlug: string | null;
+  planName: string | null;
+  validUntil: string | null;
+  status: MemberStatus;
+  graceDaysLeft: number | null;
+  appFull: boolean;
+  active: boolean;
+};
+
+export type PendingRequest = {
+  requestId: string;
+  userId: string;
+  name: string;
+  email: string;
+  requestedAt: string;
+  note: string | null;
+};
+
+export type TeamRow = {
+  userId: string;
+  name: string;
+  email: string;
+  roles: Role[];
+  owner: boolean;
+  allBranches: boolean;
+  branchSlugs: string[];
+};
+
+export type Athlete = {
+  linkId: string;
+  clientId: string;
+  name: string;
+  email: string;
+  since: string;
+  lastSessionDate: string | null;
+  sessionsLast7Days: number;
+  assignedPlans: number;
+};
+
+export type ProgramExercise = {
+  slug: string;
+  name: string;
+  sets: number;
+  reps: string;
+  toFailure: boolean;
+  notes: string | null;
+};
+
+export type ProgramBlock = {
+  id: string;
+  restSeconds: number;
+  exercises: ProgramExercise[];
+};
+
+export type ProgramDay = {
+  id: string;
+  name: string;
+  notes: string | null;
+  blocks: ProgramBlock[];
+};
+
+export type CoachProgram = {
+  id: string;
+  name: string;
+  notes: string | null;
+  days: ProgramDay[];
+  updatedAt: string;
+};
+
+export type CoachComment = {
+  id: string;
+  body: string;
+  createdAt: string;
+};
+
+export type Patient = {
+  linkId: string;
+  clientId: string;
+  name: string;
+  email: string;
+  since: string;
+  currentPlanTitle: string | null;
+};
+
+export type HealthNote = {
+  updatedAt: string;
+  parqClear: boolean;
+  allergies: string;
+  conditions: string;
+  privateNotes: string;
+};
+
+export type PlanFile = {
+  id: string;
+  title: string;
+  effectiveFrom: string;
+  sizeBytes: number;
+  url: string;
+  createdAt: string;
+};
+
+export type AppointmentStatus = 'booked' | 'done' | 'no_show' | 'cancelled';
+
+export type Appointment = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  startsAt: string;
+  minutes: number;
+  status: AppointmentStatus;
+  branchName: string | null;
+  proNote: string | null;
+};
+
+export type AvailabilityRule = {
+  weekday: number;
+  start: string;
+  end: string;
+  branchSlug: string | null;
+};
+
+export type PlatformGym = {
+  gymId: string;
+  slug: string;
+  name: string;
+  ownerEmail: string;
+  ownerName: string;
+  activeMembers: number;
+  branchesCount: number;
+  graceDays: number;
+  createdAt: string;
+};
+
+export type LibraryRoutine = {
+  id: string;
+  title: string;
+  level: 'principiante' | 'intermedio' | 'avanzado';
+  minutes: number;
+  focus: string;
+  status: 'draft' | 'published' | 'archived';
+  exercisesCount: number;
+  updatedAt: string;
+};
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  isPlatformAdmin: boolean;
+};

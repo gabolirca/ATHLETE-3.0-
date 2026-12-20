@@ -1,0 +1,141 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { api } from '../api/client';
+import { App } from '../App';
+import { BranchesPlansPage } from '../pages/BranchesPlansPage';
+import { BrandPage } from '../pages/BrandPage';
+import { CoachPage } from '../pages/CoachPage';
+import { DashboardPage } from '../pages/DashboardPage';
+import { LircaAdminPage } from '../pages/LircaAdminPage';
+import { MembersPage } from '../pages/MembersPage';
+import { NutritionPage } from '../pages/NutritionPage';
+import { RoutineLibraryPage } from '../pages/RoutineLibraryPage';
+import { TeamPage } from '../pages/TeamPage';
+
+describe('Panel multi-gym ATHLETE', () => {
+  it('permite iniciar sesión y elegir entre múltiples gimnasios', async () => {
+    render(<App />);
+    const submit = await screen.findByRole('button', { name: 'Iniciar sesión' });
+    fireEvent.click(submit);
+
+    expect(await screen.findByText('Elige tu gimnasio')).toBeInTheDocument();
+    expect(screen.getByText('Titanes Gym')).toBeInTheDocument();
+    expect(screen.getByText('Zona Norte Club')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar a Titanes Gym' }));
+    expect(await screen.findByText('Sesiones de hoy')).toBeInTheDocument();
+  });
+
+  it('soporta enlace de primera vez en LoginPage', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /enlace por correo la primera vez/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace por correo' }));
+    expect(await screen.findByText(/Enviamos un enlace de acceso/i)).toBeInTheDocument();
+  });
+
+  it('muestra estadísticas numéricas en Inicio', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    render(<DashboardPage gymId="gym-titanes" />);
+    expect(await screen.findByText('84')).toBeInTheDocument();
+    expect(screen.getByText('312')).toBeInTheDocument();
+    expect(screen.getByText('Horas pico')).toBeInTheDocument();
+  });
+
+  it('gestiona solicitudes pendientes, filtro en gracia y altas en Socios', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const info = await api.gymInfo('gym-titanes');
+    render(<MembersPage gymId="gym-titanes" branches={info.branches} plans={info.plans} />);
+
+    expect(await screen.findByText(/Solicitudes pendientes/i)).toBeInTheDocument();
+    expect(screen.getByText('Camila Mendoza')).toBeInTheDocument();
+    expect(screen.getByText('En gracia (3 d)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dar de alta a Camila Mendoza' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar membresía del socio' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Membresía guardada para Camila Mendoza/i)).toBeInTheDocument();
+    });
+  });
+
+  it('permite editar días de gracia, sedes y membresías', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const info = await api.gymInfo('gym-titanes');
+    render(<BranchesPlansPage gym={info} onRefresh={async () => {}} />);
+
+    const graceInput = screen.getByLabelText('Días de gracia del gimnasio');
+    fireEvent.change(graceInput, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar días de gracia' }));
+
+    expect(await screen.findByText(/Días de gracia actualizados a 7/i)).toBeInTheDocument();
+  });
+
+  it('administra equipo por sede o todas las sedes', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const info = await api.gymInfo('gym-titanes');
+    render(<TeamPage gymId="gym-titanes" branches={info.branches} />);
+
+    expect(await screen.findByText('Laura Recepción')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'nuevo@titanes.mx' } });
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Carlos Coach' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar integrante del equipo' }));
+
+    expect(await screen.findByText('Carlos Coach')).toBeInTheDocument();
+  });
+
+  it('muestra solo clientes vinculados al coach y crea biseries al fallo', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    render(<CoachPage gymId="gym-titanes" />);
+
+    expect(await screen.findByText('Mis clientes vinculados (2)')).toBeInTheDocument();
+    expect(screen.queryByText('Andrés Morales')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nombre del programa o bloque'), {
+      target: { value: 'Empuje Biserie Test' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programa de entrenamiento' }));
+    expect(await screen.findByText('Empuje Biserie Test')).toBeInTheDocument();
+  });
+
+  it('muestra pacientes, PDFs, citas y notas de salud del nutriólogo', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    render(<NutritionPage gymId="gym-titanes" />);
+
+    expect(await screen.findByText('Mis pacientes (2)')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue(/Hipotiroidismo controlado/i)).toBeInTheDocument();
+    expect(screen.getByText('Citas y disponibilidad')).toBeInTheDocument();
+  });
+
+  it('actualiza la marca del gimnasio desde BrandPage', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const info = await api.gymInfo('gym-titanes');
+    render(<BrandPage gymId="gym-titanes" gymName={info.name} brand={info.brand} onRefresh={async () => {}} />);
+
+    fireEvent.change(screen.getByLabelText('Frase o eslogan'), { target: { value: 'Nueva frase 2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar marca del gimnasio' }));
+    expect(await screen.findByText(/Marca del gimnasio actualizada/i)).toBeInTheDocument();
+  });
+
+  it('permite a LIRCA listar y dar de alta un nuevo gimnasio', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    render(<LircaAdminPage />);
+
+    expect(await screen.findByAltText('Logotipo LIRCA')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Nombre del gimnasio'), { target: { value: 'Iron House' } });
+    fireEvent.change(screen.getByLabelText('Nombre del dueño'), { target: { value: 'Elena Ruiz' } });
+    fireEvent.change(screen.getByLabelText('Correo del dueño'), { target: { value: 'elena@ironhouse.mx' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear gimnasio en plataforma' }));
+
+    expect(await screen.findByText(/Gimnasio "Iron House" creado/i)).toBeInTheDocument();
+  });
+
+  it('integra la Biblioteca ATHLETE y bloquea acceso a gym ajeno', async () => {
+    await api.signInWithPassword('recepcion@otro.mx', 'demo');
+    await expect(api.gymInfo('gym-inexistente')).rejects.toThrow('ATHLETE:FORBIDDEN');
+    await expect(api.platformListGyms()).rejects.toThrow('ATHLETE:FORBIDDEN');
+
+    render(<RoutineLibraryPage />);
+    expect(await screen.findByText('Full Body Principiantes ATHLETE')).toBeInTheDocument();
+  });
+});
