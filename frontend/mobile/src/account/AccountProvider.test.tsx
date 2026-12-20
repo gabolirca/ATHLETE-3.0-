@@ -13,7 +13,10 @@ const USER = '11111111-1111-4111-8111-111111111111';
 const status = () => ({ pendingCount: 1, conflictCount: 0, rejectedCount: 0, lastPushAt: null, lastPullAt: null, online: true });
 const okSync = async () => ({ ok: true as const, value: status() });
 const mockSyncNow = jest.fn(okSync);
-const mockData = { identity: { accountUserId: USER }, sync: { status: async () => status(), syncNow: mockSyncNow } };
+const mockData = { identity: { accountUserId: USER as string }, sync: { status: async () => status(), syncNow: mockSyncNow } };
+const mockRetry = jest.fn();
+const mockReset = jest.fn(async (_d: unknown) => [] as string[]);
+jest.mock('@/data/switchAccount', () => ({ resetLocalForAccountSwitch: (d: unknown) => mockReset(d) }));
 let mockAuthListener: ((s: unknown) => void) | null = null;
 const mockCloud = {
   auth: {
@@ -24,7 +27,7 @@ const mockCloud = {
   supabase: { auth: { startAutoRefresh: async () => undefined, stopAutoRefresh: jest.fn(async () => undefined) } },
 };
 jest.mock('./cloud', () => ({ getCloud: () => mockCloud, cloudUnavailableReason: () => null }));
-jest.mock('@/data/AthleteDataProvider', () => ({ useAthleteData: () => ({ data: mockData, replaceData: () => undefined }) }));
+jest.mock('@/data/AthleteDataProvider', () => ({ useAthleteData: () => ({ data: mockData, replaceData: () => undefined, retry: mockRetry }) }));
 
 let appStateHandler: ((s: AppStateStatus) => void) | null = null;
 beforeEach(() => {
@@ -78,4 +81,14 @@ test('al cerrar sesión deja de sincronizar', async () => {
   await act(() => emitLocalChange());
   await sleep(200);
   expect(mockSyncNow).not.toHaveBeenCalled();
+});
+
+test('si entra otra cuenta, borra lo local de la anterior y reabre limpio (no mezcla ni sincroniza)', async () => {
+  mockData.identity.accountUserId = '22222222-2222-4222-8222-222222222222';
+  try {
+    await render(<AccountProvider syncOptions={FAST}><></></AccountProvider>);
+    await waitFor(() => expect(mockRetry).toHaveBeenCalledTimes(1));
+    expect(mockReset).toHaveBeenCalledWith(mockData);
+    expect(mockSyncNow).not.toHaveBeenCalled();
+  } finally { mockData.identity.accountUserId = USER; }
 });
