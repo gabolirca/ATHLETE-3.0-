@@ -12,15 +12,17 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.atheletsoftliirca.mobile",
+      "bundleIdentifier": "com.athlete.lirca.mobile",
       "appleTeamId": "P426A6G3TF",
       "deploymentTarget": "16.4",
       "infoPlist": {
-        "UIViewControllerBasedStatusBarAppearance": true
-      }
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": false
     },
     "android": {
-      "package": "com.atheletsoftliirca.mobile",
+      "package": "com.athlete.lirca.mobile",
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon.png",
@@ -63,6 +65,23 @@
     "experiments": {
       "typedRoutes": true
     },
-    "icon": "./assets/brand/icon.png"
+    "icon": "./assets/brand/icon.png",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "39fdf6b1-b2b7-4f11-9377-5994c3186fa2"
+      }
+    },
+    "owner": "gabolirca",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/39fdf6b1-b2b7-4f11-9377-5994c3186fa2"
+    }
   }
 }
