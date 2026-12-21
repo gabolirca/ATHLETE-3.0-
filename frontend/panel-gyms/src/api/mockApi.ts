@@ -21,6 +21,7 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  PlatformOverview,
   Role,
   SessionUser,
   TeamRow,
@@ -77,6 +78,17 @@ export const mockApi = {
     return { sentTo: clean };
   },
 
+  sendEmailCode: async (email: string): Promise<{ sentTo: string }> => {
+    const clean = email.trim().toLowerCase();
+    if (!clean || !clean.includes('@')) throw new Error('Ingresa un correo válido.');
+    return { sentTo: clean };
+  },
+
+  verifyEmailCode: async (email: string, code: string): Promise<SessionUser> => {
+    if (!/^\d{6}$/.test(code.trim())) throw new Error('Código incorrecto o vencido. Pide otro.');
+    return mockApi.signInWithPassword(email, '');
+  },
+
   signOut: async (): Promise<void> => {
     db.user = null;
   },
@@ -107,6 +119,12 @@ export const mockApi = {
   },
 
   // ---------- Socios (recepción / dueño) ----------
+  staffRejectRequest: async (gymId: string, userId: string): Promise<void> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    store.pending = store.pending.filter((p) => p.userId !== userId);
+  },
+
   staffPendingRequests: async (gymId: string): Promise<PendingRequest[]> => {
     const store = requireGym(gymId);
     requireRole(store, ['owner', 'staff']);
@@ -386,6 +404,21 @@ export const mockApi = {
   },
 
   // ---------- LIRCA (admin de plataforma) ----------
+  platformOverview: async (): Promise<PlatformOverview> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const active = db.platformGyms.reduce((n, g) => n + g.activeMembers, 0);
+    return {
+      today: new Date().toISOString().slice(0, 10),
+      users: { total: 1240, athleteApp: 310, gymApp: 930, newWeek: 42, newMonth: 168, activeDay: 380, activeWeek: 820, activeMonth: 1015 },
+      trained: { week: 610, month: 890 },
+      members: { total: active + 120, active, grace: 18, expired: 102 },
+      withoutGym: 310,
+      fullAccess: { total: 95, store: 40, gym: 30, courtesy: 15, trial: 10 },
+      gyms: { total: db.platformGyms.length, active: db.platformGyms.length },
+    };
+  },
+
   platformListGyms: async (): Promise<PlatformGym[]> => {
     const user = requireUser();
     if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
@@ -398,6 +431,7 @@ export const mockApi = {
     ownerEmail: string;
     ownerName: string;
     graceDays: number;
+    city?: string;
   }): Promise<PlatformGym> => {
     const user = requireUser();
     if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');

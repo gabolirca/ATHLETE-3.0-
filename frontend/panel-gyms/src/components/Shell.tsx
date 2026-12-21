@@ -68,7 +68,9 @@ export function Shell({
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (item.platformOnly) return user.isPlatformAdmin;
     if (!item.roles) return true;
-    return item.roles.some((r) => activeGym.roles.includes(r));
+    // LIRCA (admin de plataforma) ve lo mismo que el dueño en cualquier gimnasio.
+    const roles: Role[] = activeGym.roles.includes('admin') ? [...activeGym.roles, 'owner', 'staff'] : activeGym.roles;
+    return item.roles.some((r) => roles.includes(r));
   });
 
   const brandVars = {

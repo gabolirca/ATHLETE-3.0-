@@ -164,6 +164,7 @@ export function CoachPage({ gymId }: Props) {
           <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem' }}>
             Rutinas y programas (biseries, triseries, al fallo)
           </h2>
+          {api.features.coachPrograms ? (
           <form onSubmit={handleCreateProgram} className="stack" style={{ gap: 10, marginBottom: 18 }}>
             <div className="field" style={{ marginBottom: 0 }}>
               <label htmlFor="prog-name">Nombre del programa o bloque</label>
@@ -208,6 +209,11 @@ export function CoachPage({ gymId }: Props) {
               Guardar programa
             </button>
           </form>
+          ) : (
+            <p className="muted" style={{ marginTop: 0 }}>
+              Por ahora los programas se arman en la app. El editor del panel se conecta en la siguiente etapa.
+            </p>
+          )}
 
           <div className="stack" style={{ gap: 10 }}>
             {programs.map((p) => (

@@ -29,6 +29,8 @@ export type Branch = {
     saturday?: DayHours;
     sunday?: DayHours;
   };
+  address?: string | null;
+  instagramUrl?: string | null;
 };
 
 export type Plan = {
@@ -61,6 +63,14 @@ export type PanelStats = {
   expiringMembers: number;
   graceMembers: number;
   expiredMembers: number;
+  /** Datos extra que da la base real (opcionales para el modo demo). */
+  totalMembers?: number;
+  sessionsWeek?: number;
+  sessionsPrevWeek?: number;
+  /** Personas distintas que registraron al menos un entrenamiento en 7 / 30 días. */
+  trainedWeek?: number;
+  trainedMonth?: number;
+  atRisk?: number;
 };
 
 export type MemberStatus = 'active' | 'expiring' | 'grace' | 'expired';
@@ -161,6 +171,7 @@ export type HealthNote = {
   allergies: string;
   conditions: string;
   privateNotes: string;
+  answers?: Record<string, unknown>;
 };
 
 export type PlanFile = {
@@ -202,6 +213,33 @@ export type PlatformGym = {
   branchesCount: number;
   graceDays: number;
   createdAt: string;
+  city?: string | null;
+  status?: string;
+  totalMembers?: number;
+  graceMembers?: number;
+  expiredMembers?: number;
+  trainedMonth?: number;
+  pendingRequests?: number;
+};
+
+/** Conteos de toda la plataforma (solo LIRCA). */
+export type PlatformOverview = {
+  today: string;
+  users: {
+    total: number;
+    athleteApp: number;
+    gymApp: number;
+    newWeek: number;
+    newMonth: number;
+    activeDay: number;
+    activeWeek: number;
+    activeMonth: number;
+  };
+  trained: { week: number; month: number };
+  members: { total: number; active: number; grace: number; expired: number };
+  withoutGym: number;
+  fullAccess: { total: number; store: number; gym: number; courtesy: number; trial: number };
+  gyms: { total: number; active: number };
 };
 
 export type LibraryRoutine = {

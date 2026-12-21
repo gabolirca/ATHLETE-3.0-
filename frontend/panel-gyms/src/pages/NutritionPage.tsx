@@ -17,6 +17,7 @@ export function NutritionPage({ gymId }: Props) {
     privateNotes: '',
   });
   const [files, setFiles] = useState<PlanFile[]>([]);
+  const [healthLoaded, setHealthLoaded] = useState<HealthNote | null>(null);
   const [pdfTitle, setPdfTitle] = useState('');
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [availability, setAvailability] = useState<AvailabilityRule[]>([]);
@@ -48,6 +49,7 @@ export function NutritionPage({ gymId }: Props) {
       api.nutriListPlanFiles(gymId, selected.clientId),
     ])
       .then(([h, f]) => {
+        setHealthLoaded(h);
         setHealth(
           h ?? { updatedAt: '', parqClear: true, allergies: '', conditions: '', privateNotes: '' },
         );
@@ -141,6 +143,7 @@ export function NutritionPage({ gymId }: Props) {
             <>
               <form onSubmit={addPdf} className="stack" style={{ gap: 8, marginBottom: 16 }}>
                 <h3 style={{ margin: 0, fontSize: '0.95rem' }}>Plan en PDF para {selected.name}</h3>
+                {api.features.nutriUploadPlan ? (
                 <div className="row-gap">
                   <input
                     className="input"
@@ -154,13 +157,17 @@ export function NutritionPage({ gymId }: Props) {
                     Subir PDF
                   </button>
                 </div>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>Subir PDFs desde el panel se conecta en la siguiente etapa; aquí ves los que ya tiene.</p>
+                )}
                 {files.map((f) => (
                   <div key={f.id} className="alert" style={{ padding: '7px 10px' }}>
-                    <strong>{f.title}</strong> · Vigente desde {f.effectiveFrom}
+                    {f.url ? <a href={f.url} target="_blank" rel="noreferrer"><strong>{f.title}</strong></a> : <strong>{f.title}</strong>} · Vigente desde {f.effectiveFrom}
                   </div>
                 ))}
               </form>
 
+              {api.features.nutriEditHealth ? (
               <form onSubmit={saveHealth} className="stack" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
                 <h3 style={{ margin: 0, fontSize: '0.95rem' }}>
                   Notas de salud (privadas del nutriólogo)
@@ -197,6 +204,28 @@ export function NutritionPage({ gymId }: Props) {
                   Guardar notas de salud
                 </button>
               </form>
+              ) : (
+                <div className="stack" style={{ gap: 6, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+                  <h3 style={{ margin: 0, fontSize: '0.95rem' }}>Cuestionario de salud del paciente</h3>
+                  {healthLoaded === null ? (
+                    <p className="muted" style={{ margin: 0 }}>
+                      El paciente no ha llenado su cuestionario o no dio permiso para compartirlo.
+                    </p>
+                  ) : (
+                    <>
+                      <span className={`badge ${healthLoaded.parqClear ? 'badge-ok' : 'badge-warn'}`}>
+                        {healthLoaded.parqClear ? 'Sin alertas en el cuestionario' : 'Tiene respuestas a revisar'}
+                      </span>
+                      {Object.entries(healthLoaded.answers ?? {}).map(([k, v]) => (
+                        <div key={k} style={{ fontSize: '0.86rem' }}>
+                          <span className="muted">{k}:</span> {typeof v === 'boolean' ? (v ? 'Sí' : 'No') : String(v ?? '—')}
+                        </div>
+                      ))}
+                      <div className="muted" style={{ fontSize: '0.78rem' }}>Actualizado {String(healthLoaded.updatedAt ?? '').slice(0, 10)}</div>
+                    </>
+                  )}
+                </div>
+              )}
             </>
           )}
         </section>

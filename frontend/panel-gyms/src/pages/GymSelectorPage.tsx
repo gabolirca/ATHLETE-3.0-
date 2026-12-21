@@ -23,9 +23,17 @@ export function GymSelectorPage({ gyms, onSelect, onSignOut }: Props) {
             Salir
           </button>
         </div>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Tu cuenta pertenece a {gyms.length} gimnasios. Selecciona con cuál trabajar ahora.
-        </p>
+        {gyms.length === 0 ? (
+          <div className="alert" style={{ marginTop: 0 }}>
+            Tu cuenta todavía no es parte del equipo de ningún gimnasio. Pide al dueño que te agregue en Equipo con
+            este correo, o escríbenos a LIRCA para dar de alta tu gimnasio.
+          </div>
+        ) : (
+          <p className="muted" style={{ marginTop: 0 }}>
+            Tu cuenta tiene acceso a {gyms.length} {gyms.length === 1 ? 'gimnasio' : 'gimnasios'}. Selecciona con cuál
+            trabajar ahora.
+          </p>
+        )}
 
         <div className="stack" style={{ gap: 10 }}>
           {gyms.map((gym) => (

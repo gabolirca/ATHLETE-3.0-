@@ -27,11 +27,14 @@ describe('Panel multi-gym ATHLETE', () => {
     expect(await screen.findByText('Sesiones de hoy')).toBeInTheDocument();
   });
 
-  it('soporta enlace de primera vez en LoginPage', async () => {
+  it('entra con código por correo en LoginPage', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /enlace por correo la primera vez/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace por correo' }));
-    expect(await screen.findByText(/Enviamos un enlace de acceso/i)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrar con código por correo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviarme un código' }));
+    expect(await screen.findByText(/Te mandamos un código/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar con el código' }));
+    expect(await screen.findByText('Elige tu gimnasio')).toBeInTheDocument();
   });
 
   it('muestra estadísticas numéricas en Inicio', async () => {
