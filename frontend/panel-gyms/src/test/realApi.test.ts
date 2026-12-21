@@ -107,7 +107,7 @@ describe('panel con la base real', () => {
     const { client } = fakeClient({ panel_me: () => ({ isPlatformAdmin: false, name: 'A', gyms: [] }) });
     const api = createRealApi(client);
     await api.sendEmailCode(' Dueno@Gym.mx ');
-    expect(client.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'dueno@gym.mx', options: { shouldCreateUser: false } });
+    expect(client.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'dueno@gym.mx', options: { shouldCreateUser: false, emailRedirectTo: 'athlete3://auth/callback' } });
     await api.verifyEmailCode('dueno@gym.mx', '123456');
     expect(client.auth.verifyOtp).toHaveBeenCalledWith({ email: 'dueno@gym.mx', token: '123456', type: 'email' });
   });

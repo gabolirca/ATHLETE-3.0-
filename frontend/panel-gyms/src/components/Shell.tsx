@@ -1,6 +1,6 @@
 import React from 'react';
 import type { MyGym, Role, SessionUser } from '../api/types';
-import type { ThemePref } from '../theme';
+import { isDarkTheme, type ThemePref } from '../theme';
 
 export type NavSection =
   | 'inicio'
@@ -29,7 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'nutriologo', label: 'Nutriólogo', roles: ['nutritionist'] },
   { id: 'marca', label: 'Marca del gym', roles: ['owner'] },
   { id: 'biblioteca', label: 'Biblioteca ATHLETE' },
-  { id: 'lirca', label: 'LIRCA Plataforma', platformOnly: true },
+  { id: 'lirca', label: 'Plataforma ATHLETE', platformOnly: true },
 ];
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -42,7 +42,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 type Props = {
   user: SessionUser;
-  activeGym: MyGym;
+  /** null = vista de plataforma (solo LIRCA), sin gimnasio elegido. */
+  activeGym: MyGym | null;
   gymsCount: number;
   section: NavSection;
   onSelectSection: (s: NavSection) => void;
@@ -67,51 +68,39 @@ export function Shell({
 }: Props) {
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (item.platformOnly) return user.isPlatformAdmin;
+    if (!activeGym) return false;
     if (!item.roles) return true;
     // LIRCA (admin de plataforma) ve lo mismo que el dueño en cualquier gimnasio.
     const roles: Role[] = activeGym.roles.includes('admin') ? [...activeGym.roles, 'owner', 'staff'] : activeGym.roles;
     return item.roles.some((r) => roles.includes(r));
   });
-
-  const brandVars = {
-    '--brand-primary': activeGym.brand.primaryColor || '#1769ff',
-    '--brand-accent': activeGym.brand.accentColor || '#2bc48a',
-  } as React.CSSProperties;
+  const canSwitch = gymsCount > 1 || (user.isPlatformAdmin && gymsCount > 0);
 
   return (
-    <div className="app-shell" style={brandVars}>
+    <div className="app-shell">
       <aside className="sidebar" aria-label="Navegación principal">
-        <div className="brand-row" style={{ justifyContent: 'space-between' }}>
+        {/* El panel es de ATHLETE: siempre su logo al centro y sus colores, sea cual sea el gimnasio. */}
+        <div className="brand-row" style={{ justifyContent: 'center' }}>
           <img
-            src={theme === 'dark' ? './brand/lockup-light.png' : './brand/lockup.png'}
+            src={isDarkTheme(theme) ? './brand/lockup.png' : './brand/lockup-light.png'}
             alt="ATHLETE"
             className="brand-logo"
           />
         </div>
 
         <div className="gym-chip">
-          <img
-            src={activeGym.brand.logoUrl || './brand/a-mark.png'}
-            alt={`Logo de ${activeGym.name}`}
-          />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', truncate: 'true' } as React.CSSProperties}>
-              {activeGym.name}
-            </div>
+          {activeGym?.brand.logoUrl && <img src={activeGym.brand.logoUrl} alt={`Logo de ${activeGym.name}`} />}
+          <div style={{ minWidth: 0, flex: 1, textAlign: activeGym?.brand.logoUrl ? 'left' : 'center' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{activeGym ? activeGym.name : 'Plataforma ATHLETE'}</div>
             <div className="muted" style={{ fontSize: '0.78rem' }}>
-              {activeGym.brand.tagline || 'Panel de gimnasio'}
+              {activeGym ? 'Gimnasio asociado' : 'Administración LIRCA'}
             </div>
           </div>
         </div>
 
-        {gymsCount > 1 && (
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-label="Cambiar de gimnasio"
-            onClick={onSwitchGym}
-          >
-            Cambiar de gym ({gymsCount})
+        {canSwitch && (
+          <button type="button" className="btn btn-sm" aria-label="Cambiar de gym" onClick={onSwitchGym}>
+            {activeGym ? 'Cambiar de gimnasio' : 'Elegir gimnasio'}
           </button>
         )}
 
@@ -132,7 +121,7 @@ export function Shell({
 
         <div className="stack" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
           <div className="muted" style={{ fontSize: '0.8rem' }}>
-            {user.name} · {activeGym.roles.map((r) => ROLE_LABEL[r]).join(', ')}
+            {user.name}{activeGym ? ` · ${activeGym.roles.map((r) => ROLE_LABEL[r]).join(', ')}` : ''}
           </div>
           <div className="row-gap" style={{ gap: 6 }}>
             <select

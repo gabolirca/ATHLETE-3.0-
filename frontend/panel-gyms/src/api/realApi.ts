@@ -202,7 +202,8 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     /** Manda el código de 6 dígitos (el mismo correo que usan las apps). No crea cuentas nuevas desde el panel. */
     sendEmailCode: async (email: string): Promise<{ sentTo: string }> => {
       const clean = email.trim().toLowerCase();
-      const { error } = await sb.auth.signInWithOtp({ email: clean, options: { shouldCreateUser: false } });
+      // El link de regreso de ATHLETE hace que el correo salga con la marca ATHLETE (la plantilla lo usa para elegir).
+      const { error } = await sb.auth.signInWithOtp({ email: clean, options: { shouldCreateUser: false, emailRedirectTo: 'athlete3://auth/callback' } });
       if (error) {
         if (/signups? not allowed|not found|otp_disabled/i.test(error.message)) {
           throw new Error('Ese correo no tiene cuenta. Entra primero en la app con ese correo.');

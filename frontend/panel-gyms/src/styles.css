@@ -79,8 +79,10 @@ textarea:focus-visible {
 }
 
 .brand-logo {
-  height: 36px;
-  width: auto;
+  height: auto;
+  width: 100%;
+  max-width: 220px;
+  max-height: 36px;
   object-fit: contain;
 }
 

@@ -410,11 +410,9 @@ export const mockApi = {
     const active = db.platformGyms.reduce((n, g) => n + g.activeMembers, 0);
     return {
       today: new Date().toISOString().slice(0, 10),
-      users: { total: 1240, athleteApp: 310, gymApp: 930, newWeek: 42, newMonth: 168, activeDay: 380, activeWeek: 820, activeMonth: 1015 },
+      users: { total: 1240, newWeek: 42, newMonth: 168, activeDay: 380, activeWeek: 820, activeMonth: 1015 },
       trained: { week: 610, month: 890 },
-      members: { total: active + 120, active, grace: 18, expired: 102 },
-      withoutGym: 310,
-      fullAccess: { total: 95, store: 40, gym: 30, courtesy: 15, trial: 10 },
+      current: { total: active + 40, byGym: active, paid: 40, trial: 10, courtesy: 15, noPlan: 300 },
       gyms: { total: db.platformGyms.length, active: db.platformGyms.length },
     };
   },

@@ -30,12 +30,19 @@ export function App() {
   const [activeGym, setActiveGym] = useState<MyGym | null>(null);
   const [gymInfo, setGymInfo] = useState<GymInfo | null>(null);
   const [section, setSection] = useState<NavSection>('inicio');
+  /** LIRCA sin gimnasio elegido: vista de plataforma. */
+  const [platform, setPlatform] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadGyms(autoSelect = true) {
+  async function loadGyms(autoSelect = true, admin = user?.isPlatformAdmin ?? false) {
     const list = await api.myGyms();
     setGyms(list);
-    if (autoSelect && list.length === 1 && list[0]) {
+    if (!autoSelect) return;
+    if (admin && list.length === 0) {
+      // LIRCA sin gimnasios asociados todavía: directo a la plataforma.
+      setPlatform(true);
+      setSection('lirca');
+    } else if (!admin && list.length === 1 && list[0]) {
       setActiveGym(list[0]);
       setSection(defaultSectionFor(list[0]));
     }
@@ -46,7 +53,7 @@ export function App() {
       .getSession()
       .then(async (u) => {
         setUser(u);
-        if (u) await loadGyms(true);
+        if (u) await loadGyms(true, u.isPlatformAdmin);
       })
       .catch((err) => setError(formatApiError(err)))
       .finally(() => setLoading(false));
@@ -75,7 +82,7 @@ export function App() {
   async function handleSignedIn(nextUser: SessionUser) {
     setUser(nextUser);
     setError(null);
-    await loadGyms(true);
+    await loadGyms(true, nextUser.isPlatformAdmin);
   }
 
   async function handleSignOut() {
@@ -84,6 +91,7 @@ export function App() {
     setGyms([]);
     setActiveGym(null);
     setGymInfo(null);
+    setPlatform(false);
   }
 
   if (loading) {
@@ -94,13 +102,19 @@ export function App() {
     return <LoginPage theme={theme} onChangeTheme={setTheme} onSignedIn={handleSignedIn} />;
   }
 
-  if (!activeGym) {
+  if (!activeGym && !platform) {
     return (
       <GymSelectorPage
         gyms={gyms}
+        isPlatformAdmin={user.isPlatformAdmin}
         onSelect={(g) => {
+          setPlatform(false);
           setActiveGym(g);
           setSection(defaultSectionFor(g));
+        }}
+        onOpenPlatform={() => {
+          setPlatform(true);
+          setSection('lirca');
         }}
         onSignOut={handleSignOut}
       />
@@ -114,25 +128,28 @@ export function App() {
       gymsCount={gyms.length}
       section={section}
       onSelectSection={setSection}
-      onSwitchGym={() => setActiveGym(null)}
+      onSwitchGym={() => {
+        setActiveGym(null);
+        setPlatform(false);
+      }}
       theme={theme}
       onChangeTheme={setTheme}
       onSignOut={handleSignOut}
     >
       {error && <div className="alert alert-err" style={{ marginBottom: 14 }}>{error}</div>}
-      {section === 'inicio' && <DashboardPage gymId={activeGym.gymId} />}
-      {section === 'socios' && gymInfo && (
+      {activeGym && section === 'inicio' && <DashboardPage gymId={activeGym.gymId} />}
+      {activeGym && section === 'socios' && gymInfo && (
         <MembersPage gymId={activeGym.gymId} branches={gymInfo.branches} plans={gymInfo.plans} />
       )}
-      {section === 'sedes' && gymInfo && (
+      {activeGym && section === 'sedes' && gymInfo && (
         <BranchesPlansPage gym={gymInfo} onRefresh={refreshActiveGym} />
       )}
-      {section === 'equipo' && gymInfo && (
+      {activeGym && section === 'equipo' && gymInfo && (
         <TeamPage gymId={activeGym.gymId} branches={gymInfo.branches} />
       )}
-      {section === 'coach' && <CoachPage gymId={activeGym.gymId} />}
-      {section === 'nutriologo' && <NutritionPage gymId={activeGym.gymId} />}
-      {section === 'marca' && (
+      {activeGym && section === 'coach' && <CoachPage gymId={activeGym.gymId} />}
+      {activeGym && section === 'nutriologo' && <NutritionPage gymId={activeGym.gymId} />}
+      {activeGym && section === 'marca' && (
         <BrandPage
           gymId={activeGym.gymId}
           gymName={activeGym.name}

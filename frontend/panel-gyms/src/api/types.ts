@@ -222,23 +222,13 @@ export type PlatformGym = {
   pendingRequests?: number;
 };
 
-/** Conteos de toda la plataforma (solo LIRCA). */
+/** Conteos de ATHLETE (sin Mundo Fit, que tiene su propio panel). Solo LIRCA. */
 export type PlatformOverview = {
   today: string;
-  users: {
-    total: number;
-    athleteApp: number;
-    gymApp: number;
-    newWeek: number;
-    newMonth: number;
-    activeDay: number;
-    activeWeek: number;
-    activeMonth: number;
-  };
+  users: { total: number; newWeek: number; newMonth: number; activeDay: number; activeWeek: number; activeMonth: number };
   trained: { week: number; month: number };
-  members: { total: number; active: number; grace: number; expired: number };
-  withoutGym: number;
-  fullAccess: { total: number; store: number; gym: number; courtesy: number; trial: number };
+  /** Vigentes: por gimnasio (mientras el gym no lo dé de baja) o por pago individual al corriente. */
+  current: { total: number; byGym: number; paid: number; trial: number; courtesy: number; noPlan: number };
   gyms: { total: number; active: number };
 };
 

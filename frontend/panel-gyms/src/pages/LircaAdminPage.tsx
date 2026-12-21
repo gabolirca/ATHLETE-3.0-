@@ -86,9 +86,9 @@ export function LircaAdminPage({ onGymCreated }: Props) {
             style={{ height: 40, width: 'auto', borderRadius: 8, background: '#0b1120', padding: 4 }}
           />
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>LIRCA · Plataforma</h1>
+            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Plataforma ATHLETE</h1>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Usuarios de ATHLETE y de los gimnasios, socios y alta de gimnasios.
+              Usuarios, vigentes y gimnasios asociados a ATHLETE. Mundo Fit se maneja en su propio panel.
             </p>
           </div>
         </div>
@@ -102,27 +102,23 @@ export function LircaAdminPage({ onGymCreated }: Props) {
 
       {overview && u && (
         <>
-          <h2 style={{ margin: '4px 0 0', fontSize: '1rem' }}>Usuarios</h2>
+          <h2 style={{ margin: '4px 0 0', fontSize: '1rem' }}>Usuarios de ATHLETE</h2>
           <div className="grid-stats">
-            <Stat label="Cuentas registradas" value={u.total} hint={`ATHLETE: ${u.athleteApp} · Apps de gym: ${u.gymApp}`} />
+            <Stat label="Cuentas" value={u.total} hint={`Nuevas: ${u.newWeek} esta semana · ${u.newMonth} en 30 días`} />
             <Stat label="Activos hoy" value={u.activeDay} hint="Abrieron la app en 24 h" />
             <Stat label="Activos en 7 días" value={u.activeWeek} hint={`En 30 días: ${u.activeMonth}`} />
-            <Stat label="Nuevos" value={u.newWeek} hint={`Esta semana · ${u.newMonth} en 30 días`} />
+            <Stat label="Entrenaron en 7 días" value={overview.trained.week} hint={`En 30 días: ${overview.trained.month}`} />
           </div>
 
-          <h2 style={{ margin: '4px 0 0', fontSize: '1rem' }}>Entrenamiento y cobro</h2>
+          <h2 style={{ margin: '4px 0 0', fontSize: '1rem' }}>Vigentes</h2>
           <div className="grid-stats">
-            <Stat label="Entrenaron en 7 días" value={overview.trained.week} hint={`En 30 días: ${overview.trained.month}`} />
+            <Stat label="Vigentes" value={overview.current.total} hint="Por gimnasio o con pago al corriente" />
+            <Stat label="Por gimnasio" value={overview.current.byGym} hint="Mientras su gym no lo dé de baja" />
+            <Stat label="Pago individual" value={overview.current.paid} hint="Suscripción al corriente" />
             <Stat
-              label="Socios de gimnasio activos"
-              value={overview.members.active}
-              hint={`En gracia ${overview.members.grace} · vencidos ${overview.members.expired}`}
-            />
-            <Stat label="Sin gimnasio" value={overview.withoutGym} hint="Usan solo ATHLETE" />
-            <Stat
-              label="Con acceso completo"
-              value={overview.fullAccess.total}
-              hint={`Tienda ${overview.fullAccess.store} · Gym ${overview.fullAccess.gym} · Cortesía ${overview.fullAccess.courtesy} · Prueba ${overview.fullAccess.trial}`}
+              label="Sin plan"
+              value={overview.current.noPlan}
+              hint={`Prueba ${overview.current.trial} · Cortesía ${overview.current.courtesy}`}
             />
           </div>
         </>
@@ -130,7 +126,7 @@ export function LircaAdminPage({ onGymCreated }: Props) {
 
       <section className="card">
         <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem' }}>
-          Gimnasios ({gyms.length})
+          Gimnasios asociados ({gyms.length})
         </h2>
         <div className="table-wrap">
           <table>
@@ -147,6 +143,11 @@ export function LircaAdminPage({ onGymCreated }: Props) {
               </tr>
             </thead>
             <tbody>
+              {gyms.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="muted">Todavía no hay gimnasios asociados. Da de alta el primero abajo.</td>
+                </tr>
+              )}
               {gyms.map((g) => (
                 <tr key={g.gymId}>
                   <td>

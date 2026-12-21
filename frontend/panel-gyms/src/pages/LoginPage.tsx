@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { api, formatApiError } from '../api/client';
 import type { SessionUser } from '../api/types';
-import type { ThemePref } from '../theme';
+import { isDarkTheme, type ThemePref } from '../theme';
 
 type Props = {
   theme: ThemePref;
@@ -60,24 +60,27 @@ export function LoginPage({ theme, onChangeTheme, onSignedIn }: Props) {
   return (
     <div className="login-wrap">
       <div className="login-card">
-        <div className="row-gap" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
-          <img
-            src={theme === 'dark' ? './brand/lockup-light.png' : './brand/lockup.png'}
-            alt="ATHLETE"
-            className="brand-logo"
-          />
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button
             type="button"
             className="btn btn-sm"
             aria-label="Cambiar entre modo claro y oscuro"
-            onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={() => onChangeTheme(isDarkTheme(theme) ? 'light' : 'dark')}
           >
-            {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            {isDarkTheme(theme) ? 'Modo claro' : 'Modo oscuro'}
           </button>
         </div>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 18px' }}>
+          <img
+            src={isDarkTheme(theme) ? './brand/lockup.png' : './brand/lockup-light.png'}
+            alt="ATHLETE"
+            className="brand-logo"
+            style={{ maxWidth: 300, maxHeight: 44 }}
+          />
+        </div>
 
-        <h1 style={{ margin: '0 0 6px', fontSize: '1.35rem' }}>Panel de gimnasios</h1>
-        <p className="muted" style={{ margin: '0 0 18px' }}>
+        <h1 style={{ margin: '0 0 6px', fontSize: '1.35rem', textAlign: 'center' }}>Panel ATHLETE</h1>
+        <p className="muted" style={{ margin: '0 0 18px', textAlign: 'center' }}>
           Entra con la misma cuenta que usas en la app.
         </p>
 

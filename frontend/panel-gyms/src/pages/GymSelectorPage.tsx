@@ -4,11 +4,13 @@ import { ROLE_LABEL } from '../components/Shell';
 
 type Props = {
   gyms: MyGym[];
+  isPlatformAdmin?: boolean;
+  onOpenPlatform?: () => void;
   onSelect: (gym: MyGym) => void;
   onSignOut: () => void;
 };
 
-export function GymSelectorPage({ gyms, onSelect, onSignOut }: Props) {
+export function GymSelectorPage({ gyms, isPlatformAdmin, onOpenPlatform, onSelect, onSignOut }: Props) {
   return (
     <div className="login-wrap">
       <div className="login-card" style={{ maxWidth: 560 }}>
@@ -23,7 +25,18 @@ export function GymSelectorPage({ gyms, onSelect, onSignOut }: Props) {
             Salir
           </button>
         </div>
-        {gyms.length === 0 ? (
+        {isPlatformAdmin && onOpenPlatform && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ width: '100%', marginBottom: 12 }}
+            aria-label="Entrar a Plataforma ATHLETE"
+            onClick={onOpenPlatform}
+          >
+            Plataforma ATHLETE (usuarios, vigentes y gimnasios)
+          </button>
+        )}
+        {gyms.length === 0 && isPlatformAdmin ? null : gyms.length === 0 ? (
           <div className="alert" style={{ marginTop: 0 }}>
             Tu cuenta todavía no es parte del equipo de ningún gimnasio. Pide al dueño que te agregue en Equipo con
             este correo, o escríbenos a LIRCA para dar de alta tu gimnasio.
@@ -48,7 +61,6 @@ export function GymSelectorPage({ gyms, onSelect, onSignOut }: Props) {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 12,
-                borderLeft: `5px solid ${gym.brand.primaryColor}`,
               }}
               aria-label={`Entrar a ${gym.name}`}
               onClick={() => onSelect(gym)}
