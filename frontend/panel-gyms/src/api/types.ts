@@ -249,3 +249,13 @@ export type SessionUser = {
   name: string;
   isPlatformAdmin: boolean;
 };
+
+/** Un mes de las gráficas de la plataforma ATHLETE. */
+export type PlatformMonth = {
+  month: string; // AAAA-MM
+  newUsers: number;
+  totalUsers: number;
+  trainedUsers: number;
+  sessions: number;
+  newGyms: number;
+};

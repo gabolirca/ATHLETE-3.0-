@@ -21,6 +21,7 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  PlatformMonth,
   PlatformOverview,
   Role,
   SessionUser,
@@ -415,6 +416,26 @@ export const mockApi = {
       current: { total: active + 40, byGym: active, paid: 40, trial: 10, courtesy: 15, noPlan: 300 },
       gyms: { total: db.platformGyms.length, active: db.platformGyms.length },
     };
+  },
+
+  platformTimeseries: async (months = 12): Promise<PlatformMonth[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const now = new Date();
+    let total = 600;
+    return Array.from({ length: months }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1 - i), 1));
+      const newUsers = 40 + ((i * 37) % 60);
+      total += newUsers;
+      return {
+        month: d.toISOString().slice(0, 7),
+        newUsers,
+        totalUsers: total,
+        trainedUsers: Math.round(total * 0.6),
+        sessions: Math.round(total * 4.2),
+        newGyms: i % 4 === 0 ? 1 : 0,
+      };
+    });
   },
 
   platformListGyms: async (): Promise<PlatformGym[]> => {

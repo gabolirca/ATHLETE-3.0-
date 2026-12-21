@@ -20,6 +20,7 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  PlatformMonth,
   PlatformOverview,
   Role,
   SessionUser,
@@ -455,6 +456,8 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     },
 
     platformOverview: (): Promise<PlatformOverview> => rpc('platform_overview'),
+
+    platformTimeseries: (months = 12): Promise<PlatformMonth[]> => rpc('platform_timeseries', { p_months: months }),
 
     platformListGyms: async (): Promise<PlatformGym[]> => {
       const rows = await rpc<Json[]>('platform_list_gyms');

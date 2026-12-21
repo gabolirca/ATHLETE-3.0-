@@ -14,17 +14,26 @@ import { RoutineLibraryPage } from '../pages/RoutineLibraryPage';
 import { TeamPage } from '../pages/TeamPage';
 
 describe('Panel multi-gym ATHLETE', () => {
-  it('permite iniciar sesión y elegir entre múltiples gimnasios', async () => {
+  it('LIRCA entra al inicio con resumen y cambia de gimnasio desde el menú', async () => {
     render(<App />);
-    const submit = await screen.findByRole('button', { name: 'Iniciar sesión' });
-    fireEvent.click(submit);
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión' }));
 
-    expect(await screen.findByText('Elige tu gimnasio')).toBeInTheDocument();
-    expect(screen.getByText('Titanes Gym')).toBeInTheDocument();
-    expect(screen.getByText('Zona Norte Club')).toBeInTheDocument();
+    expect(await screen.findByText('Usuarios nuevos por mes')).toBeInTheDocument();
+    expect(screen.getByText('Cuentas ATHLETE')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar a Titanes Gym' }));
+    fireEvent.change(screen.getByLabelText('Elegir gimnasio'), { target: { value: 'gym-titanes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a Resumen' }));
     expect(await screen.findByText('Sesiones de hoy')).toBeInTheDocument();
+  });
+
+  it('los grupos del menú se pliegan y despliegan', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión' }));
+    await screen.findByText('Usuarios nuevos por mes');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar Contenido' }));
+    expect(screen.queryByRole('button', { name: 'Ir a Biblioteca ATHLETE' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Contenido' }));
+    expect(screen.getByRole('button', { name: 'Ir a Biblioteca ATHLETE' })).toBeInTheDocument();
   });
 
   it('entra con código por correo en LoginPage', async () => {
@@ -34,7 +43,7 @@ describe('Panel multi-gym ATHLETE', () => {
     expect(await screen.findByText(/Te mandamos un código/i)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar con el código' }));
-    expect(await screen.findByText('Elige tu gimnasio')).toBeInTheDocument();
+    expect(await screen.findByText('Usuarios nuevos por mes')).toBeInTheDocument();
   });
 
   it('muestra estadísticas numéricas en Inicio', async () => {
