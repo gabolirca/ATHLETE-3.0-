@@ -7,4 +7,5 @@ afterEach(() => {
   cleanup();
   resetMockDb();
   localStorage.clear();
+  sessionStorage.clear();
 });

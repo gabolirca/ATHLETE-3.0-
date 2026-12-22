@@ -430,3 +430,35 @@ th {
 @media (max-width: 1000px) { .charts-grid { grid-template-columns: 1fr; } }
 .link-btn { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; }
 .link-btn:hover strong { color: var(--brand-primary); text-decoration: underline; }
+
+/* ===================== Diseño más simple (dic 2026) =====================
+   Menos bordes y menos ruido: tarjetas planas con sombra suave, menú sobre el mismo fondo,
+   títulos más chicos y números más limpios. */
+:root { --radius: 16px; --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04); --bg: #f6f7f9; --border: #e6e9ef; }
+[data-theme='dark'] { --bg: #0b0f17; --surface: #121722; --surface-2: #1a2130; --border: #222b3b; --shadow: none; }
+body { -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+.card { border-color: transparent; padding: 20px; }
+[data-theme='dark'] .card { border-color: var(--border); }
+.sidebar { background: var(--bg); border-right: 1px solid transparent; padding: 18px 12px; }
+.nav-btn { padding: 8px 12px; border: 0; font-size: 0.93rem; color: color-mix(in srgb, var(--text) 82%, var(--muted)); }
+.nav-btn.active { border: 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+[data-theme='dark'] .nav-btn.active { background: var(--surface-2); }
+.nav-btn.active .icon { color: var(--brand-primary); }
+.nav-group-head { padding: 12px 12px 4px; font-size: 0.7rem; letter-spacing: 0.08em; }
+.main-area { padding: 28px 36px 48px; }
+.topbar { margin-bottom: 18px; }
+.topbar h1 { font-size: 1.3rem !important; letter-spacing: -0.02em; }
+.topbar p.muted { font-size: 0.88rem; max-width: 70ch; }
+.stat-value { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.02em; margin: 4px 0 0; }
+.grid-stats { gap: 12px; }
+.grid-stats .card .muted:first-child { font-size: 0.82rem; }
+.grid-stats .card .muted:last-child:not(:first-child) { font-size: 0.78rem; }
+.btn { border-radius: 10px; font-weight: 600; }
+.btn-primary { box-shadow: 0 1px 2px rgba(23, 105, 255, 0.25); }
+th { font-size: 0.72rem; letter-spacing: 0.04em; }
+tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.chart-card h2 { font-size: 0.98rem; }
+.side-me { border-top: 1px solid var(--border); }
+.gym-select { background: var(--surface); }
+.alert { border-radius: 12px; }
+@media (max-width: 900px) { .main-area { padding: 20px 16px 40px; } }

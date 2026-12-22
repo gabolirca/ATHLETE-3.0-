@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useCached } from '../lib/useCached';
 import { api } from '../api/client';
 
 /** Selector de gimnasio para las vistas de LIRCA (incluye Mundo Fit). */
 export function GymFilter({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
-  const [gyms, setGyms] = useState<Array<{ gymId: string; gymName: string }>>([]);
-  useEffect(() => {
-    api.platformBilling().then((b) => setGyms(b.gyms)).catch(() => setGyms([]));
-  }, []);
+  const gyms = useCached('billing', () => api.platformBilling()).data?.gyms ?? [];
   return (
     <select className="select" aria-label="Filtrar por gimnasio" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} style={{ maxWidth: 260 }}>
       <option value="">Todos los gimnasios</option>

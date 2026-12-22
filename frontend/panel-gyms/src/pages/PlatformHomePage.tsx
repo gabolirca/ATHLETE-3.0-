@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { api, formatApiError } from '../api/client';
 import type { PlatformGym, PlatformMonth, PlatformOverview } from '../api/types';
 import { BarChart, LineChart, SplitBar } from '../components/Charts';
+import { useCached } from '../lib/useCached';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const monthLabel = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym;
@@ -25,20 +26,13 @@ type Props = { name: string; dark: boolean; onOpenGyms: () => void };
 
 /** Inicio de LIRCA: qué está pasando en ATHLETE (sin Mundo Fit). */
 export function PlatformHomePage({ name, dark, onOpenGyms }: Props) {
-  const [overview, setOverview] = useState<PlatformOverview | null>(null);
-  const [months, setMonths] = useState<PlatformMonth[]>([]);
-  const [gyms, setGyms] = useState<PlatformGym[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([api.platformOverview(), api.platformTimeseries(12), api.platformListGyms()])
-      .then(([o, m, g]) => {
-        setOverview(o);
-        setMonths(m);
-        setGyms(g);
-      })
-      .catch((err) => setError(formatApiError(err)));
-  }, []);
+  const { data, error: err } = useCached('home', () =>
+    Promise.all([api.platformOverview(), api.platformTimeseries(12), api.platformListGyms()]).then(([overview, months, gyms]) => ({ overview, months, gyms })),
+  );
+  const error = err && !data ? formatApiError(err) : null;
+  const overview: PlatformOverview | null = data?.overview ?? null;
+  const months: PlatformMonth[] = data?.months ?? [];
+  const gyms: PlatformGym[] = data?.gyms ?? [];
 
   if (error) return <div className="alert alert-err">{error}</div>;
   if (!overview) return <div className="card">Cargando resumen…</div>;

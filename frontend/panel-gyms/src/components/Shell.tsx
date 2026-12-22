@@ -234,7 +234,7 @@ export function Shell({ user, gyms, activeGym, onSelectGym, section, onSelectSec
 
         {user.isPlatformAdmin && (
           <a className="nav-btn side-label" href={LIRCA_PANEL_URL} style={{ textDecoration: 'none', color: 'inherit' }}>
-            ← Panel LIRCA (puntos de venta, AulaFácil)
+            ← Panel LIRCA
           </a>
         )}
 

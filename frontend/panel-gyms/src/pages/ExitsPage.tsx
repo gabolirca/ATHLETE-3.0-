@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, formatApiError } from '../api/client';
 import type { PlatformExit } from '../api/types';
 import { ago, GymFilter } from './GymFilter';
+import { useCached } from '../lib/useCached';
 
 function canInvite(e: PlatformExit): boolean {
   return !e.optedOut && !e.hasAthletePlan;
@@ -10,24 +11,20 @@ function canInvite(e: PlatformExit): boolean {
 /** Bajas de los gimnasios: invitar a seguir en ATHLETE con un plan individual. */
 export function ExitsPage() {
   const [gymId, setGymId] = useState<string | null>(null);
-  const [rows, setRows] = useState<PlatformExit[] | null>(null);
+  const cached = useCached(`exits:${gymId ?? 'all'}`, () => api.platformExits(gymId), [gymId]);
+  const rows: PlatformExit[] | null = cached.data ?? null;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function reload(id = gymId) {
-    try {
-      setRows(await api.platformExits(id));
-    } catch (err) {
-      setError(formatApiError(err));
-    }
-  }
-
+  const reload = cached.reload;
   useEffect(() => {
     setPicked(new Set());
-    void reload(gymId);
   }, [gymId]);
+  useEffect(() => {
+    if (cached.error && !cached.data) setError(formatApiError(cached.error));
+  }, [cached.error, cached.data]);
 
   const pending = useMemo(() => (rows ?? []).filter((e) => canInvite(e) && !e.invitedAt), [rows]);
 
