@@ -73,13 +73,14 @@ function secreto(nombre: string): string | undefined {
 
 function proveedores(): Proveedor[] {
   const lista: Proveedor[] = [];
+  // Primero el más rápido (Groq con Llama 4 Scout responde en pocos segundos); los demás quedan de respaldo.
+  const groq = secreto('GROQ_API_KEY');
+  if (groq) for (const modelo of modelos('GROQ_MODEL', ['meta-llama/llama-4-scout-17b-16e-instruct', 'qwen/qwen3.6-27b'])) {
+    lista.push({ nombre: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions', llave: groq, modelo });
+  }
   const cfCuenta = secreto('CF_ACCOUNT_ID'); const cfToken = secreto('CF_API_TOKEN');
   if (cfCuenta && cfToken) for (const modelo of modelos('CF_MODEL', ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it'])) {
     lista.push({ nombre: 'cloudflare', url: `https://api.cloudflare.com/client/v4/accounts/${cfCuenta}/ai/v1/chat/completions`, llave: cfToken, modelo });
-  }
-  const groq = secreto('GROQ_API_KEY');
-  if (groq) for (const modelo of modelos('GROQ_MODEL', ['qwen/qwen3.6-27b', 'meta-llama/llama-4-scout-17b-16e-instruct'])) {
-    lista.push({ nombre: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions', llave: groq, modelo });
   }
   return lista;
 }
@@ -90,10 +91,10 @@ async function preguntar(p: Proveedor, imagen: string, mime: string): Promise<st
     method: 'POST',
     headers: { Authorization: `Bearer ${p.llave}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: p.modelo, temperature: 0.2, max_tokens: 900,
+      model: p.modelo, temperature: 0.2, max_tokens: 600,
       messages: [{ role: 'user', content: [{ type: 'text', text: INSTRUCCION }, { type: 'image_url', image_url: { url: `data:${mime};base64,${imagen}` } }] }],
     }),
-    signal: AbortSignal.timeout(45_000),
+    signal: AbortSignal.timeout(25_000), // si uno se tarda, pasa al siguiente en vez de dejar esperando
   });
   if (!r.ok) {
     // El cuerpo de error del proveedor no trae la foto: se registra un pedazo para saber la causa (llave, modelo, permisos).
@@ -153,7 +154,9 @@ Deno.serve(async (req) => {
   if (!lista.length) { console.error('analizar-comida: no hay ningún proveedor con llave válida (CF_ACCOUNT_ID + CF_API_TOKEN o GROQ_API_KEY)'); return responder({ error: 'NOT_CONFIGURED' }, 503); }
   for (const p of lista) {
     try {
+      const t0 = Date.now();
       const resultado = normalizar(await preguntar(p, imagen, mime));
+      console.log('analizar-comida: ok', p.nombre, p.modelo, `${Date.now() - t0} ms`, `${Math.round(imagen.length * 0.75 / 1024)} KB`);
       return responder({ ...resultado, modelo: `${p.nombre}:${p.modelo}` });
     } catch (e) {
       // Sin la foto ni la respuesta en el log: solo qué proveedor falló.
