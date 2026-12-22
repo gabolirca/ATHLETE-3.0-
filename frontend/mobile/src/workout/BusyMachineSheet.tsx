@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppInput } from '@/components/AppInput';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { Exercise, SessionExercise } from '@/data/trainingTypes';
 import { Sheet, sheetStyles as st } from '@/components/Sheet';
 import { colors, themed } from '@/theme/colors';
 import { machineAlternatives } from './busyMachine';
+import { Ring, SkeletonRows } from '@/components/Loading';
 
 const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -34,11 +35,11 @@ export function BusyMachineSheet({ exercise, onClose, onPick }: { exercise: Sess
   };
   const row = (e: Exercise) => <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`Cambiar por ${e.name}`} disabled={busy !== null} onPress={() => void pick(e)} style={s.item}>
     <View style={{ flex: 1 }}><Text style={s.name}>{e.name}</Text><Text style={s.sub}>{e.equipment ?? 'Sin equipo'} · {e.muscleGroup}{e.tier === 'pro' ? ' · PRO' : ''}</Text></View>
-    {busy === e.id ? <ActivityIndicator color={colors.blue}/> : <Text style={s.go}>Cambiar</Text>}
+    {busy === e.id ? <Ring size={18}/> : <Text style={s.go}>Cambiar</Text>}
   </Pressable>;
   return <Sheet visible title={`Máquina ocupada · ${exercise.exerciseName}`} onClose={onClose}>
     <Text style={st.hint}>Haz una variante y sigue con tu rutina. Se conservan las series, repeticiones y descanso del plan.</Text>
-    {catalog === null ? <ActivityIndicator color={colors.blue}/> : options.length
+    {catalog === null ? <SkeletonRows rows={4} avatar={false}/> : options.length
       ? <><Text style={st.label}>VARIANTES SUGERIDAS</Text><View style={s.list}>{options.map(row)}</View></>
       : <Text style={st.hint}>No encontramos variantes parecidas. Búscala en el catálogo.</Text>}
     <AppInput label="Buscar otra" defaultValue="" onChangeText={setQuery} placeholder="Ej. mancuerna, polea, prensa" autoCorrect={false}/>

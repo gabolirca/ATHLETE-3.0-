@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SMAE_GROUPS, SMAE_GROUP_IDS, describeEquivalents, macrosFromEquivalents, type SmaeGroup } from '@athlete/domain';
 import type { MealType } from '@athlete/contracts';
@@ -14,6 +14,7 @@ import { useNutrition } from '@/nutrition/mobileNutrition';
 import { PhotoAnalysisError, acceptPhotoConsent, analyzeFoodPhoto, dishesFrom, hasPhotoConsent, totals, wasEdited, type Dish, type FoodPhotoResult } from '@/nutrition/photoAnalysis';
 import { pickFoodPhoto } from '@/nutrition/pickPhoto';
 import { colors, themed } from '@/theme/colors';
+import { AthleteDrawLoader, ScreenSkeleton } from '@/components/Loading';
 
 type Step = 'consent' | 'choose' | 'analyzing' | 'review';
 
@@ -84,7 +85,7 @@ export default function FoodPhotoScreen() {
     finally { setSaving(false); }
   }
 
-  if (step === null) return <Screen><ActivityIndicator color={colors.blue}/></Screen>;
+  if (step === null) return <Screen><ScreenSkeleton cards={2}/></Screen>;
   const t = totals(dishes);
   return <Screen>
     <View><Eyebrow>NUTRICIÓN PRO</Eyebrow><Title>Comida por foto</Title></View>
@@ -103,7 +104,7 @@ export default function FoodPhotoScreen() {
       <Text style={s.hint}>Tip: foto desde arriba, con todo el plato y algo de referencia (cubiertos, vaso).</Text>
     </Card> : null}
 
-    {step === 'analyzing' ? <Card><ActivityIndicator color={colors.blue}/><Text style={s.center}>Reconociendo tu platillo…</Text></Card> : null}
+    {step === 'analyzing' ? <Card><AthleteDrawLoader size={150} messages={['Reconociendo tu platillo…', 'Calculando las porciones…', 'Contando los equivalentes…', 'Casi listo…']}/></Card> : null}
 
     {step === 'review' && result ? <>
       <Card accent={result.confianza === 'alta' ? colors.green : result.confianza === 'baja' ? colors.red : colors.blue}>

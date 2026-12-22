@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { EMPTY_HEALTH, formatBirthDate, type HealthAnswers } from '@athlete/domain';
 import { ActionButton } from '@/components/ActionButton';
 import { Screen } from '@/components/Screen';
@@ -12,6 +12,7 @@ import { HealthForm, checkHealth, cleanForSave } from '@/health/HealthForm';
 import { markHealthDone } from '@/health/HealthPromptCard';
 import { localDateOfDevice } from '@/lib/localDate';
 import { colors, themed } from '@/theme/colors';
+import { ScreenSkeleton } from '@/components/Loading';
 
 /** Salud y lesiones (Ajustes): tu ficha para entrenar seguro (PAR-Q, molestias y condiciones). */
 export default function HealthScreen() {
@@ -39,7 +40,7 @@ export default function HealthScreen() {
     finally { setBusy(false); }
   }
 
-  if (loading) return <Screen><ActivityIndicator color={colors.blue}/></Screen>;
+  if (loading) return <Screen><ScreenSkeleton cards={3} label="Cargando tu ficha de salud"/></Screen>;
   return <Screen>
     <Pressable accessibilityRole="button" accessibilityLabel="Regresar" hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}><Text style={s.back}>‹ Regresar</Text></Pressable>
     <Title>Salud y lesiones</Title>

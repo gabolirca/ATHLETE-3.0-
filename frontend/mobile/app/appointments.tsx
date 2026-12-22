@@ -11,6 +11,7 @@ import { useGym } from '@/gym/useGym';
 import { whatsappUrl } from '@/gym/gymData';
 import { apptApi, apptDay, apptTime, isUpcoming, type ApptPro, type MyAppointment, type Slot, type SlotDay } from '@/appointments/apptApi';
 import { colors, themed } from '@/theme/colors';
+import { SkeletonRows } from '@/components/Loading';
 
 /** Citas: tus próximas consultas (cancelar hasta 24 h antes) y apartar un horario libre de tu nutriólogo. */
 export default function AppointmentsScreen() {
@@ -78,7 +79,7 @@ export default function AppointmentsScreen() {
 
     <View style={s.section}>
       <Text style={s.heading}>Agendar una consulta</Text>
-      {pros === null ? <Text style={s.detail}>Cargando…</Text> : pros.length === 0 ? <EmptyState icon="calendar-outline" title="Aún no hay horarios" detail="Tu nutriólogo todavía no publica su horario de consulta."/> : <>
+      {pros === null ? <SkeletonRows rows={3}/> : pros.length === 0 ? <EmptyState icon="calendar-outline" title="Aún no hay horarios" detail="Tu nutriólogo todavía no publica su horario de consulta."/> : <>
         {pros.length > 1 ? <View style={s.chips}>{pros.map((p) => <Pressable key={p.userId} accessibilityRole="button" onPress={() => setPro(p.userId)} style={[s.chip, pro === p.userId && s.chipOn]}>
           <Text style={[s.chipText, pro === p.userId && s.chipTextOn]}>{p.name}</Text></Pressable>)}</View>
           : <Text style={s.detail}>Con {pros[0]!.name}{pros[0]!.branches?.length ? ` · ${pros[0]!.branches.join(', ')}` : ''}</Text>}

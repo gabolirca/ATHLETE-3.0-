@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ActionButton } from '@/components/ActionButton';
 import { AppInput } from '@/components/AppInput';
@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { useAccount } from '@/account/AccountProvider';
 import { appleEnabled, googleEnabled } from '@/account/socialSignIn';
 import { colors, themeMode, themed } from '@/theme/colors';
+import { Ring } from '@/components/Loading';
 
 type Step = 'password' | 'email' | 'code';
 
@@ -87,7 +88,7 @@ export default function LoginScreen() {
     {showSocial ? <View style={s.social}>
       {apple ? <AppleButton disabled={social !== null} onPress={() => void withProvider('apple')}/> : null}
       {google ? <Pressable accessibilityRole="button" accessibilityLabel="Continuar con Google" disabled={social !== null} onPress={() => void withProvider('google')} style={({ pressed }) => [s.google, pressed && s.pressed]}>
-        {social === 'google' ? <ActivityIndicator color="#1F1F1F"/> : <><Ionicons name="logo-google" size={20} color="#1F1F1F"/><Text style={s.googleText}>Continuar con Google</Text></>}
+        {social === 'google' ? <Ring size={20} color="#1F1F1F"/> : <><Ionicons name="logo-google" size={20} color="#1F1F1F"/><Text style={s.googleText}>Continuar con Google</Text></>}
       </Pressable> : null}
       <View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>o con tu correo</Text><View style={s.orLine}/></View>
     </View> : null}

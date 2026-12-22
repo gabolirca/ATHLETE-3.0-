@@ -17,7 +17,7 @@ import { isPastWorkout } from '@/data/OfficialTrainingRepository';
 import { dayLabel, localDateOfDevice } from '@/lib/localDate';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
@@ -29,6 +29,7 @@ import { LocalSaveBadge } from '@/components/SyncBadge';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { WorkoutDetail } from '@/data/trainingTypes';
 import { colors, themed } from '@/theme/colors';
+import { ScreenSkeleton } from '@/components/Loading';
 
 export default function WorkoutScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
@@ -74,7 +75,7 @@ export default function WorkoutScreen() {
     finally { setFinishing(false); }
   }
 
-  if (loading) return <Screen><ActivityIndicator color={colors.blue}/><Text style={s.detail}>Cargando sesión guardada…</Text></Screen>;
+  if (loading) return <Screen><ScreenSkeleton cards={3} label="Cargando sesión guardada"/></Screen>;
   if (loadError) return <Screen><Title>Sesión</Title><EmptyState icon="alert-circle-outline" title="No pudimos cargar la sesión" detail="La base local no se modificó. Intenta volver a abrirla." action="Reintentar" onAction={() => void refresh()}/></Screen>;
   if (!detail) return <Screen><Title>Sesión</Title><EmptyState title="Sesión no disponible" detail="Puede que se haya eliminado de este dispositivo." action="Ir a Entrenar" onAction={() => router.replace('/train')}/></Screen>;
 
