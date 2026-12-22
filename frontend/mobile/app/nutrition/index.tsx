@@ -20,6 +20,7 @@ import { TARGET_SOURCE_LABEL } from '@/nutrition/targetLabels';
 import { colors, themed } from '@/theme/colors';
 import { NutritionGate } from '@/plan/NutritionGate';
 import { BrandHeader } from '@/brand/BrandHeader';
+import { usePullRefresh } from '@/brand/BrandRefresh';
 
 type DayState = { meals: MealEntry[]; summary: NutritionDaySummary; target: NutritionTarget | null; plan: NutritionPlan | null } | null;
 
@@ -33,15 +34,16 @@ export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [calendar, setCalendar] = useState(false);
 
-  const load = useCallback(() => {
+  const fetchDay = useCallback(async () => {
     if (!nutrition) return;
-    Promise.all([nutrition.loadDay(date), nutrition.getTarget(date), nutrition.getPlan(date).catch(() => null)])
+    await Promise.all([nutrition.loadDay(date), nutrition.getTarget(date), nutrition.getPlan(date).catch(() => null)])
       .then(([d, target, plan]) => { setDay({ ...d, target, plan }); setError(null); })
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No se pudieron cargar tus comidas.'));
   }, [nutrition, date]);
+  const load = useCallback(() => { void fetchDay(); }, [fetchDay]);
   useFocusEffect(load);
-  useFocusEffect(useCallback(() => {
-  }, []));
+  // Deslizar hacia abajo: vuelve a pedir el día (con la A animada, como en Inicio y Progreso).
+  const pull = usePullRefresh(fetchDay);
 
   const summary = day?.summary;
   const meals = day?.meals ?? [];
@@ -52,7 +54,7 @@ export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
   const goal = target?.energyKcal ?? null;
   const left = goal !== null ? Math.round(goal - (kcal ?? 0)) : null;
 
-  return <Screen>
+  return <Screen refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
     {asTab ? <BrandHeader/> : <Pressable accessibilityRole="button" accessibilityLabel="Regresar" onPress={() => router.back()} hitSlop={10}><Text style={{ color: colors.accentText, fontSize: 14, fontWeight: '700' }}>‹ Regresar</Text></Pressable>}
     <View style={s.titleRow}>
       <Title>Nutrición</Title>
