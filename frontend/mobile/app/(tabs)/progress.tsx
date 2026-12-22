@@ -5,7 +5,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { BrandHeader } from '@/brand/BrandHeader';
-import { AnimatedA } from '@/brand/AnimatedA';
+import { DumbbellStreak } from '@/brand/DumbbellStreak';
 import { ActionButton } from '@/components/ActionButton';
 import { AppInput } from '@/components/AppInput';
 import { EmptyState } from '@/components/EmptyState';
@@ -51,6 +51,7 @@ export default function ProgressScreen() {
   const [allRecords, setAllRecords] = useState(false);
   const [allMuscles, setAllMuscles] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [more, setMore] = useState(false);
   const [history, setHistory] = useState<Array<{ localDate: string; sets: number }>>([]);
   const [cardioDates, setCardioDates] = useState<string[]>([]);
   const [load, setLoad] = useState<WeeklyLoad | null>(null);
@@ -115,15 +116,10 @@ export default function ProgressScreen() {
         <Text style={[s.tileFoot, sessions >= goalDays && { color: colors.green }]}>{sessions >= goalDays ? '¡Meta cumplida!' : `Te faltan ${goalDays - sessions}`}</Text>
       </View>
       <View style={s.tile} accessibilityLabel={weeks ? `Racha de ${weeks} semanas` : `Racha de ${days} días`}>
-        <View style={s.rowBetween}><Text style={s.tileLabel}>RACHA</Text><AnimatedA lit={days > 0} size={30}/></View>
+        <View style={s.rowBetween}><Text style={s.tileLabel}>RACHA</Text><DumbbellStreak lit={days > 0} size={30}/></View>
         <Text style={s.big}>{weeks || days}<Text style={s.unit}> {weeks ? (weeks === 1 ? 'semana' : 'semanas') : days === 1 ? 'día' : 'días'}</Text></Text>
         <Text style={s.tileFoot}>{streak?.days.best ? `Tu mejor: ${streak.days.best} días` : 'Entrena hoy para empezarla'}</Text>
       </View>
-    </View>
-
-    <View style={s.card}>
-      <SectionTitle icon="chart-bar" color={colors.blue} title="Últimas 8 semanas"/>
-      <WeeksChart weeks={weeksChart} goal={goalDays}/>
     </View>
 
     <View style={s.section}>
@@ -156,6 +152,17 @@ export default function ProgressScreen() {
       <ActionButton secondary onPress={() => setSheet(true)}>{kind === 'weight_kg' ? 'Registrar peso de hoy' : `Registrar ${k.title.toLowerCase()}`}</ActionButton>
     </View>
 
+    {/* Menos es más: lo principal arriba; las gráficas finas, a un toque. */}
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={s.moreBtn}>
+      <Text style={s.moreText}>{more ? 'Ocultar detalles' : 'Ver más detalles'}</Text>
+      <MaterialCommunityIcons name={more ? 'chevron-up' : 'chevron-down'} size={20} color={colors.accentText}/>
+    </Pressable>
+    {more ? <>
+    <View style={s.card}>
+      <SectionTitle icon="chart-bar" color={colors.blue} title="Últimas 8 semanas"/>
+      <WeeksChart weeks={weeksChart} goal={goalDays}/>
+    </View>
+
     <View style={s.section}>
       <View style={s.rowBetween}><SectionTitle icon="arm-flex" color={colors.green} title="Series por músculo · 7 días"/>{muscles.length > 5 ? <Pressable accessibilityRole="button" onPress={() => setAllMuscles(!allMuscles)} hitSlop={10}><Text style={s.more}>{allMuscles ? 'Ver menos' : 'Ver todos'}</Text></Pressable> : null}</View>
       {volume && volume.totalSets > 0
@@ -172,6 +179,8 @@ export default function ProgressScreen() {
       {hybrid.program && hybrid.weeks.length ? <AdherenceCard weeks={hybrid.weeks}/> : null}
       {hybrid.benchmarks.length ? <BenchmarksCard items={hybrid.benchmarks}/> : null}
     </View> : null}
+
+    </> : null}
 
     <MeasurementSheet visible={sheet} kind={kind} onClose={() => setSheet(false)} measurements={summary?.measurements ?? []} goal={goal}
       onSave={async (value) => { await repository?.addBodyMeasurement(BodyMeasurementSchema.parse({ type: kind, value, measuredAt: new Date().toISOString() })); await refresh(); }}
@@ -258,6 +267,8 @@ const sh = themed(() => StyleSheet.create({
   text: { color: colors.text, fontSize: 14 }, del: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 }));
 const s = themed(() => StyleSheet.create({
+  moreBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  moreText: { color: colors.accentText, fontSize: 14, fontWeight: '800' },
   hero: { borderRadius: 22, overflow: 'hidden', padding: 16, gap: 12, backgroundColor: colors.surfaceRaised },
   heroImg: { borderRadius: 22 },
   heroVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' },

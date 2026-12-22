@@ -6,7 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { BRAND } from '@/brand/assets';
 import { display } from '@/theme/fonts';
 import { pickAvatar, removeAvatar, useAvatar } from '@/profile/avatar';
-import { AnimatedA } from '@/brand/AnimatedA';
+import { DumbbellStreak } from '@/brand/DumbbellStreak';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
@@ -94,7 +94,7 @@ export default function ProfileScreen() {
 
     <View style={s.stats}>
       <StatTile icon="dumbbell" value={String(total)} label="SESIONES" color={colors.blue}/>
-      <View style={[s.statTile, { borderColor: colors.amber }]}><View style={s.streakRow}><AnimatedA lit={(data?.streak?.days.current ?? 0) > 0} size={30}/><Text style={s.statValue}>{data?.streak?.days.current ?? 0}</Text></View><Text style={s.statLabel}>DÍAS DE RACHA</Text></View>
+      <View style={[s.statTile, { borderColor: colors.amber }]}><View style={s.streakRow}><DumbbellStreak lit={(data?.streak?.days.current ?? 0) > 0} size={30}/><Text style={s.statValue}>{data?.streak?.days.current ?? 0}</Text></View><Text style={s.statLabel}>DÍAS DE RACHA</Text></View>
       <StatTile icon="calendar-check" value={String(data?.streak?.weeks?.current ?? 0)} label="SEMANAS" color={colors.green}/>
     </View>
 

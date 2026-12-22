@@ -67,7 +67,7 @@ test('Inicio con programa: "Hoy te toca" sale del programa y EMPEZAR abre la ses
   await waitFor(() => expect(screen.getByText('HOY TE TOCA')).toBeTruthy());
   expect(screen.getAllByText('Fuerza A').length).toBeGreaterThan(0);
   expect(screen.getByText('60 MIN')).toBeTruthy();
-  expect(screen.getByLabelText('Racha de 5 días')).toBeTruthy();
+  expect(screen.getAllByLabelText('Racha de 5 días').length).toBeGreaterThan(0); // en el chip y en la tarjeta de racha
   await fireEvent.press(screen.getByText('Empezar  →'));
   await waitFor(() => expect(mockRepository.startProgramDay).toHaveBeenCalledWith('d1'));
   await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/workout/s-programa'));

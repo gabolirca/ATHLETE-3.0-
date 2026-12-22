@@ -1,11 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AnimatedA } from '@/brand/AnimatedA';
-import { BRAND_COLOR } from '@/brand/assets';
+import { DumbbellStreak, STREAK_WARM } from '@/brand/DumbbellStreak';
 import { Card } from '@/components/Card';
 import type { StreakSummary } from '@/data/trainingTypes';
 import { colors, themed } from '@/theme/colors';
 
-export const STREAK_COLOR = BRAND_COLOR;
+export const STREAK_COLOR = STREAK_WARM;
 
 /** Mensaje de la racha: lo que toca hoy. */
 export function streakMessage(s: StreakSummary): string {
@@ -19,14 +18,14 @@ export function streakMessage(s: StreakSummary): string {
 
 /**
  * Racha tipo Duolingo pero pensada para entrenar: los días de descanso del programa no la rompen.
- * El ícono es la "A" del logo: se enciende y se mueve cuando la racha está viva.
+ * El ícono es una mancuerna: se enciende en naranja y "levanta" cuando la racha está viva.
  */
 export function StreakCard({ streak }: { streak: StreakSummary }) {
   const d = streak.days;
   const lit = d.current > 0;
   return <Card accent={lit ? STREAK_COLOR : undefined}>
     <View style={s.row}>
-      <AnimatedA lit={lit}/>
+      <DumbbellStreak lit={lit}/>
       <View style={s.flex}>
         <Text style={s.big} accessibilityLabel={`Racha de ${d.current} días`}>{d.current} <Text style={s.unit}>{d.current === 1 ? 'día' : 'días'}</Text></Text>
         <Text style={s.label}>de racha{d.best > d.current ? ` · tu mejor: ${d.best}` : d.current > 0 && d.best === d.current ? ' · ¡tu mejor racha!' : ''}</Text>

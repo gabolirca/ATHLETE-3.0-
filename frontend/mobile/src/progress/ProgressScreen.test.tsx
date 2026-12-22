@@ -38,6 +38,7 @@ test('Progreso: semana contra la meta, racha, récord de hoy y peso con su tende
   expect(screen.getByText(/Récord de hoy/)).toBeTruthy();
   await waitFor(() => expect(screen.getByText('30')).toBeTruthy()); // series del mes
   expect(screen.getByText('SESIONES')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Ver más detalles')); // las gráficas finas van a un toque
   expect(screen.getByText(/sesiones$/)).toBeTruthy();
   expect(screen.getByText('Meta: 75 kg')).toBeTruthy();
   expect(screen.getByText('-1.5 kg en 4 semanas')).toBeTruthy();
