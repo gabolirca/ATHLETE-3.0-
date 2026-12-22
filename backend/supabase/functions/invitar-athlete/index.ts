@@ -5,6 +5,7 @@
 //   La base decide a quién sí (platform_invite_targets: exige admin, salta a quien pidió no recibir
 //   mensajes y deja registrado que se invitó). Aquí solo se manda el correo con Resend.
 // GET ?baja=<token>: liga del correo para no recibir más mensajes (sin sesión; el token es secreto).
+//   Hace la baja y redirige a https://lirca.com.mx/athlete-baja.html?estado=ok|invalida|error.
 //
 // Secretos del proyecto: RESEND_API_KEY. Opcionales: INVITE_FROM (por defecto ATHLETE <no-reply@lirca.com.mx>).
 // SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY los pone Supabase; nunca salen de aquí.
@@ -20,15 +21,10 @@ const CORS = {
 const URL_BASE = Deno.env.get('SUPABASE_URL') ?? '';
 const FROM = Deno.env.get('INVITE_FROM') ?? 'ATHLETE <no-reply@lirca.com.mx>';
 const LOGO = 'https://lirca.com.mx/athlete-email-logo.png';
+const PAGINA_BAJA = Deno.env.get('INVITE_OPT_OUT_PAGE') ?? 'https://lirca.com.mx/athlete-baja.html';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const html = (body: string, status = 200) =>
-  new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ATHLETE</title>
-<body style="margin:0;background:#141414;color:#fff;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;display:grid;place-items:center;min-height:100vh">
-<div style="max-width:420px;padding:32px;text-align:center"><img src="${LOGO}" width="240" alt="ATHLETE"><p style="font-size:17px;line-height:1.5">${body}</p></div></body>`,
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 function correo(nombre: string, gym: string, ligaBaja: string): string {
@@ -54,12 +50,15 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
 
   if (req.method === 'GET') {
+    // Supabase no deja que las funciones muestren páginas HTML (las manda como texto), así que se hace la baja
+    // aquí y se redirige a una página estática del sitio de LIRCA que muestra el resultado.
     const token = url.searchParams.get('baja') ?? '';
-    if (!/^[0-9a-f-]{36}$/i.test(token)) return html('La liga no es válida.', 400);
+    const ir = (estado: 'ok' | 'invalida' | 'error') => Response.redirect(`${PAGINA_BAJA}?estado=${estado}`, 303);
+    if (!/^[0-9a-f-]{36}$/i.test(token)) return ir('invalida');
     const admin = createClient(URL_BASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { db: { schema: 'athlete3' } });
     const { data, error } = await admin.rpc('athlete_invite_opt_out', { p_token: token });
-    if (error) return html('No pudimos registrar tu solicitud. Intenta más tarde.', 500);
-    return html(data ? 'Listo: ya no te mandaremos más mensajes de ATHLETE.' : 'La liga ya no es válida.');
+    if (error) return ir('error');
+    return ir(data ? 'ok' : 'invalida');
   }
 
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
