@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, Text
 import * as SecureStore from 'expo-secure-store';
 import { colors, themed } from '@/theme/colors';
 import { display } from '@/theme/fonts';
-import { BRAND, BRAND_COLOR, MARK_RATIO } from './assets';
+import { DumbbellStreak, STREAK_WARM } from './DumbbellStreak';
 
 const SEEN_KEY = 'athlete3.streak.seen';
 
@@ -68,14 +68,14 @@ export function StreakCelebration({ from, to, onClose }: { from: number; to: num
   }, [to, from, reduce, drop, beat, spin, ring]);
 
   if (to === null) return null;
-  const size = 150, w = size, h = w / MARK_RATIO;
+  const size = 150;
   const translateY = drop.interpolate({ inputRange: [0, 1], outputRange: [-260, 0] });
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['-25deg', '0deg'] });
   return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
     <View style={s.backdrop} accessibilityViewIsModal>
       <Animated.View pointerEvents="none" style={[s.ring, { opacity: ring.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.5, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.4, 2.2] }) }] }]}/>
       <Animated.View testID="streak-celebration-logo" style={{ transform: [{ translateY }, { rotate }, { scale: beat }] }}>
-        <Animated.Image source={BRAND.mark} resizeMode="contain" style={{ width: w, height: h }}/>
+        <DumbbellStreak lit size={size}/>
       </Animated.View>
       <Text style={s.number} accessibilityLabel={`${to} ${to === 1 ? 'día' : 'días'} de racha`}>{shown}</Text>
       <Text style={s.title}>{to === 1 ? 'día de racha' : 'días de racha'}</Text>
@@ -87,8 +87,8 @@ export function StreakCelebration({ from, to, onClose }: { from: number; to: num
 
 const s = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(10,10,10,0.96)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 8 },
-  ring: { position: 'absolute', width: 220, height: 220, borderRadius: 110, borderWidth: 10, borderColor: BRAND_COLOR },
-  number: { color: BRAND_COLOR, fontSize: 110, lineHeight: 112, marginTop: 18, ...display },
+  ring: { position: 'absolute', width: 220, height: 220, borderRadius: 110, borderWidth: 10, borderColor: STREAK_WARM },
+  number: { color: STREAK_WARM, fontSize: 110, lineHeight: 112, marginTop: 18, ...display },
   title: { color: colors.text, fontSize: 30, ...display },
   cheer: { color: colors.secondary, fontSize: 16, textAlign: 'center', lineHeight: 23, marginTop: 4 },
   button: { marginTop: 28, alignSelf: 'stretch', minHeight: 60, borderRadius: 16, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },

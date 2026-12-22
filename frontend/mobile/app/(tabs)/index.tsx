@@ -3,7 +3,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandHeader } from '@/brand/BrandHeader';
-import { AnimatedA } from '@/brand/AnimatedA';
+import { DumbbellStreak } from '@/brand/DumbbellStreak';
+import { StreakCard } from '@/progress/StreakCard';
 import { StreakCelebration, getSeenStreak, setSeenStreak, shouldCelebrate } from '@/brand/StreakCelebration';
 import { ActionButton } from '@/components/ActionButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -165,7 +166,7 @@ export default function HomeScreen() {
     </Pressable> : null}
     <View style={s.rowBetween}>
       <View style={s.flex}><Text style={s.date}>{date}</Text><Title>{name ? `Hola, ${name.split(' ')[0]}` : greeting(now)}</Title></View>
-      {daysStreak > 0 ? <Pressable accessibilityRole="button" style={s.chip} accessibilityLabel={`Racha de ${daysStreak} ${daysStreak === 1 ? 'día' : 'días'}`} onPress={() => setParty({ from: Math.max(0, daysStreak - 1), to: daysStreak })}><AnimatedA lit size={28}/><Text style={s.chipText}>{daysStreak} {daysStreak === 1 ? 'DÍA' : 'DÍAS'}</Text></Pressable> : null}
+      {daysStreak > 0 ? <Pressable accessibilityRole="button" style={s.chip} accessibilityLabel={`Racha de ${daysStreak} ${daysStreak === 1 ? 'día' : 'días'}`} onPress={() => setParty({ from: Math.max(0, daysStreak - 1), to: daysStreak })}><DumbbellStreak lit size={28}/><Text style={s.chipText}>{daysStreak} {daysStreak === 1 ? 'DÍA' : 'DÍAS'}</Text></Pressable> : null}
     </View>
 
     <View style={s.quote}><Text style={s.quoteMark}>“</Text><Text style={s.phrase}>{phrase}</Text></View>
@@ -195,6 +196,8 @@ export default function HomeScreen() {
     </View>
 
 
+    {streak ? <StreakCard streak={streak}/> : null}
+
     <Pressable accessibilityRole="button" accessibilityLabel="Tu semana: ver progreso" onPress={() => router.push('/progress')} style={s.card}>
       <View style={s.rowBetween}>
         <View style={s.titleRow}><View style={s.iconBubble}><MaterialCommunityIcons name="calendar-check" size={16} color={colors.blue}/></View><Text style={s.cardTitle}>Tu semana</Text></View>
@@ -214,7 +217,6 @@ export default function HomeScreen() {
         <View style={s.weekStat}><Text style={s.weekStatValue}>{doneThisWeek}</Text><Text style={s.weekStatLabel}>DÍAS</Text></View>
         <View style={s.weekStat}><Text style={[s.weekStatValue, { color: colors.green }]}>{pct}%</Text><Text style={s.weekStatLabel}>DE TU META</Text></View>
       </View>
-      {weeksStreak > 0 ? <Text style={s.muted}>Racha: {weeksStreak} {weeksStreak === 1 ? 'semana' : 'semanas'} cumpliendo tu meta 🔥</Text> : null}
     </Pressable>
 
     <HealthPromptCard/>

@@ -41,8 +41,8 @@ export default function FoodPhotoScreen() {
   async function take(source: 'camera' | 'library') {
     setError('');
     try {
-      const photo = await pickFoodPhoto(source);
-      if (!photo) return;
+      const photo = await pickFoodPhoto(source, () => setStep('analyzing'));
+      if (!photo) { setStep('choose'); return; }
       if ('denied' in photo) { setError(source === 'camera' ? 'Sin permiso de cámara. Actívalo en Ajustes del iPhone.' : 'Sin permiso de fotos. Actívalo en Ajustes del iPhone.'); return; }
       setStep('analyzing');
       const r = await analyzeFoodPhoto(photo.base64);
