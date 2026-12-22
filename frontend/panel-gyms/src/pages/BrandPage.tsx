@@ -13,17 +13,34 @@ export function BrandPage({ gymId, gymName, brand, onRefresh }: Props) {
   const [form, setForm] = useState<GymBrand>({ ...brand });
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function pickLogo(f: File | null) {
+    setError(null);
+    if (preview) URL.revokeObjectURL(preview);
+    if (!f) { setFile(null); setPreview(null); return; }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) { setError('El logo debe ser PNG, JPG o WebP.'); return; }
+    if (f.size > 1024 * 1024) { setError('El logo pesa más de 1 MB. Expórtalo más ligero.'); return; }
+    setFile(f); setPreview(URL.createObjectURL(f));
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setBusy(true);
     try {
-      await api.ownerSaveBrand(gymId, form);
+      const logoUrl = file ? await api.uploadGymLogo(gymId, file) : form.logoUrl;
+      await api.ownerSaveBrand(gymId, { ...form, logoUrl });
+      setForm({ ...form, logoUrl }); setFile(null); setPreview(null);
       await onRefresh();
       setNotice('Marca del gimnasio actualizada.');
     } catch (err) {
       setError(formatApiError(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -44,14 +61,16 @@ export function BrandPage({ gymId, gymName, brand, onRefresh }: Props) {
       <div className="grid-2">
         <form onSubmit={handleSave} className="card">
           <div className="field">
-            <label htmlFor="br-logo">URL del logotipo</label>
+            <label htmlFor="br-logo">Logotipo</label>
             <input
               id="br-logo"
               className="input"
-              value={form.logoUrl ?? ''}
-              onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-              placeholder="https://… o ./brand/a-mark.png"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => pickLogo(e.target.files?.[0] ?? null)}
             />
+            <span className="muted" style={{ fontSize: '0.8rem' }}>PNG con fondo transparente, hasta 1 MB. Solo el dueño puede cambiarlo.</span>
+            {form.logoUrl && !file ? <button type="button" className="btn" style={{ width: 'fit-content', marginTop: 6 }} onClick={() => setForm({ ...form, logoUrl: null })}>Quitar logo</button> : null}
           </div>
           <div className="grid-2">
             <div className="field">
@@ -104,8 +123,8 @@ export function BrandPage({ gymId, gymName, brand, onRefresh }: Props) {
               onChange={(e) => setForm({ ...form, promoBanner: e.target.value })}
             />
           </div>
-          <button type="submit" className="btn btn-primary" aria-label="Guardar marca del gimnasio">
-            Guardar marca
+          <button type="submit" className="btn btn-primary" aria-label="Guardar marca del gimnasio" disabled={busy}>
+            {busy ? 'Guardando…' : 'Guardar marca'}
           </button>
         </form>
 
@@ -121,9 +140,9 @@ export function BrandPage({ gymId, gymName, brand, onRefresh }: Props) {
           >
             <div className="row-gap" style={{ marginBottom: 10 }}>
               <img
-                src={form.logoUrl || './brand/a-mark.png'}
+                src={preview || form.logoUrl || './brand/a-mark.png'}
                 alt="Vista previa del logo"
-                style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover' }}
+                style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'contain' }}
               />
               <div>
                 <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>{gymName}</div>

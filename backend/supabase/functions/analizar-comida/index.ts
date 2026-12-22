@@ -56,13 +56,28 @@ type Proveedor = { nombre: string; url: string; llave: string; modelo: string };
 /** Modelos a probar por proveedor, en orden. Los catálogos cambian seguido: si uno ya no existe (404), sigue el próximo. */
 const modelos = (env: string, porDefecto: string[]) => { const v = Deno.env.get(env); return v ? v.split(',').map((x) => x.trim()).filter(Boolean) : porDefecto; };
 
+/**
+ * Lee un secreto y revisa que se pueda mandar en un encabezado (solo letras, números y símbolos ASCII).
+ * Si al pegarlo se coló un "…", comillas curvas o un espacio, se avisa en el log con el NOMBRE del secreto
+ * (nunca su valor) y ese proveedor se salta, en vez de fallar con "not a valid ByteString".
+ */
+function secreto(nombre: string): string | undefined {
+  const v = Deno.env.get(nombre)?.trim().replace(/^["']|["']$/g, '');
+  if (!v) return undefined;
+  if (!/^[\x21-\x7E]+$/.test(v)) {
+    console.error(`analizar-comida: el secreto ${nombre} tiene caracteres no válidos (¿se pegó recortado con "…" o con comillas?). Vuelve a ponerlo completo.`);
+    return undefined;
+  }
+  return v;
+}
+
 function proveedores(): Proveedor[] {
   const lista: Proveedor[] = [];
-  const cfCuenta = Deno.env.get('CF_ACCOUNT_ID')?.trim(); const cfToken = Deno.env.get('CF_API_TOKEN')?.trim();
+  const cfCuenta = secreto('CF_ACCOUNT_ID'); const cfToken = secreto('CF_API_TOKEN');
   if (cfCuenta && cfToken) for (const modelo of modelos('CF_MODEL', ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it'])) {
     lista.push({ nombre: 'cloudflare', url: `https://api.cloudflare.com/client/v4/accounts/${cfCuenta}/ai/v1/chat/completions`, llave: cfToken, modelo });
   }
-  const groq = Deno.env.get('GROQ_API_KEY')?.trim();
+  const groq = secreto('GROQ_API_KEY');
   if (groq) for (const modelo of modelos('GROQ_MODEL', ['qwen/qwen3.6-27b', 'meta-llama/llama-4-scout-17b-16e-instruct'])) {
     lista.push({ nombre: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions', llave: groq, modelo });
   }
@@ -135,14 +150,14 @@ Deno.serve(async (req) => {
   }
 
   const lista = proveedores();
-  if (!lista.length) return responder({ error: 'NOT_CONFIGURED' }, 503);
+  if (!lista.length) { console.error('analizar-comida: no hay ningún proveedor con llave válida (CF_ACCOUNT_ID + CF_API_TOKEN o GROQ_API_KEY)'); return responder({ error: 'NOT_CONFIGURED' }, 503); }
   for (const p of lista) {
     try {
       const resultado = normalizar(await preguntar(p, imagen, mime));
       return responder({ ...resultado, modelo: `${p.nombre}:${p.modelo}` });
     } catch (e) {
       // Sin la foto ni la respuesta en el log: solo qué proveedor falló.
-      console.warn('analizar-comida: falló', e instanceof Error ? e.message.slice(0, 300) : p.nombre);
+      console.warn('analizar-comida: falló', p.nombre, p.modelo, e instanceof Error ? e.message.slice(0, 300) : '');
     }
   }
   return responder({ error: 'PROVIDER_FAILED' }, 502);

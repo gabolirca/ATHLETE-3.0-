@@ -289,6 +289,11 @@ export const mockApi = {
     return plan;
   },
 
+  uploadGymLogo: async (gymId: string, file: File): Promise<string> => {
+    requireRole(requireGym(gymId), ['owner']);
+    return URL.createObjectURL(file);
+  },
+
   ownerSaveBrand: async (gymId: string, brand: GymBrand): Promise<GymBrand> => {
     const store = requireGym(gymId);
     requireRole(store, ['owner']);
