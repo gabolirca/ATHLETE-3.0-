@@ -33,3 +33,7 @@ skills-lock.json
 
 # compilación de demostración del panel del gimnasio
 frontend/panel-gimnasio/dist-demo/
+
+# Firebase / Google (push Android): se sube a EAS como variable de archivo
+frontend/mobile/google-services.json
+frontend/mobile/GoogleService-Info.plist

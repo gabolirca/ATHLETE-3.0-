@@ -17,7 +17,10 @@
       "deploymentTarget": "16.4",
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": true,
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       },
       "usesAppleSignIn": false
     },
@@ -48,7 +51,6 @@
           "microphonePermission": false
         }
       ],
-      "./plugins/withoutPushEntitlement",
       "expo-notifications",
       [
         "expo-splash-screen",
