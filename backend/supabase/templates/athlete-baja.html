@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATHLETE · Mensajes</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0a0a; color: #fff;
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  .card { width: min(440px, calc(100% - 32px)); background: #141414; border: 1px solid #262626; border-radius: 20px;
+          padding: 36px 28px; text-align: center; box-sizing: border-box; }
+  img { width: 240px; max-width: 80%; height: auto; }
+  h1 { font-size: 20px; margin: 26px 0 8px; }
+  p { color: #c8c8c8; font-size: 15px; line-height: 1.6; margin: 0; }
+  .ok { color: #2bc48a; } .bad { color: #ff7a7a; }
+  small { display: block; margin-top: 26px; color: #7a7a7a; font-size: 12px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img src="https://lirca.com.mx/athlete-email-logo.png" alt="ATHLETE">
+    <h1 id="t">Listo</h1>
+    <p id="m">Ya no te mandaremos más mensajes de ATHLETE.</p>
+    <small>ATHLETE · by LIRCA</small>
+  </main>
+  <script>
+    var e = new URLSearchParams(location.search).get('estado');
+    var t = document.getElementById('t'), m = document.getElementById('m');
+    if (e === 'invalida') { t.textContent = 'La liga ya no es válida'; t.className = 'bad'; m.textContent = 'Puede que ya la hayas usado. Si sigues recibiendo correos, respóndenos y te damos de baja.'; }
+    else if (e === 'error') { t.textContent = 'No pudimos registrarlo'; t.className = 'bad'; m.textContent = 'Intenta abrir la liga del correo otra vez en unos minutos.'; }
+    else { t.className = 'ok'; }
+  </script>
+</body>
+</html>

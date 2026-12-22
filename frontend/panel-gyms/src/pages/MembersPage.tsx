@@ -8,9 +8,16 @@ type Props = {
   plans: Plan[];
 };
 
-function addMonthsIso(months: number): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() + months);
+function todayLocalIso(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+}
+
+/** Suma meses a partir de `fromIso` (o de hoy). Al renovar a tiempo, se suma sobre la fecha que ya tenía. */
+function addMonthsIso(months: number, fromIso?: string | null): string {
+  const today = todayLocalIso();
+  const base = fromIso && fromIso > today ? fromIso : today;
+  const d = new Date(`${base}T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
   return d.toISOString().slice(0, 10);
 }
 
@@ -95,7 +102,7 @@ export function MembersPage({ gymId, branches, plans }: Props) {
         email: m.email,
         branchSlug: m.branchSlug ?? branches[0]?.slug ?? '',
         planSlug: plan.slug,
-        validUntil: addMonthsIso(plan.durationMonths),
+        validUntil: addMonthsIso(plan.durationMonths, m.validUntil),
       });
       setNotice(`Renovación aplicada a ${m.name}.`);
       await reload();
@@ -104,7 +111,19 @@ export function MembersPage({ gymId, branches, plans }: Props) {
     }
   }
 
+  async function handleReject(req: PendingRequest) {
+    setError(null);
+    try {
+      await api.staffRejectRequest(gymId, req.userId);
+      setNotice(`Se rechazó la solicitud de ${req.name}.`);
+      await reload();
+    } catch (err) {
+      setError(formatApiError(err));
+    }
+  }
+
   async function handleEndMember(m: MemberRow) {
+    if (typeof window !== 'undefined' && !api.isMock && !window.confirm(`¿Dar de baja a ${m.name}? Pierde el acceso del gimnasio.`)) return;
     setError(null);
     try {
       await api.staffEndMember(gymId, m.userId);
@@ -160,14 +179,24 @@ export function MembersPage({ gymId, branches, plans }: Props) {
                     {req.email} {req.note ? `· "${req.note}"` : ''}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  aria-label={`Dar de alta a ${req.name}`}
-                  onClick={() => openNewMember({ userId: req.userId, name: req.name, email: req.email })}
-                >
-                  Asignar sede y plan
-                </button>
+                <div className="row-gap" style={{ gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-label={`Rechazar solicitud de ${req.name}`}
+                    onClick={() => void handleReject(req)}
+                  >
+                    Rechazar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    aria-label={`Dar de alta a ${req.name}`}
+                    onClick={() => openNewMember({ userId: req.userId, name: req.name, email: req.email })}
+                  >
+                    Asignar sede y plan
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -179,6 +208,11 @@ export function MembersPage({ gymId, branches, plans }: Props) {
           <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem' }}>
             {editing.userId ? `Alta / membresía de ${editing.name}` : 'Nuevo socio'}
           </h2>
+          {!editing.userId && !api.isMock && (
+            <p className="muted" style={{ margin: '0 0 12px' }}>
+              La persona debe tener cuenta: que descargue la app y entre una vez con su correo. Después la das de alta aquí.
+            </p>
+          )}
           <form onSubmit={handleSaveMember} className="grid-2">
             <div className="field">
               <label htmlFor="mem-name">Nombre completo</label>

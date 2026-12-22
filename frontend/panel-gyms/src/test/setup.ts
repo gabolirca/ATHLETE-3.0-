@@ -6,4 +6,5 @@ import { resetMockDb } from '../api/mockApi';
 afterEach(() => {
   cleanup();
   resetMockDb();
+  localStorage.clear();
 });

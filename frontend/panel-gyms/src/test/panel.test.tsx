@@ -6,7 +6,10 @@ import { App } from '../App';
 import { BranchesPlansPage } from '../pages/BranchesPlansPage';
 import { BrandPage } from '../pages/BrandPage';
 import { CoachPage } from '../pages/CoachPage';
+import { BillingPage } from '../pages/BillingPage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { ExitsPage } from '../pages/ExitsPage';
+import { UsersPage } from '../pages/UsersPage';
 import { LircaAdminPage } from '../pages/LircaAdminPage';
 import { MembersPage } from '../pages/MembersPage';
 import { NutritionPage } from '../pages/NutritionPage';
@@ -14,24 +17,36 @@ import { RoutineLibraryPage } from '../pages/RoutineLibraryPage';
 import { TeamPage } from '../pages/TeamPage';
 
 describe('Panel multi-gym ATHLETE', () => {
-  it('permite iniciar sesión y elegir entre múltiples gimnasios', async () => {
+  it('LIRCA entra al inicio con resumen y cambia de gimnasio desde el menú', async () => {
     render(<App />);
-    const submit = await screen.findByRole('button', { name: 'Iniciar sesión' });
-    fireEvent.click(submit);
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión' }));
 
-    expect(await screen.findByText('Elige tu gimnasio')).toBeInTheDocument();
-    expect(screen.getByText('Titanes Gym')).toBeInTheDocument();
-    expect(screen.getByText('Zona Norte Club')).toBeInTheDocument();
+    expect(await screen.findByText('Usuarios nuevos por mes')).toBeInTheDocument();
+    expect(screen.getByText('Cuentas ATHLETE')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar a Titanes Gym' }));
+    fireEvent.change(screen.getByLabelText('Elegir gimnasio'), { target: { value: 'gym-titanes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a Resumen' }));
     expect(await screen.findByText('Sesiones de hoy')).toBeInTheDocument();
   });
 
-  it('soporta enlace de primera vez en LoginPage', async () => {
+  it('los grupos del menú se pliegan y despliegan', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /enlace por correo la primera vez/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace por correo' }));
-    expect(await screen.findByText(/Enviamos un enlace de acceso/i)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión' }));
+    await screen.findByText('Usuarios nuevos por mes');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar Contenido' }));
+    expect(screen.queryByRole('button', { name: 'Ir a Biblioteca ATHLETE' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Contenido' }));
+    expect(screen.getByRole('button', { name: 'Ir a Biblioteca ATHLETE' })).toBeInTheDocument();
+  });
+
+  it('entra con código por correo en LoginPage', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrar con código por correo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviarme un código' }));
+    expect(await screen.findByText(/Te mandamos un código/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar con el código' }));
+    expect(await screen.findByText('Usuarios nuevos por mes')).toBeInTheDocument();
   });
 
   it('muestra estadísticas numéricas en Inicio', async () => {
@@ -137,5 +152,25 @@ describe('Panel multi-gym ATHLETE', () => {
 
     render(<RoutineLibraryPage />);
     expect(await screen.findByText('Full Body Principiantes ATHLETE')).toBeInTheDocument();
+  });
+
+  it('LIRCA ve usuarios por gimnasio, bajas para invitar y cobro', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const u = render(<UsersPage />);
+    expect(await screen.findByText('Sofía Herrera')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Solo ATHLETE' }));
+    expect(await screen.findByText('Lucía Pérez')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Sofía Herrera')).not.toBeInTheDocument());
+    u.unmount();
+
+    const e = render(<ExitsPage />);
+    expect(await screen.findByText('Dejó de pagar')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Invitar a Andrés Morales' }));
+    expect(await screen.findByText(/Invitación enviada a 1/)).toBeInTheDocument();
+    e.unmount();
+
+    render(<BillingPage />);
+    expect(await screen.findByText('A cobrar este mes')).toBeInTheDocument();
+    expect(screen.getByText('488')).toBeInTheDocument();
   });
 });

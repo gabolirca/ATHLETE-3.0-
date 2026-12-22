@@ -21,6 +21,12 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  PlatformBilling,
+  PlatformExit,
+  PlatformMonth,
+  PlatformUser,
+  InviteResult,
+  PlatformOverview,
   Role,
   SessionUser,
   TeamRow,
@@ -77,6 +83,17 @@ export const mockApi = {
     return { sentTo: clean };
   },
 
+  sendEmailCode: async (email: string): Promise<{ sentTo: string }> => {
+    const clean = email.trim().toLowerCase();
+    if (!clean || !clean.includes('@')) throw new Error('Ingresa un correo válido.');
+    return { sentTo: clean };
+  },
+
+  verifyEmailCode: async (email: string, code: string): Promise<SessionUser> => {
+    if (!/^\d{6}$/.test(code.trim())) throw new Error('Código incorrecto o vencido. Pide otro.');
+    return mockApi.signInWithPassword(email, '');
+  },
+
   signOut: async (): Promise<void> => {
     db.user = null;
   },
@@ -107,6 +124,12 @@ export const mockApi = {
   },
 
   // ---------- Socios (recepción / dueño) ----------
+  staffRejectRequest: async (gymId: string, userId: string): Promise<void> => {
+    const store = requireGym(gymId);
+    requireRole(store, ['owner', 'staff']);
+    store.pending = store.pending.filter((p) => p.userId !== userId);
+  },
+
   staffPendingRequests: async (gymId: string): Promise<PendingRequest[]> => {
     const store = requireGym(gymId);
     requireRole(store, ['owner', 'staff']);
@@ -386,6 +409,84 @@ export const mockApi = {
   },
 
   // ---------- LIRCA (admin de plataforma) ----------
+  platformOverview: async (): Promise<PlatformOverview> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const active = db.platformGyms.reduce((n, g) => n + g.activeMembers, 0);
+    return {
+      today: new Date().toISOString().slice(0, 10),
+      users: { total: 1240, newWeek: 42, newMonth: 168, activeDay: 380, activeWeek: 820, activeMonth: 1015 },
+      trained: { week: 610, month: 890 },
+      current: { total: active + 40, byGym: active, paid: 40, trial: 10, courtesy: 15, noPlan: 300 },
+      gyms: { total: db.platformGyms.length, active: db.platformGyms.length },
+    };
+  },
+
+  platformTimeseries: async (months = 12): Promise<PlatformMonth[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const now = new Date();
+    let total = 600;
+    return Array.from({ length: months }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1 - i), 1));
+      const newUsers = 40 + ((i * 37) % 60);
+      total += newUsers;
+      return {
+        month: d.toISOString().slice(0, 7),
+        newUsers,
+        totalUsers: total,
+        trainedUsers: Math.round(total * 0.6),
+        sessions: Math.round(total * 4.2),
+        newGyms: i % 4 === 0 ? 1 : 0,
+      };
+    });
+  },
+
+  platformUsers: async (gymId: string | null, query: string, filter: 'all' | 'paying' | 'unpaid' | 'athlete'): Promise<PlatformUser[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const rows: PlatformUser[] = [
+      { userId: 'p1', name: 'Sofía Herrera', email: 'sofia.herrera@correo.mx', app: 'gym', createdAt: '2026-10-02', lastSeen: '2026-12-20T18:00:00Z', lastTrained: '2026-12-20', plan: null, gyms: [{ gymId: 'gym-titanes', gymName: 'Titanes Gym', validUntil: '2027-01-15', branchSlug: 'centro', state: 'active' }] },
+      { userId: 'p2', name: 'Andrés Morales', email: 'andres.morales@correo.mx', app: 'gym', createdAt: '2026-08-11', lastSeen: '2026-11-20T10:00:00Z', lastTrained: '2026-11-18', plan: null, gyms: [{ gymId: 'gym-titanes', gymName: 'Titanes Gym', validUntil: '2026-12-01', branchSlug: 'centro', state: 'expired' }] },
+      { userId: 'p3', name: 'Lucía Pérez', email: 'lucia@correo.mx', app: 'athlete', createdAt: '2026-12-01', lastSeen: '2026-12-21T08:00:00Z', lastTrained: '2026-12-21', plan: 'trial', gyms: [] },
+      { userId: 'p4', name: 'Jorge Ruiz', email: 'jorge@correo.mx', app: 'gym', createdAt: '2026-09-15', lastSeen: '2026-12-19T08:00:00Z', lastTrained: '2026-12-18', plan: null, gyms: [{ gymId: 'gym-zona-norte', gymName: 'Zona Norte Club', validUntil: '2026-12-30', branchSlug: 'norte', state: 'active' }] },
+    ];
+    const q = query.trim().toLowerCase();
+    return rows
+      .filter((r) => !gymId || r.gyms.some((g) => g.gymId === gymId))
+      .filter((r) => !q || r.name.toLowerCase().includes(q) || r.email.includes(q))
+      .filter((r) => filter === 'all' || (filter === 'paying' && r.gyms.some((g) => g.state === 'active'))
+        || (filter === 'unpaid' && r.gyms.some((g) => g.state === 'expired')) || (filter === 'athlete' && r.gyms.length === 0));
+  },
+
+  platformExits: async (gymId: string | null): Promise<PlatformExit[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const rows: PlatformExit[] = [
+      { userId: 'p2', name: 'Andrés Morales', email: 'andres.morales@correo.mx', gymId: 'gym-titanes', gymName: 'Titanes Gym', reason: 'expired', since: '2026-12-06', invitedAt: null, optedOut: false, lastSeen: '2026-11-20T10:00:00Z', lastTrained: '2026-11-18', hasAthletePlan: false },
+      { userId: 'p5', name: 'Mariana López', email: 'mariana@correo.mx', gymId: 'gym-zona-norte', gymName: 'Zona Norte Club', reason: 'removed', since: '2026-12-15', invitedAt: '2026-12-16T12:00:00Z', optedOut: false, lastSeen: '2026-12-17T10:00:00Z', lastTrained: '2026-12-14', hasAthletePlan: false },
+    ];
+    return rows.filter((r) => !gymId || r.gymId === gymId);
+  },
+
+  platformBilling: async (): Promise<PlatformBilling> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    return {
+      month: new Date().toISOString().slice(0, 7),
+      gyms: [
+        { gymId: 'gym-titanes', gymName: 'Titanes Gym', slug: 'titanes', ownApp: false, members: 340, billable: 318, payingNow: 312, grace: 7, payingNoApp: 41, exitsMonth: 9 },
+        { gymId: 'gym-zona-norte', gymName: 'Zona Norte Club', slug: 'zona-norte', ownApp: false, members: 180, billable: 170, payingNow: 164, grace: 4, payingNoApp: 22, exitsMonth: 5 },
+      ],
+    };
+  },
+
+  platformInvite: async (userIds: string[]): Promise<InviteResult> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    return { pedidos: userIds.length, enviados: userIds.length, omitidos: 0, fallos: [] };
+  },
+
   platformListGyms: async (): Promise<PlatformGym[]> => {
     const user = requireUser();
     if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
@@ -398,6 +499,7 @@ export const mockApi = {
     ownerEmail: string;
     ownerName: string;
     graceDays: number;
+    city?: string;
   }): Promise<PlatformGym> => {
     const user = requireUser();
     if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');

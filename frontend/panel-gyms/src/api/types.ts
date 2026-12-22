@@ -29,6 +29,8 @@ export type Branch = {
     saturday?: DayHours;
     sunday?: DayHours;
   };
+  address?: string | null;
+  instagramUrl?: string | null;
 };
 
 export type Plan = {
@@ -61,6 +63,14 @@ export type PanelStats = {
   expiringMembers: number;
   graceMembers: number;
   expiredMembers: number;
+  /** Datos extra que da la base real (opcionales para el modo demo). */
+  totalMembers?: number;
+  sessionsWeek?: number;
+  sessionsPrevWeek?: number;
+  /** Personas distintas que registraron al menos un entrenamiento en 7 / 30 días. */
+  trainedWeek?: number;
+  trainedMonth?: number;
+  atRisk?: number;
 };
 
 export type MemberStatus = 'active' | 'expiring' | 'grace' | 'expired';
@@ -161,6 +171,7 @@ export type HealthNote = {
   allergies: string;
   conditions: string;
   privateNotes: string;
+  answers?: Record<string, unknown>;
 };
 
 export type PlanFile = {
@@ -202,6 +213,23 @@ export type PlatformGym = {
   branchesCount: number;
   graceDays: number;
   createdAt: string;
+  city?: string | null;
+  status?: string;
+  totalMembers?: number;
+  graceMembers?: number;
+  expiredMembers?: number;
+  trainedMonth?: number;
+  pendingRequests?: number;
+};
+
+/** Conteos de ATHLETE (sin Mundo Fit, que tiene su propio panel). Solo LIRCA. */
+export type PlatformOverview = {
+  today: string;
+  users: { total: number; newWeek: number; newMonth: number; activeDay: number; activeWeek: number; activeMonth: number };
+  trained: { week: number; month: number };
+  /** Vigentes: por gimnasio (mientras el gym no lo dé de baja) o por pago individual al corriente. */
+  current: { total: number; byGym: number; paid: number; trial: number; courtesy: number; noPlan: number };
+  gyms: { total: number; active: number };
 };
 
 export type LibraryRoutine = {
@@ -221,3 +249,62 @@ export type SessionUser = {
   name: string;
   isPlatformAdmin: boolean;
 };
+
+/** Un mes de las gráficas de la plataforma ATHLETE. */
+export type PlatformMonth = {
+  month: string; // AAAA-MM
+  newUsers: number;
+  totalUsers: number;
+  trainedUsers: number;
+  sessions: number;
+  newGyms: number;
+};
+
+export type GymLinkState = 'active' | 'grace' | 'expired';
+
+/** Persona de ATHLETE vista por LIRCA (incluye socios de Mundo Fit, solo lectura). */
+export type PlatformUser = {
+  userId: string;
+  name: string;
+  email: string;
+  app: 'athlete' | 'gym';
+  createdAt: string;
+  lastSeen: string | null;
+  lastTrained: string | null;
+  plan: string | null;
+  gyms: Array<{ gymId: string; gymName: string; validUntil: string | null; branchSlug: string | null; state: GymLinkState }>;
+};
+
+/** Baja de un gimnasio: lo quitaron en su panel o dejó de pagar. */
+export type PlatformExit = {
+  userId: string;
+  name: string;
+  email: string;
+  gymId: string;
+  gymName: string;
+  reason: 'removed' | 'expired';
+  since: string;
+  invitedAt: string | null;
+  optedOut: boolean;
+  lastSeen: string | null;
+  lastTrained: string | null;
+  hasAthletePlan: boolean;
+};
+
+export type GymBilling = {
+  gymId: string;
+  gymName: string;
+  slug: string;
+  /** Gimnasio con su propia app (Mundo Fit): aparece aquí solo para contar y cobrar. */
+  ownApp: boolean;
+  members: number;
+  billable: number;
+  payingNow: number;
+  grace: number;
+  payingNoApp: number;
+  exitsMonth: number;
+};
+
+export type PlatformBilling = { month: string; gyms: GymBilling[] };
+
+export type InviteResult = { pedidos: number; enviados: number; omitidos: number; fallos: string[] };

@@ -45,3 +45,8 @@ export function useTheme(): [ThemePref, (next: ThemePref) => void] {
 
   return [pref, update];
 }
+
+/** true si hoy se ve oscuro (incluye "Sistema"), para elegir el logo correcto. */
+export function isDarkTheme(pref: ThemePref): boolean {
+  return pref === 'dark' || (pref === 'system' && Boolean(getMedia()?.matches));
+}

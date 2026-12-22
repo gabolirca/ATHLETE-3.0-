@@ -27,8 +27,8 @@ export function RoutineLibraryPage() {
         level,
         minutes,
         focus,
-        status: 'published',
-        exercisesCount: 6,
+        status: api.isMock ? 'published' : 'draft',
+        exercisesCount: api.isMock ? 6 : 0,
       });
       setRoutines((prev) => [saved, ...prev]);
       setTitle('');
@@ -43,7 +43,8 @@ export function RoutineLibraryPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Biblioteca ATHLETE</h1>
           <p className="muted" style={{ margin: '4px 0 0' }}>
-            Sección integrada del panel de rutinas de ATHLETE (borradores y rutinas publicadas).
+            Rutinas de la biblioteca ATHLETE. Las nuevas se crean como borrador; los ejercicios se agregan y se
+            publican en el editor de rutinas.
           </p>
         </div>
       </div>
