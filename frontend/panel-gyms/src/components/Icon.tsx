@@ -1,7 +1,7 @@
 import React from 'react';
 
 export type IconName =
-  | 'home' | 'building' | 'users' | 'map' | 'team' | 'palette' | 'whistle' | 'apple' | 'book' | 'chevron' | 'rail' | 'plus' | 'exit' | 'money';
+  | 'home' | 'building' | 'users' | 'map' | 'team' | 'palette' | 'whistle' | 'apple' | 'book' | 'chevron' | 'rail' | 'plus' | 'exit' | 'money' | 'tag';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></>,
@@ -17,6 +17,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   rail: <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
   exit: <><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></>,
+  tag: <><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></>,
   money: <><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></>,
 };
 

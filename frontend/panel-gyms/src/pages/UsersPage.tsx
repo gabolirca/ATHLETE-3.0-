@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api, formatApiError } from '../api/client';
 import type { PlatformUser } from '../api/types';
 import { ago, GymFilter } from './GymFilter';
+import { UserDetail } from './UserDetail';
 
 type Filter = 'all' | 'paying' | 'unpaid' | 'athlete';
 const FILTERS: Array<[Filter, string]> = [
@@ -24,6 +25,8 @@ export function UsersPage() {
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<PlatformUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<PlatformUser | null>(null);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -37,17 +40,24 @@ export function UsersPage() {
       alive = false;
       clearTimeout(t);
     };
-  }, [gymId, filter, query]);
+  }, [gymId, filter, query, tick]);
 
   return (
     <div className="stack">
       <div className="topbar">
         <div>
           <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Usuarios</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>Quién usa ATHLETE, con qué gimnasio está y cuándo abrió la app por última vez.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>Quién usa ATHLETE, con qué gimnasio está y cuándo abrió la app. Da clic en Editar para darle un plan o asignarlo a un gimnasio.</p>
         </div>
       </div>
       {error && <div className="alert alert-err">{error}</div>}
+      {selected && (
+        <UserDetail
+          user={rows?.find((r) => r.userId === selected.userId) ?? selected}
+          onClose={() => setSelected(null)}
+          onChanged={() => setTick((t) => t + 1)}
+        />
+      )}
       <section className="card">
         <div className="row-gap" style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 12 }}>
           <div className="row-gap" style={{ flexWrap: 'wrap' }}>
@@ -76,13 +86,16 @@ export function UsersPage() {
                   <th>Plan ATHLETE</th>
                   <th>Abrió la app</th>
                   <th>Último entreno</th>
+                  <th aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((u) => (
                   <tr key={u.userId}>
                     <td>
-                      <strong>{u.name}</strong>
+                      <button type="button" className="link-btn" onClick={() => setSelected(u)} aria-label={`Ver o editar a ${u.name}`}>
+                        <strong>{u.name}</strong>
+                      </button>
                       <div className="muted" style={{ fontSize: '0.8rem' }}>{u.email}</div>
                     </td>
                     <td>
@@ -100,6 +113,7 @@ export function UsersPage() {
                     <td>{u.plan ? PLAN[u.plan] ?? u.plan : <span className="muted">—</span>}</td>
                     <td>{ago(u.lastSeen)}</td>
                     <td>{ago(u.lastTrained)}</td>
+                    <td><button type="button" className="btn btn-sm" onClick={() => { setSelected(u); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }}>Editar</button></td>
                   </tr>
                 ))}
               </tbody>

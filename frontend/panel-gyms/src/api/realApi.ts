@@ -20,6 +20,12 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  CodePerson,
+  PlanSource,
+  ReferralCode,
+  ReferralCodeInput,
+  UserPlan,
+  UserPlans,
   PlatformBilling,
   PlatformExit,
   PlatformMonth,
@@ -110,17 +116,24 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     return data as T;
   }
 
-  async function loadMe(): Promise<{ isPlatformAdmin: boolean; name: string; gyms: Json[] }> {
-    const res = await rpc<Json>('panel_me');
-    me = { isPlatformAdmin: Boolean(res.isPlatformAdmin), name: String(res.name ?? '') };
-    return { ...me, gyms: Array.isArray(res.gyms) ? res.gyms : [] };
+  // panel_me se pide una sola vez por sesión (al entrar se usaba dos veces seguidas).
+  let mePromise: Promise<{ isPlatformAdmin: boolean; name: string; gyms: Json[] }> | null = null;
+  function loadMe(fresh = false): Promise<{ isPlatformAdmin: boolean; name: string; gyms: Json[] }> {
+    if (!mePromise || fresh) {
+      mePromise = rpc<Json>('panel_me').then((res) => {
+        me = { isPlatformAdmin: Boolean(res.isPlatformAdmin), name: String(res.name ?? '') };
+        return { ...me, gyms: Array.isArray(res.gyms) ? res.gyms : [] };
+      });
+      mePromise.catch(() => { mePromise = null; });
+    }
+    return mePromise;
   }
 
-  async function sessionUser(): Promise<SessionUser | null> {
+  async function sessionUser(fresh = false): Promise<SessionUser | null> {
     const { data } = await sb.auth.getSession();
     const u = data.session?.user;
     if (!u) return null;
-    const info = await loadMe();
+    const info = await loadMe(fresh);
     return { id: u.id, email: u.email ?? '', name: info.name || u.email || 'Usuario', isPlatformAdmin: info.isPlatformAdmin };
   }
 
@@ -194,12 +207,12 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
   }
 
   const api = {
-    getSession: sessionUser,
+    getSession: () => sessionUser(),
 
     signInWithPassword: async (email: string, password: string): Promise<SessionUser> => {
       const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message);
-      const u = await sessionUser();
+      const u = await sessionUser(true);
       if (!u) fail('UNAUTHENTICATED');
       return u;
     },
@@ -221,7 +234,7 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     verifyEmailCode: async (email: string, code: string): Promise<SessionUser> => {
       const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
       if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'Código incorrecto o vencido. Pide otro.' : error.message);
-      const u = await sessionUser();
+      const u = await sessionUser(true);
       if (!u) fail('UNAUTHENTICATED');
       return u;
     },
@@ -231,11 +244,12 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     signOut: async (): Promise<void> => {
       gymCache.clear();
       me = null;
+      mePromise = null;
       await sb.auth.signOut();
     },
 
-    myGyms: async (): Promise<MyGym[]> => {
-      const info = await loadMe();
+    myGyms: async (fresh = false): Promise<MyGym[]> => {
+      const info = await loadMe(fresh);
       return info.gyms.map((g: Json) => {
         const roles = new Set<Role>((g.roles ?? []) as Role[]);
         if (info.isPlatformAdmin) roles.add('admin');
@@ -469,6 +483,13 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     platformExits: (gymId: string | null): Promise<PlatformExit[]> => rpc('platform_exits', { p_gym_id: gymId }),
 
     platformBilling: (): Promise<PlatformBilling> => rpc('platform_billing'),
+
+    platformListCodes: (): Promise<ReferralCode[]> => rpc('platform_list_codes'),
+    platformSaveCode: (input: ReferralCodeInput): Promise<ReferralCode> => rpc('platform_save_code', { p_code: input }),
+    platformCodePeople: (codeId: string): Promise<CodePerson[]> => rpc('platform_code_people', { p_code_id: codeId }),
+    platformUserPlans: (userId: string): Promise<UserPlans> => rpc('platform_user_plans', { p_user_id: userId }),
+    platformSetUserPlan: (userId: string, source: PlanSource, days: number, reference?: string): Promise<UserPlan[]> =>
+      rpc('platform_set_user_plan', { p_user_id: userId, p_source: source, p_days: days, p_reference: reference ?? null }),
 
     /** Manda el correo "tu progreso sigue en ATHLETE" (función invitar-athlete con Resend). */
     platformInvite: async (userIds: string[]): Promise<InviteResult> => {
