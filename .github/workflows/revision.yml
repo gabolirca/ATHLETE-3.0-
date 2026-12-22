@@ -22,8 +22,8 @@ jobs:
     name: Pruebas y tipos
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Tipos de la app
@@ -35,12 +35,12 @@ jobs:
     name: Llaves filtradas (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - name: Buscar llaves en todo el historial
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
-            detect --source /repo --no-banner --redact --report-format sarif --report-path /repo/gitleaks.sarif
+            detect --source /repo --no-banner --redact --verbose --report-format sarif --report-path /repo/gitleaks.sarif
       - if: always()
         run: echo "Revisa la pestaña de este job para ver qué archivo y línea tienen una posible llave." >> "$GITHUB_STEP_SUMMARY"
 
@@ -48,7 +48,7 @@ jobs:
     name: Código inseguro (Semgrep)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Analizar TypeScript, React y SQL
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep semgrep scan \
@@ -62,12 +62,13 @@ jobs:
     name: Dependencias con fallas conocidas
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: npm audit (altas y críticas)
         run: |
-          npm audit --omit=dev --audit-level=high > audit.txt || code=$?
+          node scripts/revisar-dependencias.mjs > audit.txt || code=$?
+          cat audit.txt
           { echo '### npm audit'; echo '```'; tail -n 80 audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit ${code:-0}
 
