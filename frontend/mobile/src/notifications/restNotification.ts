@@ -2,16 +2,20 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
 /**
- * Aviso de fin de descanso con el sonido del sistema (ATHLETE aún no tiene un sonido propio).
+ * Aviso de fin de descanso con el sonido propio de ATHLETE: dos discos de hierro chocando (assets/sounds/discos.wav).
  * Solo local (sin servidor ni token push).
  * - Con la pantalla apagada o la app en segundo plano: notificación con sonido y vibración.
  * - Con la app abierta: solo el sonido (el temporizador ya está en pantalla, no hace falta el banner).
  *   Antes en primer plano no sonaba nada: solo una vibración corta que se perdía en el gym.
  */
-/** Sonido del aviso: el del sistema. Para uno propio, agrégalo en app.json (expo-notifications → sounds) y pon aquí su nombre. */
-export const APP_SOUND = 'default';
-const ANDROID_CHANNEL = 'descanso';
-/** Canal de los avisos push en Android. */
+/** Sonido propio (declarado en app.json → expo-notifications → sounds). */
+export const APP_SOUND = 'discos.wav';
+/**
+ * Android fija el sonido al CREAR el canal y ya no se puede cambiar: por eso los canales llevan versión.
+ * Si algún día cambia el sonido, sube la versión (descanso-v3, avisos-v3) para que se creen de nuevo.
+ */
+const ANDROID_CHANNEL = 'descanso-v2';
+/** Canal de los avisos push en Android (el servidor manda channelId 'avisos'; ver ensurePushChannel). */
 export const PUSH_CHANNEL = 'avisos';
 const REST_KIND = 'rest-end';
 
@@ -35,8 +39,9 @@ export function installNotificationHandler() { setHandler(); }
 export async function ensurePushChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   try {
+    // ATHLETE aún no tiene instalaciones en Android, así que el canal 'avisos' nace ya con el sonido de los discos.
     await Notifications.setNotificationChannelAsync(PUSH_CHANNEL, {
-      name: 'Avisos de ATHLETE', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 120, 250],
+      name: 'Avisos de ATHLETE', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 120, 250], sound: APP_SOUND,
     });
   } catch { /* sin canal: Android usa el de por defecto */ }
 }
@@ -67,7 +72,7 @@ async function ensureChannel() {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
       name: 'Fin del descanso',
       importance: Notifications.AndroidImportance.HIGH,
-      ...(APP_SOUND === 'default' ? {} : { sound: APP_SOUND }),
+      sound: APP_SOUND,
       vibrationPattern: [0, 300, 150, 300],
     });
     channelReady = true;

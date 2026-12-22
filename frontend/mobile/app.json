@@ -51,7 +51,14 @@
           "microphonePermission": false
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/discos.wav"
+          ]
+        }
+      ],
       [
         "expo-splash-screen",
         {

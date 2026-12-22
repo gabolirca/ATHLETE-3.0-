@@ -20,7 +20,7 @@ test('el fin de descanso usa el sonido del sistema y se marca para sonar con la 
   const req = mockSchedule.mock.calls[0]![0];
   expect(req.content).toMatchObject({ sound: APP_SOUND, data: { kind: 'rest-end' }, body: 'Siguiente: serie 2 de 4 · Press banca' });
   expect(req.trigger).toMatchObject({ seconds: 90, repeats: false });
-  expect(APP_SOUND).toBe('default');
+  expect(APP_SOUND).toBe('discos.wav');
 });
 
 test('con la app abierta: el descanso suena sin banner; otras notificaciones no suenan', () => {
