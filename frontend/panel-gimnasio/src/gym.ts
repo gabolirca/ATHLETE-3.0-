@@ -19,7 +19,7 @@ export function slugFromLocation(loc: { hostname: string; search: string } = win
 }
 
 export type GymBrand = { logoUrl: string | null; primaryColor: string; accentColor: string | null; tagline: string | null };
-export type ActiveGym = { id: string; slug: string; name: string; roles: string[]; brand: GymBrand };
+export type ActiveGym = { id: string; slug: string; name: string; roles: string[]; brand: GymBrand; rawBrand: Record<string, unknown> };
 
 const ATHLETE_BLUE = '#1769FF';
 let current: ActiveGym | null = null;
@@ -27,7 +27,7 @@ let current: ActiveGym | null = null;
 /** El gym activo (lo usa api.ts para mandar p_gym_id en cada llamada). */
 export function activeGym(): ActiveGym | null { return current; }
 
-function brandFrom(raw: unknown): GymBrand {
+export function brandFrom(raw: unknown): GymBrand {
   const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const color = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
   return {
@@ -49,7 +49,7 @@ export async function resolveGym(slug: string | null): Promise<ActiveGym> {
   const gyms = (Array.isArray((data as { gyms?: unknown })?.gyms) ? (data as { gyms: Array<Record<string, unknown>> }).gyms : []);
   const pick = slug ? gyms.find((g) => g.slug === slug) : gyms.length === 1 ? gyms[0] : undefined;
   if (!pick) throw new Error(slug ? 'Tu cuenta no tiene acceso a este gimnasio. Pide al dueño que te agregue a su equipo.' : 'Abre el panel desde la dirección de tu gimnasio (por ejemplo tugym.lirca.com.mx).');
-  current = { id: String(pick.id), slug: String(pick.slug), name: String(pick.name ?? ''), roles: Array.isArray(pick.roles) ? pick.roles.map(String) : [], brand: brandFrom(pick.brand) };
+  current = { id: String(pick.id), slug: String(pick.slug), name: String(pick.name ?? ''), roles: Array.isArray(pick.roles) ? pick.roles.map(String) : [], brand: brandFrom(pick.brand), rawBrand: (pick.brand && typeof pick.brand === 'object' ? pick.brand : {}) as Record<string, unknown> };
   applyBrand(current);
   return current;
 }
@@ -91,10 +91,20 @@ export async function loadPublicBrand(slug: string | null): Promise<ActiveGym | 
   const { data, error } = await supabase.rpc('gym_public_brand', { p_slug: slug });
   if (error || !data) return null;
   const d = data as Record<string, unknown>;
-  publicGym = { id: '', slug: String(d.slug), name: String(d.name ?? ''), roles: [], brand: brandFrom(d) };
+  publicGym = { id: '', slug: String(d.slug), name: String(d.name ?? ''), roles: [], brand: brandFrom(d), rawBrand: {} };
   if (!current) applyBrand(publicGym);
   listeners.forEach((l) => l());
   return publicGym;
 }
 export function getPublicGym(): ActiveGym | null { return publicGym; }
 export function onPublicGym(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; }
+
+/** Tras guardar en Configuración: el panel cambia de color y logo al momento. */
+export function updateActiveBrand(raw: Record<string, unknown>): ActiveGym | null {
+  if (!current) return null;
+  current = { ...current, rawBrand: raw, brand: brandFrom(raw) };
+  applyBrand(current);
+  listeners.forEach((l) => l());
+  return current;
+}
+export function getActiveGym(): ActiveGym | null { return current; }

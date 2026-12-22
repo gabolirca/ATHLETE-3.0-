@@ -44,4 +44,30 @@ describe('panel de cada gimnasio', () => {
       expect(e.message).toMatch(/permission denied/);
     }
   });
+
+  test('solo el dueño cambia la marca de SU gym, y solo con datos válidos', async () => {
+    const a = await newGym(); const b = await newGym(); const recep = await createUser();
+    await pool.query("insert into athlete3_private.gym_staff (user_id, gym_id, role) values ($1, $2, 'staff')", [recep, a.id]);
+    const logo = `https://abc123.supabase.co/storage/v1/object/public/gym-logos/${a.id}/logo-1.png`;
+    const ok = await call(a.owner, 'athlete3.owner_save_brand($1, $2)', [a.id, { primaryColor: '#E11D48', logoUrl: logo, tagline: 'Entrena' }]);
+    expect(ok.brand).toMatchObject({ primaryColor: '#E11D48', logoUrl: logo });
+    const bad = async (who: string, gym: string, brand: Record<string, unknown>) => (await pgError(call(who, 'athlete3.owner_save_brand($1, $2)', [gym, brand]))).message;
+    expect(await bad(a.owner, b.id, { primaryColor: '#000000' })).toMatch(/FORBIDDEN/);
+    expect(await bad(recep, a.id, { primaryColor: '#000000' })).toMatch(/FORBIDDEN/);
+    expect(await bad(a.owner, a.id, { primaryColor: 'red' })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad(a.owner, a.id, { logoUrl: 'https://malo.com/x.png' })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad(a.owner, a.id, { logoUrl: `https://abc123.supabase.co/storage/v1/object/public/gym-logos/${b.id}/logo.png` })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad(a.owner, a.id, { tagline: 'x'.repeat(121) })).toMatch(/VALIDATION_FAILED/);
+  });
+
+  test('carpeta de logos: el dueño escribe solo en la carpeta de su gym', async () => {
+    const a = await newGym(); const b = await newGym(); const recep = await createUser();
+    await pool.query("insert into athlete3_private.gym_staff (user_id, gym_id, role) values ($1, $2, 'staff')", [recep, a.id]);
+    const owns = async (who: string, folder: string) => (await pool.query('select athlete3_private.owns_gym_folder($1, $2) r', [who, folder])).rows[0].r;
+    expect(await owns(a.owner, a.id)).toBe(true);
+    expect(await owns(a.owner, b.id)).toBe(false);
+    expect(await owns(recep, a.id)).toBe(false);
+    expect(await owns(a.owner, '../' + a.id)).toBe(false);
+    expect(await owns(a.owner, "x'; drop table athlete3.gyms; --")).toBe(false);
+  });
 });

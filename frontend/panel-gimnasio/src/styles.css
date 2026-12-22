@@ -357,3 +357,24 @@ tbody tr:hover td { background: var(--raised); }
 .gym-cover { background: linear-gradient(135deg, color-mix(in srgb, var(--red) 88%, black) 0%, color-mix(in srgb, var(--red) 45%, #0b0b0d) 100%); }
 .auth-photo.gym-cover .auth-logo { width: auto; height: auto; }
 .collapsed .gym-mark .gym-name, .collapsed .gym-mark .gym-x { display: none; }
+
+/* ---------- Configuración (marca del gym) ---------- */
+.field-label { font-size: 14px; color: var(--muted); }
+.stack.tight { gap: 6px; }
+.logo-row { gap: 16px; align-items: center; }
+.logo-box { width: 140px; height: 84px; border-radius: 14px; border: 1px dashed var(--border); background: var(--raised); display: grid; place-items: center; overflow: hidden; flex: none; }
+.logo-box img { max-width: 88%; max-height: 72%; object-fit: contain; }
+.file-btn { cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); font-weight: 600; width: fit-content; }
+.swatches { gap: 10px; flex-wrap: wrap; align-items: center; }
+.swatch { width: 34px; height: 34px; min-height: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); padding: 0; cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--text); }
+.swatch.custom { position: relative; overflow: hidden; background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.swatch.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
+.hex { width: 110px; font-family: ui-monospace, Menlo, monospace; text-transform: uppercase; }
+.warn { color: var(--amber); }
+.ok { color: var(--green); }
+.brand-preview { border-radius: 18px; overflow: hidden; border: 1px solid var(--border); --red: var(--gym); }
+.bp-cover { padding: 26px 24px; color: #fff; display: flex; flex-direction: column; gap: 14px; }
+.bp-tag { font-family: var(--brand); font-weight: 800; text-transform: uppercase; font-size: 28px; line-height: 1; margin: 0; }
+.bp-row { display: flex; gap: 12px; align-items: center; padding: 16px 24px; background: var(--surface); }
+.bp-chip { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--gym) 12%, var(--surface)); color: color-mix(in srgb, var(--gym) 80%, var(--text)); font-weight: 600; font-size: 14px; }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { getPublicGym, gymPrefix, loadPublicBrand, onPublicGym, prettySlug, resolveGym, slugFromLocation, type ActiveGym } from './gym';
+import { getActiveGym, getPublicGym, gymPrefix, loadPublicBrand, onPublicGym, prettySlug, resolveGym, slugFromLocation, type ActiveGym } from './gym';
 import type { Session } from '@supabase/supabase-js';
 import { Routines } from './Routines';
 import { useTheme, type ThemePref } from './theme';
 import { Coach } from './Coach';
 import { Nutrition } from './Nutrition';
 import { Agenda } from './Agenda';
+import { Settings } from './Settings';
 
 import { ApiError, createAccount } from './api';
 import { api, daysLeft, FAMILY_LABEL, fmtDate, fmtPrice, isoDate, planPrice, renewUntil, ROLE_LABEL, visibleRoles, type EditableRole, type Filter, type FoundMember, type GymInfo, type MemberRow, type PersonHit, type Plan, type Role, type TeamRow, type ChallengeStatus, type PanelStats, type ChatReport, type Suggestion } from './api';
@@ -166,7 +167,7 @@ function SetPassword({ email, first, onDone, onCancel }: { email: string; first:
   </Shell>;
 }
 
-type Section = 'inicio' | 'socios' | 'rutinas' | 'reto' | 'equipo' | 'reportes' | 'sugerencias' | 'coach' | 'nutri' | 'agenda';
+type Section = 'inicio' | 'socios' | 'rutinas' | 'reto' | 'equipo' | 'reportes' | 'sugerencias' | 'coach' | 'nutri' | 'agenda' | 'config';
 const PAGES: Record<Section, { title: string; sub: string; icon: IconName }> = {
   inicio: { title: 'Inicio', sub: '', icon: 'home' },
   socios: { title: 'Socios', sub: 'Registra, renueva y revisa membresías.', icon: 'users' },
@@ -177,12 +178,14 @@ const PAGES: Record<Section, { title: string; sub: string; icon: IconName }> = {
   sugerencias: { title: 'Sugerencias', sub: 'Ideas y quejas que mandan los socios desde la app.', icon: 'bulb' },
   coach: { title: 'Coach', sub: 'Tus atletas, su progreso, sus rutinas y tus plantillas.', icon: 'whistle' },
   agenda: { title: 'Agenda', sub: 'Tus citas de la semana y el horario en que los socios pueden apartar.', icon: 'calendar' },
+  config: { title: 'Configuración', sub: 'Logo, color y frase de tu gimnasio. Solo el dueño puede cambiarlos.', icon: 'gear' },
   nutri: { title: 'Nutrición', sub: 'Tus pacientes y sus planes: tu PDF de siempre o armado aquí.', icon: 'apple' },
 };
 
 function Reception({ email, name, onChangePassword }: { email: string; name: string | null; onChangePassword: () => void }) {
   const [gym, setGym] = useState<GymInfo | null>(null);
   const [active, setActive] = useState<ActiveGym | null>(null);
+  const liveGym = useSyncExternalStore(onPublicGym, getActiveGym);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('athlete.gym.sidebar') === 'collapsed'; } catch { return false; } });
@@ -199,6 +202,8 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
     ...(gym.isStaff ? [['Recepción', ['socios', 'rutinas', 'reto', 'equipo', 'reportes', 'sugerencias']]] as Array<[string, Section[]]> : []),
     ...(roles.includes('coach') || roles.includes('nutritionist') ? [['Profesionales', [
       ...(roles.includes('coach') ? ['coach'] : []), ...(roles.includes('nutritionist') ? ['nutri'] : []), 'agenda'] as Section[]]] as Array<[string, Section[]]> : []),
+    // Configuración: solo el dueño (la base lo vuelve a revisar al guardar y al subir el logo).
+    ...(active?.roles.includes('owner') ? [['Gimnasio', ['config']]] as Array<[string, Section[]]> : []),
   ];
   const allowed = groups.flatMap(([, xs]) => xs);
   if (allowed.length === 1) return <Shell right={signOut} gym={active}><h2>Sin acceso</h2><p className="muted">La cuenta {email} no tiene un rol en el panel de {active?.name ?? 'este gimnasio'} (recepción, coach o nutriólogo). Pide al dueño que te lo active.</p></Shell>;
@@ -208,7 +213,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
   return <div className={`app ${collapsed ? 'collapsed' : ''}`}>
     <aside className="side">
       <div className="side-top">
-        <GymMark gym={active}/>
+        <GymMark gym={liveGym ?? active}/>
         <button className="side-toggle" onClick={toggleSide} aria-label={collapsed ? 'Fijar el menú abierto' : 'Ocultar el menú'} title={collapsed ? 'Fijar el menú abierto' : 'Ocultar el menú'}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
         </button>
@@ -229,7 +234,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
     <main className="content">
       {current === 'inicio' ? <Home gym={gym} name={name} go={go} gymName={active?.name ?? ''}/> : <>
         <header className="page-head"><div><h1>{page.title}</h1>{page.sub ? <p>{page.sub}</p> : null}</div></header>
-        <div className={`grid ${current === 'rutinas' || current === 'reto' || current === 'agenda' || current === 'reportes' || current === 'sugerencias' ? 'one' : ''}`}>
+        <div className={`grid ${current === 'rutinas' || current === 'config' || current === 'reto' || current === 'agenda' || current === 'reportes' || current === 'sugerencias' ? 'one' : ''}`}>
           {current === 'socios' ? <>
             <Register gym={gym} onSaved={() => setRefresh((n) => n + 1)}/>
             <Members gym={gym} refresh={refresh}/>
@@ -237,6 +242,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
             : current === 'reto' ? <Challenge/>
             : current === 'equipo' ? <><AddToTeam gym={gym} onSaved={() => setRefresh((n) => n + 1)}/><Team refresh={refresh} gym={gym}/></>
             : current === 'reportes' ? <Reports/> : current === 'sugerencias' ? <Suggestions/>
+            : current === 'config' ? <Settings/>
             : current === 'coach' ? <Coach coachName={name}/> : current === 'agenda' ? <Agenda gym={gym}/> : <Nutrition/>}
         </div>
       </>}
@@ -372,8 +378,9 @@ function ThemeSwitch() {
   </div>;
 }
 
-type IconName = 'home' | 'users' | 'dumbbell' | 'trophy' | 'badge' | 'whistle' | 'apple' | 'clock' | 'alert' | 'calendar' | 'bulb';
+type IconName = 'home' | 'users' | 'dumbbell' | 'trophy' | 'badge' | 'whistle' | 'apple' | 'clock' | 'alert' | 'calendar' | 'bulb' | 'gear';
 const ICONS: Record<IconName, string> = {
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   users: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M22 19v-1a4 4 0 0 0-3-3.87M16 3.13a3.5 3.5 0 0 1 0 6.75',
