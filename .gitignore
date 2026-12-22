@@ -30,3 +30,6 @@ frontend/mobile/android/
 supabase/.temp/
 .claude/
 skills-lock.json
+
+# compilación de demostración del panel del gimnasio
+frontend/panel-gimnasio/dist-demo/

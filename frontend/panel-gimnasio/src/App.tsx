@@ -10,7 +10,7 @@ import { Settings } from './Settings';
 
 import { ApiError, createAccount } from './api';
 import { api, daysLeft, FAMILY_LABEL, fmtDate, fmtPrice, isoDate, planPrice, renewUntil, ROLE_LABEL, visibleRoles, type EditableRole, type Filter, type FoundMember, type GymInfo, type MemberRow, type PersonHit, type Plan, type Role, type TeamRow, type ChallengeStatus, type PanelStats, type ChatReport, type Suggestion } from './api';
-import { configError, supabase } from './supabase';
+import { configError, DEMO, supabase } from './supabase';
 
 const FORCE_PW = 'athlete.gym.forcepw';
 
@@ -60,7 +60,7 @@ function Shell({ children, right, gym: signedGym = null }: { children: React.Rea
     </div>
     <main className="auth-side">
       <div className="auth-top">{right}</div>
-      <div className="auth-form">{children}</div>
+      <div className="auth-form">{DEMO ? <p className="demo-pill">Demostración: entra con cualquier correo y contraseña</p> : null}{children}</div>
       <p className="auth-foot">Panel de {name} · con ATHLETE · hecho por LIRCA · <a href="https://lirca.com.mx/privacidad" target="_blank" rel="noreferrer">Aviso de privacidad</a></p>
     </main>
   </div>;
@@ -211,6 +211,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
   const go = (k: Section) => { setSection(k); try { localStorage.setItem('athlete.gym.section', k); } catch { /* sin almacenamiento */ } window.scrollTo({ top: 0 }); };
   const page = PAGES[current];
   return <div className={`app ${collapsed ? 'collapsed' : ''}`}>
+    {DEMO ? <div className="demo-banner" role="note">Demostración · gimnasio y socios inventados · nada se guarda</div> : null}
     <aside className="side">
       <div className="side-top">
         <GymMark gym={liveGym ?? active}/>

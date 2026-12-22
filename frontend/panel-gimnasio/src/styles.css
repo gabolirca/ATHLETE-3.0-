@@ -378,3 +378,10 @@ tbody tr:hover td { background: var(--raised); }
 .bp-tag { font-family: var(--brand); font-weight: 800; text-transform: uppercase; font-size: 28px; line-height: 1; margin: 0; }
 .bp-row { display: flex; gap: 12px; align-items: center; padding: 16px 24px; background: var(--surface); }
 .bp-chip { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--gym) 12%, var(--surface)); color: color-mix(in srgb, var(--gym) 80%, var(--text)); font-weight: 600; font-size: 14px; }
+
+/* ---------- Demostración ---------- */
+.demo-banner { position: fixed; z-index: 50; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: #111; color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; white-space: nowrap; }
+.demo-pill { margin: 0; padding: 8px 14px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-size: 14px; font-weight: 600; }
+.side-top .gym-mark { min-width: 0; flex: 1; }
+.side-top .gym-mark .gym-name { font-size: 18px; }
+.side-top .gym-mark .gym-logo { height: 26px; max-width: 120px; }

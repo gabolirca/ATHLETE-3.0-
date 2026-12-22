@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { DEMO, supabase } from './supabase';
 
 /**
  * Qué gimnasio es este panel. Un solo build sirve a todos los gyms:
@@ -10,6 +10,7 @@ const RESERVED = new Set(['www', 'panel', 'mundofit', 'athlete', 'gimnasios', 'm
 const KEY = 'athlete.gym.slug';
 
 export function slugFromLocation(loc: { hostname: string; search: string } = window.location): string | null {
+  if (DEMO) return 'demo';
   const q = new URLSearchParams(loc.search).get('gym');
   if (q) { try { sessionStorage.setItem(KEY, q.toLowerCase()); } catch { /* sin almacenamiento */ } return q.toLowerCase(); }
   const host = loc.hostname.toLowerCase();
@@ -31,7 +32,7 @@ export function brandFrom(raw: unknown): GymBrand {
   const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const color = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
   return {
-    logoUrl: typeof b.logoUrl === 'string' && /^https:\/\//.test(b.logoUrl) ? b.logoUrl : null,
+    logoUrl: typeof b.logoUrl === 'string' && (/^https:\/\//.test(b.logoUrl) || (DEMO && b.logoUrl.startsWith('blob:'))) ? b.logoUrl : null,
     primaryColor: color(b.primaryColor) ?? ATHLETE_BLUE,
     accentColor: color(b.accentColor),
     tagline: typeof b.tagline === 'string' ? b.tagline : typeof b.phrase === 'string' ? b.phrase : null,
