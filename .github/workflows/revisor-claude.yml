@@ -28,9 +28,13 @@ jobs:
         env:
           A: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           B: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: echo "ok=$([ -n "$A$B" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ -n "$A$B" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+            echo "::warning::El revisor IA NO revisó este PR: falta el secreto CLAUDE_CODE_OAUTH_TOKEN o ANTHROPIC_API_KEY."
+          fi
       - if: steps.auth.outputs.ok == '1'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with: { fetch-depth: 1 }
       - if: steps.auth.outputs.ok == '1'
         uses: anthropics/claude-code-action@v1

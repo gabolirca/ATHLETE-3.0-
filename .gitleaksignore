@@ -1,0 +1,5 @@
+# Falsas alarmas revisadas el 2026-12-22 (no son secretos). Formato: commit:archivo:regla:línea
+# Llave PUBLICABLE (sb_publishable_) de un proyecto viejo de Supabase; está hecha para ir en el navegador.
+24f87a949e13d4c3f75d974f16c28953ff4d3561:frontend/panel/config.js:generic-api-key:4
+# Nombre de una clave de almacenamiento local ('athlete3.nutrition-disclaimer'), no una llave.
+336cd81cedb6396c4704a720ccccb85713bae740:apps/mobile/src/legal/nutritionDisclaimer.ts:generic-api-key:21
