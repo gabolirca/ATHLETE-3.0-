@@ -2,7 +2,7 @@
 
 **Estado:** Implementado en migraciones locales y probado. No desplegado.
 **Autor:** Claude · **Fecha:** 3 de noviembre de 2026
-**Desarrolla:** `docs/architecture/data-model.md` (propuesta inicial). Desviaciones justificadas en §5.
+**Desarrolla:** la propuesta inicial `data-model.md` (retirada el 2026-12-21: ya está implementada en la app y en las migraciones). Desviaciones justificadas en §5.
 
 ## 1. Esquemas
 
@@ -56,7 +56,7 @@ Cascada de tombstones (servidor y cliente): plan → días → ejercicios del d�
 | `athlete3.ensure_profile(p_time_zone, p_display_name)` | Inicialización idempotente del perfil (alternativa online) |
 | `athlete3.current_user_is_admin()` | Consulta del propio rol |
 
-## 5. Desviaciones respecto a `data-model.md`
+## 5. Desviaciones respecto a la propuesta inicial (`data-model.md`, retirada)
 
 | Propuesta | Implementado | Motivo |
 |---|---|---|

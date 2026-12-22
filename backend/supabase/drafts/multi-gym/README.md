@@ -34,7 +34,7 @@ la app para los demás gyms y para usuarios individuales. Contrato para las apps
 - La app ATHLETE debe registrar cuentas con `app = 'athlete'` (ver contrato).
 
 ## Aplicado a producción (2026-12-18)
-Proyecto `hdmtawljiwqsccxfungr`, con respaldo previo en `~/Proyectos/GYM/respaldos/`.
+Proyecto `hdmtawljiwqsccxfungr`, con respaldo previo en `~/Proyectos/GYM/respaldos/base-de-datos/` (migraciones originales en `respaldos/migraciones/`). Diagramas: `docs/architecture/athlete-multigym*.dbml`.
 En el historial de Supabase quedó así: `athlete3_gyms_schema`, `athlete3_gyms_security`, `athlete3_gyms_exec_create_grant`,
 `athlete3_gyms_functions_1..4` (la parte 3 partida en 4), `athlete3_gyms_helpers`, `athlete3_gyms_api`.
 Ajustes que pidió Supabase (ya están en estos archivos):

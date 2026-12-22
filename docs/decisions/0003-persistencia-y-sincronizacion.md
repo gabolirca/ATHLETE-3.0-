@@ -3,7 +3,7 @@
 **Estado:** Propuesta (pendiente de revisión por Codex y aprobación del propietario)
 **Fecha:** 3 de noviembre de 2026
 **Autor:** Claude
-**Relacionado:** ADR-0001, ADR-0002, `docs/architecture/data-model.md`, `docs/architecture/schema-isolation.md`, `docs/contracts/README.md`
+**Relacionado:** ADR-0001, ADR-0002, `docs/architecture/data-model-athlete3.md`, `docs/architecture/schema-isolation.md`, `docs/contracts/README.md`
 
 > Esta ADR no autoriza migraciones, despliegues ni cambios en ningún proyecto Supabase.
 > Describe cómo se conectarán los paquetes locales con SQLite y, en el futuro, con Supabase.
@@ -11,7 +11,7 @@
 ## 1. Contexto
 
 La especificación exige una app local-first (§9): sesiones offline, autoguardado, recuperación de
-sesiones incompletas, sincronización idempotente, tombstones y conflictos explícitos. `data-model.md §2`
+sesiones incompletas, sincronización idempotente, tombstones y conflictos explícitos. `data-model-athlete3.md`
 pide documentar en una ADR técnica la generación de UUID y el versionado de registros.
 
 ## 2. Decisión propuesta
