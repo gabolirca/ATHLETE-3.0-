@@ -385,3 +385,16 @@ tbody tr:hover td { background: var(--raised); }
 .side-top .gym-mark { min-width: 0; flex: 1; }
 .side-top .gym-mark .gym-name { font-size: 18px; }
 .side-top .gym-mark .gym-logo { height: 26px; max-width: 120px; }
+
+.config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; max-width: 1240px; }
+.contact-row { gap: 8px; flex-wrap: wrap; } .contact-row select { width: 130px; } .contact-row input { flex: 1; min-width: 120px; }
+.branch-row { padding: 10px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+.hours-row { gap: 10px; align-items: center; flex-wrap: wrap; } .hours-row .check { width: 150px; } .hours-row input[type=time] { width: 120px; }
+/* Que nada ensanche la página: las columnas pueden encogerse y las tablas se desplazan dentro de su tarjeta. */
+@media (min-width: 901px) { .app { grid-template-columns: 252px minmax(0, 1fr); } .app.collapsed { grid-template-columns: 72px minmax(0, 1fr); } }
+.grid.one, .config-grid > * { min-width: 0; }
+.grid.one { grid-template-columns: minmax(0, 1fr); }
+.card table { display: block; overflow-x: auto; }
+.grid > * { min-width: 0; }
+@media (min-width: 1101px) { .grid:not(.one) { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); } }
+@media (max-width: 1100px) { .grid:not(.one) { grid-template-columns: minmax(0, 1fr); } }
