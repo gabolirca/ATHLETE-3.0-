@@ -6,7 +6,10 @@ import { App } from '../App';
 import { BranchesPlansPage } from '../pages/BranchesPlansPage';
 import { BrandPage } from '../pages/BrandPage';
 import { CoachPage } from '../pages/CoachPage';
+import { BillingPage } from '../pages/BillingPage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { ExitsPage } from '../pages/ExitsPage';
+import { UsersPage } from '../pages/UsersPage';
 import { LircaAdminPage } from '../pages/LircaAdminPage';
 import { MembersPage } from '../pages/MembersPage';
 import { NutritionPage } from '../pages/NutritionPage';
@@ -149,5 +152,25 @@ describe('Panel multi-gym ATHLETE', () => {
 
     render(<RoutineLibraryPage />);
     expect(await screen.findByText('Full Body Principiantes ATHLETE')).toBeInTheDocument();
+  });
+
+  it('LIRCA ve usuarios por gimnasio, bajas para invitar y cobro', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const u = render(<UsersPage />);
+    expect(await screen.findByText('Sofía Herrera')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Solo ATHLETE' }));
+    expect(await screen.findByText('Lucía Pérez')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Sofía Herrera')).not.toBeInTheDocument());
+    u.unmount();
+
+    const e = render(<ExitsPage />);
+    expect(await screen.findByText('Dejó de pagar')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Invitar a Andrés Morales' }));
+    expect(await screen.findByText(/Invitación enviada a 1/)).toBeInTheDocument();
+    e.unmount();
+
+    render(<BillingPage />);
+    expect(await screen.findByText('A cobrar este mes')).toBeInTheDocument();
+    expect(screen.getByText('488')).toBeInTheDocument();
   });
 });

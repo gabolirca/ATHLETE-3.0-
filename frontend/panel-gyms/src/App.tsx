@@ -3,9 +3,11 @@ import { api, formatApiError } from './api/client';
 import type { GymInfo, MyGym, SessionUser } from './api/types';
 import { Shell, type NavSection } from './components/Shell';
 import { BranchesPlansPage } from './pages/BranchesPlansPage';
+import { BillingPage } from './pages/BillingPage';
 import { BrandPage } from './pages/BrandPage';
 import { CoachPage } from './pages/CoachPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ExitsPage } from './pages/ExitsPage';
 import { GymSelectorPage } from './pages/GymSelectorPage';
 import { LircaAdminPage } from './pages/LircaAdminPage';
 import { LoginPage } from './pages/LoginPage';
@@ -14,6 +16,7 @@ import { NutritionPage } from './pages/NutritionPage';
 import { PlatformHomePage } from './pages/PlatformHomePage';
 import { RoutineLibraryPage } from './pages/RoutineLibraryPage';
 import { TeamPage } from './pages/TeamPage';
+import { UsersPage } from './pages/UsersPage';
 import { isDarkTheme, useTheme } from './theme';
 
 function canSeeGymStats(gym: MyGym): boolean {
@@ -132,6 +135,10 @@ export function App() {
       {(section === 'gimnasios' || section === 'lirca') && user.isPlatformAdmin && (
         <LircaAdminPage onGymCreated={() => loadGyms(false)} />
       )}
+
+      {section === 'usuarios' && user.isPlatformAdmin && <UsersPage />}
+      {section === 'bajas' && user.isPlatformAdmin && <ExitsPage />}
+      {section === 'cobro' && user.isPlatformAdmin && <BillingPage />}
 
       {section === 'resumen' && (g ? <DashboardPage gymId={g.gymId} /> : pickGym)}
       {section === 'socios' && (g && gymInfo ? <MembersPage gymId={g.gymId} branches={gymInfo.branches} plans={gymInfo.plans} /> : pickGym)}

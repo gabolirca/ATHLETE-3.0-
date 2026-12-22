@@ -20,7 +20,11 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  PlatformBilling,
+  PlatformExit,
   PlatformMonth,
+  PlatformUser,
+  InviteResult,
   PlatformOverview,
   Role,
   SessionUser,
@@ -458,6 +462,30 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     platformOverview: (): Promise<PlatformOverview> => rpc('platform_overview'),
 
     platformTimeseries: (months = 12): Promise<PlatformMonth[]> => rpc('platform_timeseries', { p_months: months }),
+
+    platformUsers: (gymId: string | null, query: string, filter: 'all' | 'paying' | 'unpaid' | 'athlete'): Promise<PlatformUser[]> =>
+      rpc('platform_users', { p_gym_id: gymId, p_query: query.trim() || null, p_filter: filter }),
+
+    platformExits: (gymId: string | null): Promise<PlatformExit[]> => rpc('platform_exits', { p_gym_id: gymId }),
+
+    platformBilling: (): Promise<PlatformBilling> => rpc('platform_billing'),
+
+    /** Manda el correo "tu progreso sigue en ATHLETE" (función invitar-athlete con Resend). */
+    platformInvite: async (userIds: string[]): Promise<InviteResult> => {
+      const { data, error } = await sb.functions.invoke('invitar-athlete', { body: { userIds } });
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        let msg = error.message;
+        try {
+          const body = ctx ? await ctx.json() : null;
+          if (body?.error) msg = String(body.error);
+        } catch {
+          // sin cuerpo
+        }
+        throw new Error(msg);
+      }
+      return data as InviteResult;
+    },
 
     platformListGyms: async (): Promise<PlatformGym[]> => {
       const rows = await rpc<Json[]>('platform_list_gyms');

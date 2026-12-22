@@ -6,6 +6,9 @@ import { Icon, type IconName } from './Icon';
 export type NavSection =
   | 'inicio'
   | 'gimnasios'
+  | 'usuarios'
+  | 'bajas'
+  | 'cobro'
   | 'resumen'
   | 'socios'
   | 'sedes'
@@ -25,7 +28,12 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'plataforma',
     label: 'Plataforma',
     platformOnly: true,
-    items: [{ id: 'gimnasios', label: 'Gimnasios', icon: 'building' }],
+    items: [
+      { id: 'gimnasios', label: 'Gimnasios', icon: 'building' },
+      { id: 'usuarios', label: 'Usuarios', icon: 'users' },
+      { id: 'bajas', label: 'Bajas', icon: 'exit' },
+      { id: 'cobro', label: 'Cobro por gimnasio', icon: 'money' },
+    ],
   },
   {
     id: 'gimnasio',

@@ -259,3 +259,52 @@ export type PlatformMonth = {
   sessions: number;
   newGyms: number;
 };
+
+export type GymLinkState = 'active' | 'grace' | 'expired';
+
+/** Persona de ATHLETE vista por LIRCA (incluye socios de Mundo Fit, solo lectura). */
+export type PlatformUser = {
+  userId: string;
+  name: string;
+  email: string;
+  app: 'athlete' | 'gym';
+  createdAt: string;
+  lastSeen: string | null;
+  lastTrained: string | null;
+  plan: string | null;
+  gyms: Array<{ gymId: string; gymName: string; validUntil: string | null; branchSlug: string | null; state: GymLinkState }>;
+};
+
+/** Baja de un gimnasio: lo quitaron en su panel o dejó de pagar. */
+export type PlatformExit = {
+  userId: string;
+  name: string;
+  email: string;
+  gymId: string;
+  gymName: string;
+  reason: 'removed' | 'expired';
+  since: string;
+  invitedAt: string | null;
+  optedOut: boolean;
+  lastSeen: string | null;
+  lastTrained: string | null;
+  hasAthletePlan: boolean;
+};
+
+export type GymBilling = {
+  gymId: string;
+  gymName: string;
+  slug: string;
+  /** Gimnasio con su propia app (Mundo Fit): aparece aquí solo para contar y cobrar. */
+  ownApp: boolean;
+  members: number;
+  billable: number;
+  payingNow: number;
+  grace: number;
+  payingNoApp: number;
+  exitsMonth: number;
+};
+
+export type PlatformBilling = { month: string; gyms: GymBilling[] };
+
+export type InviteResult = { pedidos: number; enviados: number; omitidos: number; fallos: string[] };
