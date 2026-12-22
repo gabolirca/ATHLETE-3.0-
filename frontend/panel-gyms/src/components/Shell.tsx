@@ -91,6 +91,9 @@ export function visibleGroups(user: SessionUser, gym: MyGym | null, gymsCount: n
     .filter((g) => g.items.length > 0 || (g.gymPicker && gymsCount > 0));
 }
 
+/** Panel general de LIRCA, donde vive este panel como una pestaña más. */
+const LIRCA_PANEL_URL = (import.meta.env.VITE_LIRCA_PANEL_URL as string | undefined) ?? 'https://panel.lirca.com.mx/';
+
 const STORE_OPEN = 'athlete.panel.groups';
 const STORE_RAIL = 'athlete.panel.rail';
 
@@ -226,6 +229,12 @@ export function Shell({ user, gyms, activeGym, onSelectGym, section, onSelectSec
             );
           })}
         </nav>
+
+        {user.isPlatformAdmin && (
+          <a className="nav-btn side-label" href={LIRCA_PANEL_URL} style={{ textDecoration: 'none', color: 'inherit' }}>
+            ← Panel LIRCA (puntos de venta, AulaFácil)
+          </a>
+        )}
 
         <div className="side-me side-label">
           <div style={{ fontWeight: 600, fontSize: '0.86rem' }}>{user.name}</div>
