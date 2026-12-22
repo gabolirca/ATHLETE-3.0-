@@ -1,17 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { api, formatApiError } from '../api/client';
-import type { PlatformBilling } from '../api/types';
+import { useCached } from '../lib/useCached';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /** Cuántos socios se le cobran a cada gimnasio este mes: los que siguen pagando, no todos los que alguna vez entraron. */
 export function BillingPage() {
-  const [data, setData] = useState<PlatformBilling | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api.platformBilling().then(setData).catch((err) => setError(formatApiError(err)));
-  }, []);
+  const { data, error: err } = useCached('billing', () => api.platformBilling());
+  const error = err && !data ? formatApiError(err) : null;
 
   if (error) return <div className="alert alert-err">{error}</div>;
   if (!data) return <div className="card">Cargando…</div>;

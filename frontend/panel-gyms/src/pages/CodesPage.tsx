@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, formatApiError } from '../api/client';
 import type { CodePerson, ReferralCode, ReferralCodeInput } from '../api/types';
+import { useCached } from '../lib/useCached';
 
 const money = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);
 
@@ -16,23 +17,18 @@ const EMPTY: ReferralCodeInput = {
 
 /** Códigos para atletas que promocionan ATHLETE: descuento o días de prueba para quien entra, comisión para el atleta. */
 export function CodesPage() {
-  const [codes, setCodes] = useState<ReferralCode[] | null>(null);
+  const cached = useCached('codes', () => api.platformListCodes());
+  const codes = cached.data ?? null;
   const [form, setForm] = useState<ReferralCodeInput | null>(null);
   const [people, setPeople] = useState<{ code: ReferralCode; rows: CodePerson[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function reload() {
-    try {
-      setCodes(await api.platformListCodes());
-    } catch (err) {
-      setError(formatApiError(err));
-    }
-  }
+  const reload = cached.reload;
   useEffect(() => {
-    void reload();
-  }, []);
+    if (cached.error && !cached.data) setError(formatApiError(cached.error));
+  }, [cached.error, cached.data]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();

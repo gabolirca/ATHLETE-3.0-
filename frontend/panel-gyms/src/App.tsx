@@ -5,6 +5,7 @@ import { Shell, type NavSection } from './components/Shell';
 import { GymSelectorPage } from './pages/GymSelectorPage';
 import { LoginPage } from './pages/LoginPage';
 import { isDarkTheme, useTheme } from './theme';
+import { clearCache } from './lib/useCached';
 // Cada sección se descarga hasta que se abre: el panel arranca más rápido.
 const BillingPage = lazy(() => import('./pages/BillingPage').then((m) => ({ default: m.BillingPage })));
 const BranchesPlansPage = lazy(() => import('./pages/BranchesPlansPage').then((m) => ({ default: m.BranchesPlansPage })));
@@ -89,6 +90,7 @@ export function App() {
   }
 
   async function handleSignedIn(nextUser: SessionUser) {
+    clearCache();
     setUser(nextUser);
     setError(null);
     setSection('inicio');
@@ -96,6 +98,7 @@ export function App() {
   }
 
   async function handleSignOut() {
+    clearCache();
     await api.signOut();
     setUser(null);
     setGyms([]);

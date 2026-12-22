@@ -3,6 +3,7 @@ import { api, formatApiError } from '../api/client';
 import type { PlatformUser } from '../api/types';
 import { ago, GymFilter } from './GymFilter';
 import { UserDetail } from './UserDetail';
+import { useCached } from '../lib/useCached';
 
 type Filter = 'all' | 'paying' | 'unpaid' | 'athlete';
 const FILTERS: Array<[Filter, string]> = [
@@ -23,24 +24,15 @@ export function UsersPage() {
   const [gymId, setGymId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
-  const [rows, setRows] = useState<PlatformUser[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<PlatformUser | null>(null);
-  const [tick, setTick] = useState(0);
-
+  const [debounced, setDebounced] = useState('');
   useEffect(() => {
-    let alive = true;
-    const t = setTimeout(() => {
-      api
-        .platformUsers(gymId, query, filter)
-        .then((r) => alive && setRows(r))
-        .catch((err) => alive && setError(formatApiError(err)));
-    }, 250);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [gymId, filter, query, tick]);
+    const t = setTimeout(() => setDebounced(query), 250);
+    return () => clearTimeout(t);
+  }, [query]);
+  const cached = useCached(`users:${gymId ?? 'all'}:${filter}:${debounced.trim().toLowerCase()}`, () => api.platformUsers(gymId, debounced, filter), [gymId, filter, debounced]);
+  const rows: PlatformUser[] | null = cached.data ?? null;
+  const error = cached.error && !cached.data ? formatApiError(cached.error) : null;
 
   return (
     <div className="stack">
@@ -55,7 +47,7 @@ export function UsersPage() {
         <UserDetail
           user={rows?.find((r) => r.userId === selected.userId) ?? selected}
           onClose={() => setSelected(null)}
-          onChanged={() => setTick((t) => t + 1)}
+          onChanged={() => void cached.reload()}
         />
       )}
       <section className="card">
