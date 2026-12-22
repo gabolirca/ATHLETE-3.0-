@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, Text
 import * as SecureStore from 'expo-secure-store';
 import { colors, themed } from '@/theme/colors';
 import { display } from '@/theme/fonts';
-import { DumbbellStreak, STREAK_WARM } from './DumbbellStreak';
+import { StreakBadge, STREAK_WARM } from './DumbbellStreak';
 
 const SEEN_KEY = 'athlete3.streak.seen';
 
@@ -75,7 +75,7 @@ export function StreakCelebration({ from, to, onClose }: { from: number; to: num
     <View style={s.backdrop} accessibilityViewIsModal>
       <Animated.View pointerEvents="none" style={[s.ring, { opacity: ring.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.5, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.4, 2.2] }) }] }]}/>
       <Animated.View testID="streak-celebration-logo" style={{ transform: [{ translateY }, { rotate }, { scale: beat }] }}>
-        <DumbbellStreak lit size={size}/>
+        <StreakBadge days={to} size={size}/>
       </Animated.View>
       <Text style={s.number} accessibilityLabel={`${to} ${to === 1 ? 'día' : 'días'} de racha`}>{shown}</Text>
       <Text style={s.title}>{to === 1 ? 'día de racha' : 'días de racha'}</Text>
