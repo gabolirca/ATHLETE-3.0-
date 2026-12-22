@@ -1,0 +1,4 @@
+# Archivos con huella en el nombre (index-XXXX.js): si cambian, cambia el nombre. Se guardan un año en el navegador.
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

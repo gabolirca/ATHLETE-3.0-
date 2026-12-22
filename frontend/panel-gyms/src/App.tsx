@@ -1,23 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { api, formatApiError } from './api/client';
 import type { GymInfo, MyGym, SessionUser } from './api/types';
 import { Shell, type NavSection } from './components/Shell';
-import { BranchesPlansPage } from './pages/BranchesPlansPage';
-import { BillingPage } from './pages/BillingPage';
-import { BrandPage } from './pages/BrandPage';
-import { CoachPage } from './pages/CoachPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { ExitsPage } from './pages/ExitsPage';
 import { GymSelectorPage } from './pages/GymSelectorPage';
-import { LircaAdminPage } from './pages/LircaAdminPage';
 import { LoginPage } from './pages/LoginPage';
-import { MembersPage } from './pages/MembersPage';
-import { NutritionPage } from './pages/NutritionPage';
-import { PlatformHomePage } from './pages/PlatformHomePage';
-import { RoutineLibraryPage } from './pages/RoutineLibraryPage';
-import { TeamPage } from './pages/TeamPage';
-import { UsersPage } from './pages/UsersPage';
 import { isDarkTheme, useTheme } from './theme';
+// Cada sección se descarga hasta que se abre: el panel arranca más rápido.
+const BillingPage = lazy(() => import('./pages/BillingPage').then((m) => ({ default: m.BillingPage })));
+const BranchesPlansPage = lazy(() => import('./pages/BranchesPlansPage').then((m) => ({ default: m.BranchesPlansPage })));
+const BrandPage = lazy(() => import('./pages/BrandPage').then((m) => ({ default: m.BrandPage })));
+const CoachPage = lazy(() => import('./pages/CoachPage').then((m) => ({ default: m.CoachPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ExitsPage = lazy(() => import('./pages/ExitsPage').then((m) => ({ default: m.ExitsPage })));
+const LircaAdminPage = lazy(() => import('./pages/LircaAdminPage').then((m) => ({ default: m.LircaAdminPage })));
+const MembersPage = lazy(() => import('./pages/MembersPage').then((m) => ({ default: m.MembersPage })));
+const NutritionPage = lazy(() => import('./pages/NutritionPage').then((m) => ({ default: m.NutritionPage })));
+const PlatformHomePage = lazy(() => import('./pages/PlatformHomePage').then((m) => ({ default: m.PlatformHomePage })));
+const RoutineLibraryPage = lazy(() => import('./pages/RoutineLibraryPage').then((m) => ({ default: m.RoutineLibraryPage })));
+const TeamPage = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.TeamPage })));
+const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const CodesPage = lazy(() => import('./pages/CodesPage').then((m) => ({ default: m.CodesPage })));
+
 
 function canSeeGymStats(gym: MyGym): boolean {
   return gym.roles.some((r) => r === 'owner' || r === 'staff' || r === 'admin');
@@ -49,6 +52,21 @@ export function App() {
       .catch((err) => setError(formatApiError(err)))
       .finally(() => setLoading(false));
   }, []);
+
+  // Ya con la sesión abierta, se descargan en segundo plano las demás secciones: cambiar de sección es instantáneo.
+  useEffect(() => {
+    if (!user) return;
+    const warm = () => {
+      for (const load of [
+        () => import('./pages/UsersPage'), () => import('./pages/ExitsPage'), () => import('./pages/BillingPage'),
+        () => import('./pages/CodesPage'), () => import('./pages/LircaAdminPage'), () => import('./pages/DashboardPage'),
+        () => import('./pages/MembersPage'),
+      ]) void load().catch(() => undefined);
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(warm);
+    else setTimeout(warm, 1500);
+  }, [user]);
 
   useEffect(() => {
     if (!activeGym) {
@@ -120,6 +138,7 @@ export function App() {
       onSignOut={handleSignOut}
     >
       {error && <div className="alert alert-err" style={{ marginBottom: 14 }}>{error}</div>}
+      <Suspense fallback={<div className="card">Cargando…</div>}>
 
       {section === 'inicio' &&
         (user.isPlatformAdmin ? (
@@ -148,6 +167,8 @@ export function App() {
       {section === 'coach' && (g ? <CoachPage gymId={g.gymId} /> : pickGym)}
       {section === 'nutriologo' && (g ? <NutritionPage gymId={g.gymId} /> : pickGym)}
       {section === 'biblioteca' && <RoutineLibraryPage />}
+      {section === 'codigos' && user.isPlatformAdmin && <CodesPage />}
+      </Suspense>
     </Shell>
   );
 }

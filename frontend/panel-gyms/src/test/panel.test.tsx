@@ -7,6 +7,7 @@ import { BranchesPlansPage } from '../pages/BranchesPlansPage';
 import { BrandPage } from '../pages/BrandPage';
 import { CoachPage } from '../pages/CoachPage';
 import { BillingPage } from '../pages/BillingPage';
+import { CodesPage } from '../pages/CodesPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ExitsPage } from '../pages/ExitsPage';
 import { UsersPage } from '../pages/UsersPage';
@@ -172,5 +173,23 @@ describe('Panel multi-gym ATHLETE', () => {
     render(<BillingPage />);
     expect(await screen.findByText('A cobrar este mes')).toBeInTheDocument();
     expect(screen.getByText('488')).toBeInTheDocument();
+  });
+
+  it('LIRCA crea un código de atleta y edita el plan de un usuario', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    const c = render(<CodesPage />);
+    expect(await screen.findByText('ANAFIT')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo código' }));
+    fireEvent.change(screen.getByLabelText('Atleta'), { target: { value: 'Carla Run' } });
+    fireEvent.change(screen.getByLabelText('Código'), { target: { value: 'carla run' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar código' }));
+    expect(await screen.findByText('Código CARLARUN guardado.')).toBeInTheDocument();
+    c.unmount();
+
+    render(<UsersPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver o editar a Lucía Pérez' }));
+    expect(await screen.findByText(/Entró con el código ANAFIT/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar plan' }));
+    expect(await screen.findByText(/Cortesía activada por 30 días/)).toBeInTheDocument();
   });
 });

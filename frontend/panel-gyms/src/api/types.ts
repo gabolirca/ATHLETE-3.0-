@@ -308,3 +308,32 @@ export type GymBilling = {
 export type PlatformBilling = { month: string; gyms: GymBilling[] };
 
 export type InviteResult = { pedidos: number; enviados: number; omitidos: number; fallos: string[] };
+
+/** Código de un atleta que promociona ATHLETE. */
+export type ReferralCode = {
+  id: string;
+  code: string;
+  ownerName: string;
+  ownerEmail: string | null;
+  discountPercent: number;
+  trialDays: number;
+  commissionMxn: number;
+  maxUses: number | null;
+  expiresOn: string | null;
+  active: boolean;
+  notes: string | null;
+  createdAt: string;
+  uses: number;
+  usesMonth: number;
+  /** Entraron con el código y hoy pagan su plan individual. */
+  paying: number;
+  commissionDueMxn: number;
+};
+
+export type ReferralCodeInput = Omit<ReferralCode, 'id' | 'createdAt' | 'uses' | 'usesMonth' | 'paying' | 'commissionDueMxn'> & { id?: string };
+
+export type CodePerson = { userId: string; name: string; email: string; redeemedAt: string; paying: boolean };
+
+export type PlanSource = 'courtesy' | 'trial' | 'store_subscription';
+export type UserPlan = { source: PlanSource | 'gym_membership'; expiresAt: string | null; reference: string | null };
+export type UserPlans = { plans: UserPlan[]; code: string | null };

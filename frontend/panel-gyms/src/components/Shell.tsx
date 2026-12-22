@@ -9,6 +9,7 @@ export type NavSection =
   | 'usuarios'
   | 'bajas'
   | 'cobro'
+  | 'codigos'
   | 'resumen'
   | 'socios'
   | 'sedes'
@@ -33,6 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'usuarios', label: 'Usuarios', icon: 'users' },
       { id: 'bajas', label: 'Bajas', icon: 'exit' },
       { id: 'cobro', label: 'Cobro por gimnasio', icon: 'money' },
+      { id: 'codigos', label: 'Códigos de atletas', icon: 'tag' },
     ],
   },
   {

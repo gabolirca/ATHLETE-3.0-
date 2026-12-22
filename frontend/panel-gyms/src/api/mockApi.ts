@@ -21,6 +21,12 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  CodePerson,
+  PlanSource,
+  ReferralCode,
+  ReferralCodeInput,
+  UserPlan,
+  UserPlans,
   PlatformBilling,
   PlatformExit,
   PlatformMonth,
@@ -33,9 +39,20 @@ import type {
 } from './types';
 
 let db: MockDb = createInitialMockDb();
+let mockCodes: ReferralCode[] = [];
+let mockPlans: Record<string, UserPlan[]> = {};
+function seedCodes(): ReferralCode[] {
+  return [
+    { id: 'c1', code: 'ANAFIT', ownerName: 'Ana Torres', ownerEmail: 'ana@correo.mx', discountPercent: 20, trialDays: 14, commissionMxn: 30, maxUses: null, expiresOn: null, active: true, notes: null, createdAt: '2026-11-02', uses: 48, usesMonth: 12, paying: 19, commissionDueMxn: 570 },
+    { id: 'c2', code: 'BETOPOWER', ownerName: 'Beto Ramírez', ownerEmail: null, discountPercent: 15, trialDays: 7, commissionMxn: 25, maxUses: 200, expiresOn: '2027-03-31', active: true, notes: 'Powerlifting', createdAt: '2026-12-01', uses: 9, usesMonth: 9, paying: 2, commissionDueMxn: 50 },
+  ];
+}
+mockCodes = seedCodes();
 
 export function resetMockDb(): void {
   db = createInitialMockDb();
+  mockCodes = seedCodes();
+  mockPlans = {};
 }
 
 function requireUser(): SessionUser {
@@ -485,6 +502,42 @@ export const mockApi = {
     const user = requireUser();
     if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
     return { pedidos: userIds.length, enviados: userIds.length, omitidos: 0, fallos: [] };
+  },
+
+  platformListCodes: async (): Promise<ReferralCode[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    return mockCodes.map((c) => ({ ...c }));
+  },
+
+  platformSaveCode: async (input: ReferralCodeInput): Promise<ReferralCode> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const code = input.code.toUpperCase().replace(/\s/g, '');
+    if (!/^[A-Z0-9]{3,20}$/.test(code)) throw new Error('ATHLETE:VALIDATION_FAILED el código lleva de 3 a 20 letras o números, sin espacios');
+    if (mockCodes.some((c) => c.code === code && c.id !== input.id)) throw new Error('ATHLETE:VALIDATION_FAILED ese código ya existe');
+    const prev = mockCodes.find((c) => c.id === input.id);
+    const saved: ReferralCode = { ...(prev ?? { uses: 0, usesMonth: 0, paying: 0, commissionDueMxn: 0, createdAt: new Date().toISOString() }), ...input, code, id: input.id ?? `c${Date.now()}` } as ReferralCode;
+    mockCodes = prev ? mockCodes.map((c) => (c.id === saved.id ? saved : c)) : [saved, ...mockCodes];
+    return saved;
+  },
+
+  platformCodePeople: async (codeId: string): Promise<CodePerson[]> => {
+    requireUser();
+    return codeId === 'c1' ? [{ userId: 'p3', name: 'Lucía Pérez', email: 'lucia@correo.mx', redeemedAt: '2026-12-01T10:00:00Z', paying: true }] : [];
+  },
+
+  platformUserPlans: async (userId: string): Promise<UserPlans> => {
+    requireUser();
+    return { plans: mockPlans[userId] ?? [], code: userId === 'p3' ? 'ANAFIT' : null };
+  },
+
+  platformSetUserPlan: async (userId: string, source: PlanSource, days: number, reference?: string): Promise<UserPlan[]> => {
+    const user = requireUser();
+    if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    const rest = (mockPlans[userId] ?? []).filter((p) => p.source !== source);
+    mockPlans[userId] = days === 0 ? rest : [...rest, { source, expiresAt: new Date(Date.now() + days * 86_400_000).toISOString(), reference: reference ?? null }];
+    return mockPlans[userId];
   },
 
   platformListGyms: async (): Promise<PlatformGym[]> => {

@@ -428,3 +428,5 @@ th {
 .todo-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
 .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1000px) { .charts-grid { grid-template-columns: 1fr; } }
+.link-btn { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; }
+.link-btn:hover strong { color: var(--brand-primary); text-decoration: underline; }
