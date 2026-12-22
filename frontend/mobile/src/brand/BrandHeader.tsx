@@ -7,6 +7,9 @@ import { useOptionalAccount } from '@/account/AccountProvider';
 import { useUnreadChats } from '@/chat/useUnreadChats';
 import { openSideMenu } from '@/nav/sideMenuStore';
 import { colors, themed, themeMode } from '@/theme/colors';
+import { useGym } from '@/gym/useGym';
+import { brandLogo, isMemberNow } from '@/gym/gymData';
+import { BRAND, MARK_RATIO } from '@/brand/assets';
 
 /**
  * Encabezado de las pestañas: tu foto (abre el menú lateral) a la izquierda, el logo de ATHLETE al centro
@@ -16,11 +19,25 @@ export function BrandHeader({ initials }: { initials?: string }) {
   const account = useOptionalAccount();
   const signedIn = account?.auth?.status === 'signed_in';
   return <View style={s.row}>
-    <View pointerEvents="none" style={s.center}>
-      <Image source={lockupFor(themeMode)} accessibilityLabel="ATHLETE" resizeMode="contain" style={s.logo}/>
-    </View>
+    <View pointerEvents="none" style={s.center}><CoBrand/></View>
     <MenuAvatar initials={initials}/>
     {signedIn ? <ChatButton/> : <View style={s.spacer}/>}
+  </View>;
+}
+
+/**
+ * Logo del centro: solo ATHLETE, o "A × gym" cuando eres socio vigente de un gym (su logo, o su nombre si no subió logo).
+ * Los colores de la app no cambian: el gym aparece solo aquí, en la tarjeta de membresía y en "Mi gym".
+ */
+function CoBrand() {
+  const { info } = useGym();
+  const gym = info.gym;
+  if (!gym || !isMemberNow(info.me)) return <Image source={lockupFor(themeMode)} accessibilityLabel="ATHLETE" resizeMode="contain" style={s.logo}/>;
+  const logo = brandLogo(gym.brand);
+  return <View style={s.co} accessibilityLabel={`ATHLETE por ${gym.name}`}>
+    <Image source={BRAND.mark} resizeMode="contain" style={s.mark}/>
+    <Text style={s.x}>×</Text>
+    {logo ? <Image source={{ uri: logo }} resizeMode="contain" style={s.gymLogo} accessibilityIgnoresInvertColors/> : <Text style={s.gymName} numberOfLines={1}>{gym.name}</Text>}
   </View>;
 }
 
@@ -45,6 +62,11 @@ const s = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   center: { position: 'absolute', left: 56, right: 56, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   logo: { height: 24, width: 24 * LOCKUP_RATIO, maxWidth: '100%' },
+  co: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
+  mark: { height: 20, width: 20 * MARK_RATIO },
+  x: { color: colors.secondary, fontSize: 14, fontWeight: '600' },
+  gymLogo: { height: 24, width: 96 },
+  gymName: { color: colors.text, fontSize: 15, fontWeight: '800', flexShrink: 1 },
   spacer: { width: 44, height: 44 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   avatarImg: { width: 42, height: 42, borderRadius: 21 }, initials: { color: colors.text, fontSize: 14, fontWeight: '700' },

@@ -13,6 +13,9 @@ import { gymApi, type GymApi, type GymInfo, type GymStatus, type PublicGym } fro
 import { useOptionalAccount } from '@/account/AccountProvider';
 import { setActiveGymId } from './activeGym';
 import { readGymSnapshot, writeGymInfo, writeGymStatus, writeGyms } from './offlineCache';
+import { Branches, Contact, MemberCard } from './MyGymView';
+import { brandPrimary, loadGymInfo } from './gymData';
+import { useGym } from './useGym';
 
 const SERVICES: Array<{ route: string; title: string; icon: string }> = [
   { route: '/gym-routines', title: 'Rutinas del gym', icon: 'barbell-outline' },
@@ -35,6 +38,7 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
   const [gymInfo, setGymInfo] = useState<GymInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const full = useGym();
 
   useEffect(() => {
     let alive = true;
@@ -70,7 +74,8 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
       setJoinState(status);
       if (userId) await writeGymStatus(userId, selection.id, status);
       if (status.state === 'active' || status.state === 'grace') {
-        void setActiveGymId(selection.id);
+        await setActiveGymId(selection.id);
+        void loadGymInfo({ force: true });
         const info = await api.info(selection.id);
         setGymInfo(info);
         if (userId) await writeGymInfo(userId, info);
@@ -104,13 +109,13 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
   return <Screen>
     <Pressable accessibilityRole="button" accessibilityLabel="Regresar a Ajustes" onPress={() => setSelection(null)} style={s.back}><Ionicons name="chevron-back" size={18} color={colors.accentText}/><Text style={s.backText}>Ajustes</Text></Pressable>
     {joinState?.state === 'active' || joinState?.state === 'grace' ? <>
-      <View style={[s.heroIcon, { backgroundColor: colors.accentSoft }]}>{typeof gymInfo?.brand?.logoUrl === 'string' ? <Image source={{ uri: gymInfo.brand.logoUrl }} style={s.brandLogo} accessibilityLabel={`Logo de ${gymInfo.name}`}/> : <Ionicons name="barbell" size={30} color={brandColor(gymInfo?.brand)}/>}</View>
       <Eyebrow>MI GIMNASIO</Eyebrow><Title>{gymInfo?.name ?? selection?.name ?? 'Tu gimnasio'}</Title>
-      {typeof gymInfo?.brand?.phrase === 'string' ? <Text style={s.copy}>{gymInfo.brand.phrase}</Text> : null}
-      {gymInfo?.privacyUrl ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(gymInfo.privacyUrl!).catch(() => undefined)}><Text style={s.link}>Aviso de privacidad de {gymInfo.name}</Text></Pressable> : null}
+      {full.info.gym && full.info.gym.id === selection?.id ? <MemberCard info={full.info}/> : null}
       {joinState.state === 'grace' ? <View style={s.notice}><Ionicons name="time-outline" size={20} color={colors.amber}/><Text style={s.noticeText}>Te quedan {joinState.graceDaysLeft ?? 0} días de gracia. Tus datos se conservan; al vencer, las funciones del gym se bloquean.</Text></View> : null}
-      {joinState.state === 'active' ? <Text style={s.copy}>Tu membresía está activa. Aquí encontrarás los servicios de tu gimnasio.</Text> : <Text style={s.copy}>Tu gimnasio está en periodo de gracia.</Text>}
+      {typeof gymInfo?.brand?.tagline === 'string' || typeof gymInfo?.brand?.phrase === 'string' ? <Text style={s.copy}>{String(gymInfo?.brand?.tagline ?? gymInfo?.brand?.phrase)}</Text> : null}
       {SERVICES.map((item) => <Pressable key={item.route} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => openService(item.route)}><Card><View style={s.row}><Ionicons name={item.icon as never} size={20} color={brandColor(gymInfo?.brand)}/><Text style={s.gymName}>{item.title}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></View></Card></Pressable>)}
+      {full.info.gym && full.info.gym.id === selection?.id ? <><Branches info={full.info}/><Contact info={full.info}/></> : null}
+      {gymInfo?.privacyUrl ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(gymInfo.privacyUrl!).catch(() => undefined)}><Text style={s.link}>Aviso de privacidad de {gymInfo.name}</Text></Pressable> : null}
       {myGyms.length > 1 ? <>
         <ActionButton secondary onPress={() => setSwitching(!switching)}>{switching ? 'Cerrar selector' : 'Cambiar de gimnasio'}</ActionButton>
         {switching ? myGyms.filter((g) => g.membership.state === 'active' || g.membership.state === 'grace').map((g) => <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`Cambiar a ${g.name}`} onPress={() => { setSelection({ id: g.id, name: g.name, city: g.city, brand: g.brand }); setJoinState(g.membership); setSwitching(false); }} style={s.gymCard}><Text style={s.gymName}>{g.name}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></Pressable>) : null}
@@ -146,9 +151,7 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
 }
 
 function brandColor(brand: Record<string, unknown> | null | undefined) {
-  const palette = brand?.colors;
-  if (palette && typeof palette === 'object' && 'primary' in palette && typeof palette.primary === 'string') return palette.primary;
-  return colors.blue;
+  return brandPrimary(brand) ?? colors.blue;
 }
 
 

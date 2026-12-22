@@ -14,6 +14,7 @@ import { localDateOfDevice } from '@/lib/localDate';
 import { formatAmount, parseAmount } from '@/nutrition/mealForm';
 import { useNutrition } from '@/nutrition/mobileNutrition';
 import { colors, themed } from '@/theme/colors';
+import { ScreenSkeleton } from '@/components/Loading';
 
 const ACTIVITIES: ReadonlyArray<{ key: ActivityLevel; label: string; detail: string }> = [
   { key: 'sedentary', label: 'Sedentaria', detail: 'Trabajo sentado, casi sin ejercicio' },
@@ -44,7 +45,7 @@ export default function EstimatePlanScreen() {
   useEffect(() => { void hasAcceptedNutritionDisclaimer().then(setAccepted); }, []);
   const set = (k: keyof typeof values, v: string) => { setValues((cur) => ({ ...cur, [k]: v })); setPlan(null); };
 
-  if (accepted === null) return <Screen><Title>Cargando…</Title></Screen>;
+  if (accepted === null) return <Screen><ScreenSkeleton cards={2}/></Screen>;
 
   if (!accepted) {
     return <Screen>

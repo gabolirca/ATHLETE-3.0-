@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Alert, FlatList, ImageBackground, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { Alert, FlatList, ImageBackground, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { REPORT_REASONS, ROLE_LABEL, chatApi, type ReportReason, chatTime, myUserId, subscribeChat, type ChatMessage, type ChatRole, type ChatThread } from '@/chat/chatApi';
 import { refreshUnreadChats } from '@/chat/useUnreadChats';
@@ -10,6 +10,7 @@ import { useGym } from '@/gym/useGym';
 import { branchImage } from '@/gym/branchPhotos';
 import { PeerAvatar } from '@/profile/PeerAvatar';
 import { usePeerAvatars } from '@/profile/cloudAvatar';
+import { SkeletonRows } from '@/components/Loading';
 
 /**
  * Conversación en tiempo real: lo nuevo aparece solo (Supabase Realtime) y, por si la conexión en vivo se cae,
@@ -142,7 +143,7 @@ export default function ChatScreen() {
     <KeyboardAvoidingView style={s.flex} behavior="padding" >
       <ImageBackground source={wallpaper ?? undefined} resizeMode="cover" blurRadius={Platform.OS === 'ios' ? 6 : 3} style={s.flex}>
       <View style={[StyleSheet.absoluteFill, themeMode === 'light' ? s.veilLight : s.veilDark]}/>
-      {messages === null ? <View style={s.center}><ActivityIndicator color={colors.blue}/></View> : <FlatList
+      {messages === null ? <View style={{ padding: 16 }}><SkeletonRows rows={7}/></View> : <FlatList
         inverted data={messages} keyExtractor={(m) => m.id} contentContainerStyle={s.list}
         onEndReached={() => void loadOlder()} onEndReachedThreshold={0.3}
         ListEmptyComponent={<Text style={s.empty}>Escribe el primer mensaje 👋</Text>}

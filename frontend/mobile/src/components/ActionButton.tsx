@@ -1,7 +1,8 @@
 import { PropsWithChildren } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, themed } from '@/theme/colors';
 import { display } from '@/theme/fonts';
+import { Ring } from './Loading';
 
 export function ActionButton({ children, onPress, disabled, loading, secondary, accessibilityLabel }: PropsWithChildren<{
   onPress: () => void;
@@ -19,7 +20,7 @@ export function ActionButton({ children, onPress, disabled, loading, secondary, 
       onPress={onPress}
       style={({ pressed }) => [styles.button, secondary && styles.secondary, pressed && styles.pressed, (disabled || loading) && styles.disabled]}
     >
-      {loading ? <ActivityIndicator color={secondary ? colors.blue : 'white'} /> : <Text style={[styles.text, secondary && styles.secondaryText]}>{children}</Text>}
+      {loading ? <Ring size={20} color={secondary ? colors.blue : 'white'}/> : <Text style={[styles.text, secondary && styles.secondaryText]}>{children}</Text>}
     </Pressable>
   );
 }

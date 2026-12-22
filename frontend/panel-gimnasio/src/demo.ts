@@ -17,7 +17,9 @@ const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms));
 
 const GYM_ID = '00000000-0000-4000-8000-00000000d3e0';
 const ME = { id: '00000000-0000-4000-8000-0000000000aa', email: 'demo@lirca.com.mx', name: 'Dueño Demo' };
-const brand: Json = { primaryColor: '#E11D48', tagline: 'Entrena sin pretextos', logoUrl: null };
+const brand: Json = { primaryColor: '#E11D48', tagline: 'Entrena sin pretextos', logoUrl: null,
+  social: { instagram: 'https://www.instagram.com/trainingclubdemo', facebook: 'https://www.facebook.com/trainingclubdemo', whatsapp: '527711234567' },
+  contacts: [{ role: 'nutritionist', name: 'Nutrición', whatsapp: '527719998877' }, { role: 'coach', name: 'Coach Beto', whatsapp: '527710001122' }] };
 
 const FIRST = ['Ana', 'Luis', 'Sofía', 'Diego', 'Valeria', 'Jorge', 'Fernanda', 'Carlos', 'Mariana', 'Andrés', 'Daniela', 'Ricardo', 'Paola', 'Emilio', 'Regina', 'Hugo', 'Ximena', 'Iván', 'Camila', 'Rodrigo'];
 const LAST = ['García', 'Hernández', 'López', 'Martínez', 'Pérez', 'Ramírez', 'Torres', 'Flores', 'Cruz', 'Morales', 'Ortiz', 'Reyes'];
@@ -127,7 +129,11 @@ function summary(clientId: string) {
 const handlers: Record<string, (a: Json) => unknown> = {
   panel_me: () => ({ isPlatformAdmin: false, name: ME.name, gyms: [{ id: GYM_ID, slug: 'demo', name: 'Training Club Demo', roles: ['owner', 'staff', 'coach', 'nutritionist'], brand, graceDays: 3 }] }),
   gym_public_brand: () => ({ slug: 'demo', name: 'Training Club Demo', logoUrl: brand.logoUrl ?? null, primaryColor: brand.primaryColor, tagline: brand.tagline }),
-  owner_save_brand: (a) => { Object.assign(brand, a.p_brand as Json); return { brand: { ...brand }, privacyUrl: null, city: 'Tulancingo' }; },
+  owner_save_brand: (a) => { for (const k of Object.keys(brand)) delete brand[k]; Object.assign(brand, a.p_brand as Json); return { brand: { ...brand }, privacyUrl: null, city: 'Tulancingo' }; },
+  owner_save_branch: (a) => { const b = { slug: String(a.p_slug), name: String(a.p_name), address: (a.p_address as string) ?? null, instagramUrl: (a.p_instagram_url as string) ?? null, hours: a.p_hours as never };
+    const i = branches.findIndex((x) => x.slug === b.slug); if (i >= 0) branches[i] = { ...branches[i]!, ...b }; else branches.push(b as never); return b; },
+  owner_save_plan: (a) => { const p = { ...plans[0]!, slug: String(a.p_slug), name: String(a.p_name), priceMxn: Number(a.p_price_mxn), allBranches: Boolean(a.p_all_branches), includesAppFull: Boolean(a.p_includes_app_full) };
+    const i = plans.findIndex((x) => x.slug === p.slug); if (i >= 0) plans[i] = { ...plans[i]!, ...p }; else plans.push(p); return p; },
   gym_info: () => ({ branches, plans, isStaff: true, isOwner: true, roles: ['owner', 'staff', 'coach', 'nutritionist'], terms: 'Membresías personales e intransferibles. (Texto de ejemplo.)' }),
   panel_stats: (a) => stats(Number(a.p_days ?? 30), (a.p_branch as string) ?? null),
   staff_list_members: (a) => memberRows(String(a.p_filter ?? 'all'), (a.p_branch as string) ?? null),

@@ -10,6 +10,7 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { MealFormView } from '@/nutrition/MealFormView';
 import { formFromMeal, localDateOfDevice, parseMealForm, type MealFormErrors, type MealFormValues } from '@/nutrition/mealForm';
 import { useNutrition } from '@/nutrition/mobileNutrition';
+import { ScreenSkeleton } from '@/components/Loading';
 
 export default function EditMealScreen() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function EditMealScreen() {
     nutrition.getMeal(mealId, localDate).then((m) => { setMeal(m); if (m) setDay(m.localDate); }).catch(() => setMeal(null));
   }, [nutrition, mealId, localDate]);
 
-  if (meal === undefined) return <Screen><Title>Cargando…</Title></Screen>;
+  if (meal === undefined) return <Screen><ScreenSkeleton cards={2}/></Screen>;
   if (meal === null) {
     return <Screen><Title>Comida</Title><EmptyState icon="alert-circle-outline" title="No encontramos esta comida" detail="Puede que se haya borrado en otro dispositivo." action="Volver" onAction={() => router.back()}/></Screen>;
   }

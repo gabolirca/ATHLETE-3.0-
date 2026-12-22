@@ -7,6 +7,7 @@ import { Coach } from './Coach';
 import { Nutrition } from './Nutrition';
 import { Agenda } from './Agenda';
 import { Settings } from './Settings';
+import { Branches, Plans, SocialLinks, TeamContacts } from './SettingsExtra';
 
 import { ApiError, createAccount } from './api';
 import { api, daysLeft, FAMILY_LABEL, fmtDate, fmtPrice, isoDate, planPrice, renewUntil, ROLE_LABEL, visibleRoles, type EditableRole, type Filter, type FoundMember, type GymInfo, type MemberRow, type PersonHit, type Plan, type Role, type TeamRow, type ChallengeStatus, type PanelStats, type ChatReport, type Suggestion } from './api';
@@ -193,6 +194,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
   const [section, setSection] = useState<Section>(() => { try { return (localStorage.getItem('athlete.gym.section') as Section) || 'inicio'; } catch { return 'inicio'; } });
   // Primero: qué gym es (por el subdominio) y si esta cuenta trabaja ahí. Después, sus sedes y membresías.
   useEffect(() => { resolveGym(SLUG).then((g) => { setActive(g); return api.gymInfo(); }).then(setGym).catch((e: Error) => setError(e.message)); }, []);
+  const reloadGym = () => { void api.gymInfo().then(setGym).catch(() => undefined); };
   const signOut = <button className="ghost" onClick={() => void supabase!.auth.signOut()}>Salir</button>;
   if (error) return <Shell right={signOut} gym={active}><h2>No se pudo abrir el panel</h2><p className="error">{error}</p></Shell>;
   if (!gym) return <Shell gym={active}><p className="muted">Abriendo el panel…</p></Shell>;
@@ -243,7 +245,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
             : current === 'reto' ? <Challenge/>
             : current === 'equipo' ? <><AddToTeam gym={gym} onSaved={() => setRefresh((n) => n + 1)}/><Team refresh={refresh} gym={gym}/></>
             : current === 'reportes' ? <Reports/> : current === 'sugerencias' ? <Suggestions/>
-            : current === 'config' ? <Settings/>
+            : current === 'config' ? <div className="config-grid"><Settings/><SocialLinks/><TeamContacts/><Branches gym={gym} onSaved={reloadGym}/><Plans gym={gym} onSaved={reloadGym}/></div>
             : current === 'coach' ? <Coach coachName={name}/> : current === 'agenda' ? <Agenda gym={gym}/> : <Nutrition/>}
         </div>
       </>}

@@ -70,4 +70,35 @@ describe('panel de cada gimnasio', () => {
     expect(await owns(a.owner, '../' + a.id)).toBe(false);
     expect(await owns(a.owner, "x'; drop table athlete3.gyms; --")).toBe(false);
   });
+
+  test('redes sociales y botones de WhatsApp del equipo: solo enlaces y números válidos', async () => {
+    const a = await newGym();
+    const save = (brand: Record<string, unknown>) => call(a.owner, 'athlete3.owner_save_brand($1, $2)', [a.id, brand]);
+    const ok = await save({ social: { instagram: 'https://www.instagram.com/gym_a', facebook: 'https://facebook.com/gyma', tiktok: 'https://www.tiktok.com/@gyma', web: 'https://gyma.mx', whatsapp: '527711234567' },
+      contacts: [{ role: 'nutritionist', name: 'Nutrición', whatsapp: '527719998877' }, { role: 'coach', name: 'Coach Beto', whatsapp: '527710001122' }] });
+    expect(ok.brand.contacts).toHaveLength(2);
+    const bad = async (brand: Record<string, unknown>) => (await pgError(save(brand))).message;
+    expect(await bad({ social: { instagram: 'javascript:alert(1)' } })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad({ social: { instagram: 'https://instagram.com.evil.com/x' } })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad({ social: { web: 'http://inseguro.mx' } })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad({ social: { whatsapp: '+52 771 123' } })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad({ social: { snapchat: 'https://snap.com/x' } })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad({ contacts: [{ role: 'nutritionist', name: 'N', whatsapp: 'abc' }] })).toMatch(/VALIDATION_FAILED/);
+    expect(await bad({ contacts: [{ role: 'hacker', name: 'N', whatsapp: '527711234567' }] })).toMatch(/VALIDATION_FAILED/);
+  });
+
+  test('sedes y membresías: el dueño las edita con datos válidos; otro gym no', async () => {
+    const a = await newGym(); const b = await newGym();
+    const hours = { weekdays: { open: '06:00', close: '22:00' }, saturday: { open: '07:00', close: '14:00' } };
+    const br = await call(a.owner, 'athlete3.owner_save_branch($1, $2, $3, $4, $5, $6)', [a.id, 'centro', 'Centro', 'Av. 1', hours, 'https://www.instagram.com/gym_a_centro']);
+    expect(br).toMatchObject({ slug: 'centro', name: 'Centro', hours });
+    const bad = async (sql: string, params: unknown[]) => (await pgError(call(a.owner, sql, params))).message;
+    expect(await bad('athlete3.owner_save_branch($1, $2, $3, null, $4)', [a.id, 'centro', 'Centro', { weekdays: { open: '25:00', close: '22:00' } }])).toMatch(/VALIDATION_FAILED/);
+    expect(await bad('athlete3.owner_save_branch($1, $2, $3, null, $4, $5)', [a.id, 'centro', 'Centro', {}, 'javascript:alert(1)'])).toMatch(/VALIDATION_FAILED/);
+    expect(await bad('athlete3.owner_save_branch($1, $2, $3)', [a.id, '../x', 'X'])).toMatch(/VALIDATION_FAILED/);
+    expect(await bad('athlete3.owner_save_branch($1, $2, $3)', [b.id, 'centro', 'Ajena'])).toMatch(/FORBIDDEN/);
+    expect(await call(a.owner, 'athlete3.owner_save_plan($1, $2, $3, $4)', [a.id, 'mensual', 'Mensual', 550])).toMatchObject({ slug: 'mensual' });
+    expect(await bad('athlete3.owner_save_plan($1, $2, $3, $4)', [a.id, 'mensual', 'Mensual', -1])).toMatch(/VALIDATION_FAILED/);
+    expect(await bad('athlete3.owner_save_plan($1, $2, $3, $4)', [b.id, 'mensual', 'Mensual', 1])).toMatch(/FORBIDDEN/);
+  });
 });
