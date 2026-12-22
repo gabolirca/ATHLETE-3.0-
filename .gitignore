@@ -25,3 +25,11 @@ frontend/mobile/android/
 /ios/
 /android/
 .aider*
+
+# Archivos locales de herramientas (no van al repo)
+supabase/.temp/
+.claude/
+skills-lock.json
+
+# compilación de demostración del panel del gimnasio
+frontend/panel-gimnasio/dist-demo/

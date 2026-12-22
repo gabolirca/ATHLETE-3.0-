@@ -372,6 +372,17 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
       return plan;
     },
 
+    /** Sube el logo a la carpeta del gym (gym-logos/<gymId>/…). Solo el dueño puede: lo revisa Storage. Devuelve la URL pública. */
+    uploadGymLogo: async (gymId: string, file: File): Promise<string> => {
+      const ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' } as Record<string, string>)[file.type];
+      if (!ext) throw new Error('El logo debe ser PNG, JPG o WebP.');
+      if (file.size > 1024 * 1024) throw new Error('El logo pesa más de 1 MB.');
+      const path = `${gymId}/logo-${Date.now()}.${ext}`;
+      const up = await sb.storage.from('gym-logos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
+      if (up.error) throw new Error(/row-level|policy|unauthorized/i.test(up.error.message) ? 'Solo el dueño del gimnasio puede cambiar el logo.' : 'No se pudo subir el logo.');
+      return sb.storage.from('gym-logos').getPublicUrl(path).data.publicUrl;
+    },
+
     ownerSaveBrand: async (gymId: string, brand: GymBrand): Promise<GymBrand> => {
       let raw = gymCache.get(gymId)?.rawBrand;
       if (raw === undefined) {
