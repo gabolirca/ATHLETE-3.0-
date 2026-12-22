@@ -12,14 +12,16 @@ describe('línea base de seguridad (catálogo)', () => {
     expect(rows).toEqual([]);
   });
 
-  it('anon no tiene privilegios sobre ninguna tabla ni función', async () => {
+  // Única excepción pública: la marca de un gym (nombre, logo, color) para la pantalla de entrada de su panel.
+  it('anon no tiene privilegios sobre ninguna tabla ni función (salvo gym_public_brand)', async () => {
     const { rows } = await pool.query(`
       select 'table ' || c.relname as o from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname in ('athlete3','athlete3_private') and c.relkind in ('r','p','v')
         and has_table_privilege('anon', c.oid, 'select,insert,update,delete')
       union all
       select 'function ' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname in ('athlete3','athlete3_private') and has_function_privilege('anon', p.oid, 'execute')`);
+      where n.nspname in ('athlete3','athlete3_private') and has_function_privilege('anon', p.oid, 'execute')
+        and p.oid <> 'athlete3.gym_public_brand(text)'::regprocedure`);
     expect(rows).toEqual([]);
   });
 

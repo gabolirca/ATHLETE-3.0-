@@ -51,8 +51,8 @@ export function errorMessage(error: { message?: string; details?: string | null 
 /** Error con el código de la base (`NOT_FOUND`, `FORBIDDEN`…) para decidir qué ofrecer en pantalla. */
 export class ApiError extends Error { constructor(message: string, readonly code: string | null) { super(message); } }
 
-/** Funciones de la base que todavía no reciben p_gym_id (en el panel del gym quedan ocultas hasta que lo tengan). */
-export const NO_GYM_ARG = new Set(['catalog_snapshot', 'staff_chat_reports', 'staff_resolve_chat_report', 'staff_suggestions', 'staff_resolve_suggestion']);
+/** Funciones de la base que no son de un gym (el catálogo de ejercicios es el mismo para todos). */
+export const NO_GYM_ARG = new Set(['catalog_snapshot']);
 
 /** Toda llamada lleva el gym del subdominio: un mismo panel sirve a todos los gimnasios sin mezclar datos. */
 export function withGym(fn: string, args?: Record<string, unknown>): Record<string, unknown> | undefined {

@@ -80,3 +80,21 @@ export function printLogo(base: string, dark: boolean): string {
 }
 
 export function gymName(): string { return current?.name || 'tu gimnasio'; }
+
+// ---------- Marca pública (antes de iniciar sesión) ----------
+let publicGym: ActiveGym | null = null;
+const listeners = new Set<() => void>();
+
+/** Pide a la base el nombre, logo y color del gym del subdominio (función pública, sin datos privados). */
+export async function loadPublicBrand(slug: string | null): Promise<ActiveGym | null> {
+  if (!supabase || !slug) return null;
+  const { data, error } = await supabase.rpc('gym_public_brand', { p_slug: slug });
+  if (error || !data) return null;
+  const d = data as Record<string, unknown>;
+  publicGym = { id: '', slug: String(d.slug), name: String(d.name ?? ''), roles: [], brand: brandFrom(d) };
+  if (!current) applyBrand(publicGym);
+  listeners.forEach((l) => l());
+  return publicGym;
+}
+export function getPublicGym(): ActiveGym | null { return publicGym; }
+export function onPublicGym(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; }

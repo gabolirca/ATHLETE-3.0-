@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { gymPrefix, prettySlug, resolveGym, slugFromLocation, type ActiveGym } from './gym';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { getPublicGym, gymPrefix, loadPublicBrand, onPublicGym, prettySlug, resolveGym, slugFromLocation, type ActiveGym } from './gym';
 import type { Session } from '@supabase/supabase-js';
 import { Routines } from './Routines';
 import { useTheme, type ThemePref } from './theme';
@@ -32,6 +32,7 @@ export function App() {
 }
 
 const SLUG = slugFromLocation();
+void loadPublicBrand(SLUG);
 
 /** Logo del gym (si lo subió) o su nombre; siempre junto a la marca ATHLETE. */
 function GymMark({ gym, size = 'md' }: { gym: ActiveGym | null; size?: 'md' | 'lg' }) {
@@ -44,7 +45,9 @@ function GymMark({ gym, size = 'md' }: { gym: ActiveGym | null; size?: 'md' | 'l
 }
 
 /** Entrada al panel (y pantallas de cuenta): el color del gym a pantalla completa con su nombre y la marca ATHLETE. */
-function Shell({ children, right, gym = null }: { children: React.ReactNode; right?: React.ReactNode; gym?: ActiveGym | null }) {
+function Shell({ children, right, gym: signedGym = null }: { children: React.ReactNode; right?: React.ReactNode; gym?: ActiveGym | null }) {
+  const publicGym = useSyncExternalStore(onPublicGym, getPublicGym);
+  const gym = signedGym ?? publicGym;
   const name = gym?.name || prettySlug(SLUG);
   return <div className="auth">
     <div className="auth-photo gym-cover" aria-hidden="true">
@@ -193,7 +196,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
   const roles = gym.roles ?? [];
   const groups: Array<[string, Section[]]> = [
     ['', ['inicio']],
-    ...(gym.isStaff ? [['Recepción', ['socios', 'rutinas', 'reto', 'equipo']]] as Array<[string, Section[]]> : []),
+    ...(gym.isStaff ? [['Recepción', ['socios', 'rutinas', 'reto', 'equipo', 'reportes', 'sugerencias']]] as Array<[string, Section[]]> : []),
     ...(roles.includes('coach') || roles.includes('nutritionist') ? [['Profesionales', [
       ...(roles.includes('coach') ? ['coach'] : []), ...(roles.includes('nutritionist') ? ['nutri'] : []), 'agenda'] as Section[]]] as Array<[string, Section[]]> : []),
   ];
