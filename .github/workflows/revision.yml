@@ -1,0 +1,88 @@
+# Revisión automática de ATHLETE: pruebas + seguridad.
+# Corre en cada PR a dev/main, cada lunes y a mano (Actions → Revisión → Run workflow).
+# Los hallazgos se ven en el resumen de la ejecución; en la corrida semanal, si algo falla, se abre un issue
+# "Revisión semanal" para arreglarlo con calma. No usa llaves ni toca Supabase.
+name: Revisión
+on:
+  pull_request:
+    branches: [dev, main]
+  schedule:
+    - cron: '17 14 * * 1' # lunes 8:17 a. m. hora de CDMX
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revision-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas y tipos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Tipos de la app
+        run: npx tsc --noEmit -p frontend/mobile
+      - name: Pruebas (dominio, contratos, datos y app)
+        run: npm test
+
+  secretos:
+    name: Llaves filtradas (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Buscar llaves en todo el historial
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source /repo --no-banner --redact --report-format sarif --report-path /repo/gitleaks.sarif
+      - if: always()
+        run: echo "Revisa la pestaña de este job para ver qué archivo y línea tienen una posible llave." >> "$GITHUB_STEP_SUMMARY"
+
+  codigo:
+    name: Código inseguro (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analizar TypeScript, React y SQL
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep semgrep scan \
+            --config p/typescript --config p/react --config p/javascript --config p/secrets \
+            --exclude node_modules --exclude dist --exclude '*.test.*' \
+            --error --text --output semgrep.txt || code=$?
+          { echo '### Semgrep'; echo '```'; tail -n 200 semgrep.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit ${code:-0}
+
+  dependencias:
+    name: Dependencias con fallas conocidas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: npm audit (altas y críticas)
+        run: |
+          npm audit --omit=dev --audit-level=high > audit.txt || code=$?
+          { echo '### npm audit'; echo '```'; tail -n 80 audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit ${code:-0}
+
+  reporte:
+    name: Issue semanal si algo falló
+    if: github.event_name == 'schedule' && always() && contains(needs.*.result, 'failure')
+    needs: [pruebas, secretos, codigo, dependencias]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create -R "${{ github.repository }}" \
+            --title "Revisión semanal $(date +%F): hay hallazgos" \
+            --body "La revisión automática encontró algo por arreglar. Detalle de cada parte: $RUN"
