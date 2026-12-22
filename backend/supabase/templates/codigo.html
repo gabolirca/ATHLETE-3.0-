@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Tu código para entrar</title></head>
+<body style="margin:0;padding:0;background:#0A0A0A;">
+<!-- Un solo correo para las dos apps (misma base de Supabase). Si la cuenta se creó en ATHLETE
+     (user_metadata.app = "athlete") sale con la marca de ATHLETE; si no, con la de Mundo Fit. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0A0A0A;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#141414;border:1px solid #2A2A2A;border-radius:20px;">
+    <tr><td align="center" style="padding:32px 24px 8px;">
+      {{ if or (eq .RedirectTo "athlete3://auth/callback") (and .Data.app (eq .Data.app "athlete")) }}<img src="https://lirca.com.mx/athlete-email-logo.png" width="300" height="46" alt="ATHLETE" style="display:block;border:0;width:300px;height:auto;background:#141414;">{{ else }}<img src="https://mundofit.lirca.com.mx/mundofit-email-logo.png" width="260" height="67" alt="Mundo Fit" style="display:block;border:0;width:260px;height:auto;background:#141414;">{{ end }}
+    </td></tr>
+    <tr><td align="center" style="padding:16px 28px 0;font-family:Arial,Helvetica,sans-serif;color:#F5F5F5;">
+      <p style="margin:0;font-size:20px;font-weight:bold;">Tu código para entrar</p>
+      <p style="margin:10px 0 0;font-size:15px;line-height:22px;color:#A3A3A3;">Escríbelo en la app de {{ if or (eq .RedirectTo "athlete3://auth/callback") (and .Data.app (eq .Data.app "athlete")) }}ATHLETE{{ else }}Mundo Fit{{ end }}. Vence en 1 hora.</p>
+    </td></tr>
+    <tr><td align="center" style="padding:24px 28px;">
+      <div style="display:inline-block;background:#1C1C1C;border:1px solid {{ if or (eq .RedirectTo "athlete3://auth/callback") (and .Data.app (eq .Data.app "athlete")) }}#1769FF{{ else }}#F80000{{ end }};border-radius:14px;padding:16px 24px;font-family:'Courier New',Courier,monospace;font-size:36px;font-weight:bold;letter-spacing:10px;color:#FFFFFF;">{{ .Token }}</div>
+    </td></tr>
+    <tr><td align="center" style="padding:0 28px 28px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#A3A3A3;">
+      Si tú no lo pediste, ignora este correo. Nadie de {{ if or (eq .RedirectTo "athlete3://auth/callback") (and .Data.app (eq .Data.app "athlete")) }}ATHLETE{{ else }}Mundo Fit{{ end }} te pedirá este código.
+    </td></tr>
+  </table>
+  <p style="margin:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6B6B6B;">{{ if or (eq .RedirectTo "athlete3://auth/callback") (and .Data.app (eq .Data.app "athlete")) }}ATHLETE · by LIRCA{{ else }}Mundo Fit · Tulancingo, Hidalgo · by LIRCA{{ end }}</p>
+</td></tr>
+</table>
+</body>
+</html>
