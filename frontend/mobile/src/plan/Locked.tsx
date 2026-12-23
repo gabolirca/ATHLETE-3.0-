@@ -4,15 +4,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
 import { colors, themed } from '@/theme/colors';
 import { displayBold } from '@/theme/fonts';
+import { useFullVersion } from './fullVersion';
 
 /** Tarjeta para una sección que no trae la versión gratis. */
 export function LockedSection({ title, detail }: { title: string; detail: string }) {
   const router = useRouter();
+  const { trialUsed } = useFullVersion();
   return <View style={s.card}>
     <View style={s.icon}><Ionicons name="lock-closed" size={22} color={colors.blue}/></View>
     <Text style={s.title}>{title}</Text>
     <Text style={s.detail}>{detail}</Text>
-    <ActionButton onPress={() => router.push('/plan' as never)}>Ver versión completa</ActionButton>
+    <ActionButton onPress={() => router.push('/plan' as never)}>{trialUsed ? 'Ver versión completa' : 'Probar 7 días gratis'}</ActionButton>
   </View>;
 }
 

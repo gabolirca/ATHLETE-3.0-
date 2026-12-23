@@ -24,6 +24,7 @@ import { weekDays } from '@/lib/week';
 import { daySummary, modalityInfo, todayWeekday } from '@/program/format';
 import { useProgram, useStartDay } from '@/program/useProgram';
 import { DailyWeightCard } from '@/progress/DailyWeightCard';
+import { PlanCard } from '@/plan/PlanCard';
 import { HealthPromptCard } from '@/health/HealthPromptCard';
 import { localDateOfDevice } from '@/lib/localDate';
 import { getOnboardingDone } from '@/settings/devicePrefs';
@@ -213,6 +214,7 @@ export default function HomeScreen() {
       {startError ? <Text accessibilityRole="alert" style={s.error}>{startError}</Text> : null}
     </View>
 
+    <PlanCard quiet={party !== null || activeWorkout !== null}/>
 
     {streak ? <StreakCard streak={streak} onShare={() => router.push('/share/streak/now' as never)}/> : null}
 

@@ -6,6 +6,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { Screen } from '@/components/Screen';
 import { Title } from '@/components/Typography';
 import { FREE_LIMITS, sourceLabel, useFullVersion } from '@/plan/fullVersion';
+import { rememberClaim } from '@/plan/planMoment';
 import { colors, themed } from '@/theme/colors';
 import { displayBold } from '@/theme/fonts';
 
@@ -34,7 +35,7 @@ export default function PlanScreen() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function trial() {
-    if (!plan.signedIn) { router.push('/account/login'); return; }
+    if (!plan.signedIn) { rememberClaim(); router.push('/account/login'); return; }
     setBusy(true); setMsg(null);
     try { await plan.startTrial(); setMsg({ ok: true, text: '¡Listo! Tienes 7 días de la versión completa.' }); }
     catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : 'No se pudo activar la prueba.' }); }
@@ -48,8 +49,8 @@ export default function PlanScreen() {
     <View style={[s.status, plan.full && s.statusOn]}>
       <Ionicons name={plan.full ? 'checkmark-circle' : 'lock-open-outline'} size={22} color={plan.full ? colors.green : colors.blue}/>
       <View style={s.flex}>
-        <Text style={s.statusTitle}>{plan.full ? sourceLabel(plan.source) : 'Tienes la versión gratis'}</Text>
-        <Text style={s.detail}>{plan.full ? (plan.expiresAt ? `Activa hasta el ${fmt(plan.expiresAt)}` : 'Activa') : 'Entrena sin costo; desbloquea todo cuando quieras.'}</Text>
+        <Text style={s.statusTitle}>{plan.full ? sourceLabel(plan.source) : plan.signedIn ? 'Tu plan gratuito está activo' : 'Estás usando ATHLETE sin cuenta'}</Text>
+        <Text style={s.detail}>{plan.full ? (plan.expiresAt ? `Activa hasta el ${fmt(plan.expiresAt)}` : 'Activa') : plan.signedIn ? 'Entrena sin costo; desbloquea todo cuando quieras.' : 'Tu avance vive solo en este teléfono. Con una cuenta se respalda y puedes reclamar 7 días gratis.'}</Text>
       </View>
     </View>
 
@@ -63,7 +64,8 @@ export default function PlanScreen() {
     </View>
 
     {msg ? <Text accessibilityRole="alert" style={[s.msg, { color: msg.ok ? colors.green : colors.red }]}>{msg.text}</Text> : null}
-    {!plan.full && !plan.trialUsed ? <ActionButton onPress={() => void trial()} loading={busy}>{plan.signedIn ? 'Probar 7 días gratis' : 'Inicia sesión para probar 7 días gratis'}</ActionButton> : null}
+    {!plan.full && !plan.trialUsed ? <ActionButton onPress={() => void trial()} loading={busy}>{plan.signedIn ? 'Probar 7 días gratis' : 'Crear cuenta y reclamar 7 días gratis'}</ActionButton> : null}
+    {!plan.full && !plan.trialUsed ? <Text style={s.detail}>Sin tarjeta y sin cobro al terminar. Después sigues con tu plan gratuito y no se borra nada.</Text> : null}
     {!plan.full ? <Text style={s.detail}>La suscripción dentro de la app estará disponible al publicar ATHLETE en App Store y Google Play.</Text> : null}
   </Screen>;
 }

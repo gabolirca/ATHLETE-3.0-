@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
@@ -41,23 +41,42 @@ export function fromCache(raw: string | null, now = Date.now()): Entitlement | n
   } catch { return null; }
 }
 
+/** Las pestañas siguen montadas: al activarse la prueba en una pantalla, las demás se enteran sin reiniciar la app. */
+type Listener = (uid: string, e: Entitlement) => void;
+const listeners = new Set<Listener>();
+const announce = (uid: string, e: Entitlement) => listeners.forEach((l) => l(uid, e));
+
 /** Estado de la versión completa de la cuenta con sesión (sin cuenta: versión gratis). */
 export function useFullVersion() {
   const account = useOptionalAccount();
   const uid = account?.auth?.status === 'signed_in' ? account.auth.user.id : null;
   const [state, setState] = useState<Entitlement>(FREE);
-  const [loading, setLoading] = useState(true);
+  // De qué cuenta es lo que se muestra: al entrar o cambiar de cuenta se considera "cargando" hasta tener lo suyo.
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
+  const current = useRef(uid);
+  current.current = uid;
+  const owner = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!uid) return;
+    const l: Listener = (who, e) => { if (who === uid) { setState(e); setLoadedFor(uid); } };
+    listeners.add(l);
+    return () => { listeners.delete(l); };
+  }, [uid]);
 
   const refresh = useCallback(async () => {
-    if (!uid) { setState(FREE); setLoading(false); return; }
+    if (!uid) { owner.current = null; setState(FREE); setLoadedFor(null); return; }
+    if (owner.current !== uid) { owner.current = uid; setState(FREE); } // nunca mostrar lo de otra cuenta
     const cached = fromCache(await SecureStore.getItemAsync(cacheKey(uid)).catch(() => null));
-    if (cached) setState(cached);
+    if (cached && current.current === uid) setState(cached);
     try {
       const e = await call<Entitlement>('my_entitlement');
-      setState(e);
+      if (current.current !== uid) return;
+      announce(uid, e);
       await SecureStore.setItemAsync(cacheKey(uid), JSON.stringify(e)).catch(() => undefined);
     } catch { /* sin red: se queda lo guardado */ }
-    setLoading(false);
+    if (current.current !== uid) return;
+    setLoadedFor(uid);
   }, [uid]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -65,11 +84,12 @@ export function useFullVersion() {
   const startTrial = useCallback(async () => {
     const e = await call<Entitlement>('start_trial', undefined, { INVALID_STATE: 'Ya usaste tu prueba gratis en esta cuenta.' });
     setState(e);
+    if (uid) announce(uid, e);
     if (uid) await SecureStore.setItemAsync(cacheKey(uid), JSON.stringify(e)).catch(() => undefined);
     return e;
   }, [uid]);
 
-  return { ...state, loading, signedIn: Boolean(uid), refresh, startTrial };
+  return { ...state, loading: loadedFor !== uid, signedIn: Boolean(uid), refresh, startTrial };
 }
 
 export function canCreateRoutine(full: boolean, ownCount: number): boolean {
@@ -82,9 +102,9 @@ export function historyCutoff(full: boolean, now = new Date()): Date | null {
 }
 
 /** Lo que no trae la versión gratis: explica y lleva a la pantalla de la versión completa. */
-export function showLocked(what: string) {
-  Alert.alert(what, 'Esto viene en la versión completa de ATHLETE.', [
+export function showLocked(what: string, canTry = false) {
+  Alert.alert(what, canTry ? 'Pruébalo 7 días gratis, sin tarjeta.' : 'Esto viene en la versión completa de ATHLETE.', [
     { text: 'Ahora no', style: 'cancel' },
-    { text: 'Ver versión completa', onPress: () => router.push('/plan' as never) },
+    { text: canTry ? 'Probar gratis' : 'Ver versión completa', onPress: () => router.push('/plan' as never) },
   ]);
 }

@@ -119,6 +119,6 @@ test('versión gratis: Nutrición muestra el candado y lleva a la versión compl
   try {
     const screen = await render(<NutritionScreen />);
     expect(screen.getByText('Tu nutrición, en la versión completa')).toBeTruthy();
-    expect(screen.getByText('Ver versión completa')).toBeTruthy();
+    expect(screen.getByText('Probar 7 días gratis')).toBeTruthy();
   } finally { mockPlan.full = true; }
 });
