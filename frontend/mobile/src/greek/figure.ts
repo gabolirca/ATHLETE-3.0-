@@ -11,11 +11,12 @@ export const FIGURE_COLORS: ReadonlyArray<{ id: FigureColor; name: string; main:
 export const FIGURE_RATIO = 290 / 426;
 const VIEWBOX = '-145 -16 290 426';
 type Pal = { l: string; m: string; d: string; b: string; k: string; s: string };
+/** s = piel de las figuras de mujer: un solo tono, con luz y sombra suaves encima. */
 const PALETTE: Record<FigureColor, Pal> = {
-  gold: { l: '#FFE09A', m: '#FFC23D', d: '#D98E1B', b: '#7A4A0C', k: '#4A2B05', s: '#D0901F' },
-  blue: { l: '#A9F0FC', m: '#3CC8E6', d: '#1C93B8', b: '#0C4A66', k: '#052C40', s: '#1F95B8' },
-  marble: { l: '#FFFFFF', m: '#D5DBE5', d: '#98A2B3', b: '#465063', k: '#262E3B', s: '#A3ADBD' },
-  fire: { l: '#FFD0A8', m: '#FF8A4C', d: '#D9501F', b: '#741F0B', k: '#430F04', s: '#CC5526' },
+  gold: { l: '#FFE09A', m: '#FFC23D', d: '#D98E1B', b: '#7A4A0C', k: '#4A2B05', s: '#F3B63A' },
+  blue: { l: '#A9F0FC', m: '#3CC8E6', d: '#1C93B8', b: '#0C4A66', k: '#052C40', s: '#38BAD8' },
+  marble: { l: '#FFFFFF', m: '#D5DBE5', d: '#98A2B3', b: '#465063', k: '#262E3B', s: '#CBD2DD' },
+  fire: { l: '#FFD0A8', m: '#FF8A4C', d: '#D9501F', b: '#741F0B', k: '#430F04', s: '#F58248' },
 };
 type Side = 1 | -1;
 type P = readonly [number, number];
@@ -28,9 +29,9 @@ const GOD_FIGURE: Record<GodId, { sex: FormSex; shape: FigureShape; left: Pose; 
   apolo: { sex: 'm', shape: { sh: 48, lat: 39, wa: 28, hip: 30.5, arm: 21, th: 33, calf: 23.5 }, left: [16, -4], right: [20, 14] },
   hermes: { sex: 'm', shape: { sh: 43, lat: 34, wa: 25, hip: 28.5, arm: 17.5, th: 31, calf: 23 }, left: [12, 8], right: [20, 142] },
   eros: { sex: 'm', shape: { sh: 41, lat: 32, wa: 23.5, hip: 27.5, arm: 15.5, th: 29, calf: 20.5 }, left: [14, 8], right: [20, 12] },
-  atenea: { sex: 'f', shape: { sh: 38, lat: 29.5, wa: 22, hip: 34, arm: 16, th: 36, calf: 23.5 }, left: [14, 6], right: [36, 152] },
-  artemisa: { sex: 'f', shape: { sh: 37, lat: 29, wa: 21.5, hip: 33, arm: 15.5, th: 35, calf: 23.5 }, left: [38, -46], right: [20, 12] },
-  afrodita: { sex: 'f', shape: { sh: 35.5, lat: 28.5, wa: 21, hip: 36, arm: 14.8, th: 38, calf: 23.5 }, left: [40, -48], right: [14, 10] },
+  atenea: { sex: 'f', shape: { sh: 36, lat: 27.5, wa: 21.5, hip: 35, arm: 14.2, th: 37, calf: 23 }, left: [14, 6], right: [36, 152] },
+  artemisa: { sex: 'f', shape: { sh: 34.5, lat: 26.5, wa: 20.5, hip: 33.5, arm: 13.2, th: 35.5, calf: 22.5 }, left: [38, -46], right: [20, 12] },
+  afrodita: { sex: 'f', shape: { sh: 34, lat: 27.5, wa: 21.5, hip: 38, arm: 14, th: 40, calf: 23.5 }, left: [40, -48], right: [14, 10] },
 };
 
 const f1 = (v: number) => String(Math.round(v * 10) / 10);
@@ -78,6 +79,11 @@ const ARM: Row[] = [[-.16, .35, .2], [-.06, .95, .5], [.1, 1.22, .75], [.26, 1.2
 const FORE: Row[] = [[-.08, .4, .4], [.02, .74, .72], [.1, .86, .84], [.25, .94, .88], [.45, .84, .78], [.7, .6, .58], [.92, .44, .44], [1.03, .42, .42]];
 const THIGH: Row[] = [[-.14, .8, .7], [.02, 1.02, .92], [.2, 1.06, .98], [.42, 1, .93], [.65, .84, .8], [.84, .67, .7], [.95, .61, .66], [1.04, .5, .54]];
 
+// Mujer: contornos continuos, sin bultos de músculo.
+const ARM_F: Row[] = [[-.16, .3, .2], [-.05, .8, .5], [.1, 1.02, .74], [.3, 1, .9], [.55, .92, .92], [.8, .8, .8], [1, .7, .7]];
+const FORE_F: Row[] = [[-.08, .4, .4], [.02, .7, .7], [.2, .82, .8], [.5, .7, .68], [.8, .5, .5], [1.03, .4, .4]];
+const THIGH_F: Row[] = [[-.02, .5, .7], [.06, .9, .86], [.16, 1.02, .95], [.28, 1.03, .98], [.5, .93, .91], [.72, .77, .78], [.9, .63, .66], [.98, .57, .6]];
+
 const UPPER_MUSCLES: P[][] = [
   [[.1, -.12], [.72, -.07], [.93, .08], [.92, .26], [.66, .4], [.42, .43], [.3, .25], [.12, .05]], // deltoide lateral
   [[-.25, -.1], [.02, -.12], [.05, .05], [.2, .24], [.3, .42], [0, .36], [-.35, .2], [-.55, .03]], // deltoide frontal
@@ -103,44 +109,42 @@ const CALF_MUSCLES: P[][] = [
 
 type Body = FigureShape & {
   female: boolean; base: P[][]; muscles: P[][];
-  arms: Record<Side, Limb>; calves: Record<Side, Limb>; hands: Record<Side, { limb: Limb; r: number; at: P }>;
+  thighs: Record<Side, Limb>; fores: Record<Side, Limb>; arms: Record<Side, Limb>; calves: Record<Side, Limb>; hands: Record<Side, { limb: Limb; r: number; at: P }>;
 };
 const SIDES: readonly Side[] = [-1, 1];
 
 function buildBody(sex: FormSex, shape: FigureShape, left: Pose, right: Pose): Body {
   const { sh, lat, wa, hip, arm, th, calf } = shape; const female = sex === 'f'; const nk = female ? 8 : 11;
   const base: P[][] = [], muscles: P[][] = [];
-  const arms = {} as Body['arms'], calves = {} as Body['calves'], hands = {} as Body['hands'];
+  const thighs = {} as Body['thighs'], fores = {} as Body['fores'], arms = {} as Body['arms'], calves = {} as Body['calves'], hands = {} as Body['hands'];
   const half: P[] = [[nk * .95, 56], [nk, 67], [nk + 5, 74], [sh * .62, 80], [sh * .95, 85], [sh, 96], [lat, 112], [lat, 125], [lat * .95, 141], [wa + (lat - wa) * .38, 158], [wa, 175],
     [wa + (hip - wa) * .2, 187], [wa + (hip - wa) * .75, 200], [hip, 213], [hip * .9, 226], [4, 226]];
-  base.push([...half, ...mirror(half).reverse()]);
+  const soft: P[] = [[nk * .9, 56], [nk * .94, 68], [nk + 4, 76], [sh * .62, 81], [sh * .93, 86], [sh * .96, 97], [lat * .98, 111], [lat * 1.03, 124], [lat * .96, 138], [wa + (lat - wa) * .32, 153], [wa, 170],
+    [wa + (hip - wa) * .22, 183], [wa + (hip - wa) * .68, 197], [hip * .97, 211], [hip, 222], [hip * .9, 234], [4, 230]];
+  const trunk = female ? soft : half; base.push([...trunk, ...mirror(trunk).reverse()]);
   const a = arm / 2;
   for (const side of SIDES) {
     const [up, fo] = side === 1 ? right : left;
     const S: P = [side * (sh - a * .25), 92]; const u = dir(up, female ? 60 : 63); const E: P = [S[0] + side * u[0], S[1] + u[1]];
     const w = dir(fo, female ? 53 : 56); const W: P = [E[0] + side * w[0], E[1] + w[1]]; const h = dir(fo, 20);
-    const upper = new Limb(S, E, scaled(ARM, a), side), fore = new Limb(E, W, scaled(FORE, a), side), hand = new Limb(W, [W[0] + side * h[0], W[1] + h[1]], [[0, 1, 1], [1, 1, 1]], side);
-    base.push(upper.outline(), fore.outline()); arms[side] = upper; hands[side] = { limb: hand, r: a * .3 + 3.6, at: hand.at(0, .62) };
-    muscles.push(...UPPER_MUSCLES.map((m) => upper.map(m)), ...FORE_MUSCLES.map((m) => fore.map(m)));
+    const upper = new Limb(S, E, scaled(female ? ARM_F : ARM, a), side), fore = new Limb(E, W, scaled(female ? FORE_F : FORE, a), side), hand = new Limb(W, [W[0] + side * h[0], W[1] + h[1]], [[0, 1, 1], [1, 1, 1]], side);
+    base.push(upper.outline(), fore.outline()); arms[side] = upper; fores[side] = fore; hands[side] = { limb: hand, r: a * .3 + 3.6, at: hand.at(0, .62) };
+    if (!female) muscles.push(...UPPER_MUSCLES.map((m) => upper.map(m)), ...FORE_MUSCLES.map((m) => fore.map(m)));
   }
   const T = th / 2, cx = Math.max(T * .96, hip - T * 1.03), c = calf / 2, k = T * .62;
-  const CALF: Row[] = [[-.08, k * .7, k * .7], [0, k * .94, k * .97], [.07, k * .93, k * .96], [.2, c * 1.12, c], [.34, c * 1.18, c * 1.16], [.5, c * .95, c * .98], [.7, c * .62, c * .6], [.88, c * .44, c * .43], [1.02, c * .5, c * .52]];
+  const CALF: Row[] = [[-.08, k * (female ? .88 : .7), k * (female ? .9 : .7)], [0, k * .94, k * .97], [.07, k * .93, k * .96], [.2, c * (female ? 1.02 : 1.12), c], [.34, c * (female ? 1.06 : 1.18), c * (female ? 1.08 : 1.16)], [.5, c * .95, c * .98], [.7, c * .62, c * .6], [.88, c * .44, c * .43], [1.02, c * .5, c * .52]];
   for (const side of SIDES) {
     const K: P = [side * (cx + 4), 301], B: P = [side * (cx + 7), 379];
-    const thigh = new Limb([side * cx, 208], K, scaled(THIGH, T), side), low = new Limb(K, B, CALF, side); calves[side] = low;
+    const thigh = new Limb([side * cx, 208], K, scaled(female ? THIGH_F : THIGH, T), side), low = new Limb(K, B, CALF, side); calves[side] = low; thighs[side] = thigh;
     const foot: P[] = [[-c * .5, -6], [-c * .62, 4], [-c * .6, 12], [-2, 16], [6, 17], [13, 16], [15, 12], [10, 5], [c * .52, -5]];
     base.push(thigh.outline(), low.outline(), foot.map(([x, y]): P => [B[0] + side * x, B[1] + y]));
-    muscles.push(...THIGH_MUSCLES.map((m) => thigh.map(m)), ...CALF_MUSCLES.map((m) => low.map(m)));
+    if (!female) muscles.push(...THIGH_MUSCLES.map((m) => thigh.map(m)), ...CALF_MUSCLES.map((m) => low.map(m)));
   }
+  if (female) return { ...shape, female, base, muscles, thighs, fores, arms, calves, hands };
   const both = (p: P[]) => muscles.push(p, mirror(p));
   both([[nk * .2, 71], [nk * .9, 60], [nk * .95, 68], [nk * .5, 78], [1.6, 83]]);
   both([[nk + 1, 70], [nk + 6, 76], [sh * .66, 82], [sh * .6, 85], [nk + 2, 83], [nk * .7, 80]]);
-  const ab = wa * (female ? .44 : .46);
-  if (female) {
-    both([[1.4, 90], [sh * .4, 87], [sh * .74, 89], [sh * .76, 100], [lat * .7, 108], [1.4, 112]]);
-    both([[lat * .52, 139], [lat * .86, 139], [lat * .8, 147], [wa * .98, 153], [wa * .62, 152]]);
-    both([[1, 140], [ab, 141], [ab * 1.08, 157], [ab, 174], [ab * .7, 186], [1, 190]]);
-  } else {
+  const ab = wa * .46;
     both([[1.4, 91], [sh * .32, 87.5], [sh * .62, 88], [sh * .76, 97], [sh * .8, 110], [lat * .8, 120], [lat * .5, 127.5], [lat * .22, 127.5], [1.4, 121]]); // pectoral
     both([[1.3, 131], [ab * .6, 131], [ab * 1.05, 134], [ab * 1.05, 143], [ab * .6, 145], [1.3, 144.5]]); // abdomen
     both([[1.3, 147.5], [ab * .6, 148], [ab * 1.08, 146.5], [ab * 1.06, 157], [ab * .6, 159.5], [1.3, 159]]);
@@ -148,10 +152,9 @@ function buildBody(sex: FormSex, shape: FigureShape, left: Pose, right: Pose): B
     const side: Row[] = [[125, lat, 0], [141, lat * .95, 0], [158, wa + (lat - wa) * .38, 0], [175, wa, 0]];
     for (let j = 0; j < 3; j++) { const y = 130 + j * 8.5, e = widthAt(side, y + 4)[0]; both([[e * .62, y + 3], [e * .78, y - 1], [e * .9, y + 1], [e * .88, y + 5], [e * .72, y + 8]]); }
     both([[lat * .97, 115], [lat * .965, 126], [lat * .93, 140], [lat * .89, 128], [lat * .86, 119]]); // dorsal
-  }
   both([[wa * .62, 156], [wa * .93, 157], [wa * .9, 172], [wa * .95, 184], [wa + (hip - wa) * .45, 195], [wa * .72, 191], [wa * .6, 176]]);
   both([[1.3, 178.5], [ab * .9, 179], [wa * .62, 194], [wa * .5, 206], [1.3, 214]]);
-  return { ...shape, female, base, muscles, arms, calves, hands };
+  return { ...shape, female, base, muscles, thighs, fores, arms, calves, hands };
 }
 
 /** Junta los trazos del dibujo. */
@@ -161,6 +164,46 @@ class Pen {
   fill(d: string | readonly P[], color = 'url(#m)', extra = '') { this.out.push(`<path d="${typeof d === 'string' ? d : curve(d)}" fill="${color}"${extra}/>`); }
   line(d: string | readonly P[], w: number, color: string) { this.out.push(`<path d="${typeof d === 'string' ? d : curve(d, false)}" fill="none" stroke="${color}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`); }
   group(x: number, y: number, draw: () => void) { this.out.push(`<g transform="translate(${f1(x)} ${f1(y)})">`); draw(); this.out.push('</g>'); }
+}
+
+/** Cuerpo de mujer: luz y sombra suaves en lugar de músculos separados. La luz entra por la izquierda. */
+function softBody(s: Pen, b: Body) {
+  const { p } = s; const { sh, lat, wa, hip } = b;
+  const shade = (d: string | readonly P[], o = .5) => s.fill(d, p.d, ` fill-opacity="${o}"`);
+  const light = (d: string | readonly P[], o = .5) => s.fill(d, p.l, ` fill-opacity="${o}"`);
+  const limb = (l: Limb, v0: number, v1: number, o = .45) => {
+    const q = l.side, m = (v0 + v1) / 2; const at = (k: number) => v0 + (v1 - v0) * k; // q orienta el lado de la sombra
+    shade(l.map([[q * .99, at(0)], [q * .99, at(.3)], [q * .99, at(.6)], [q * .97, at(1)], [q * .5, at(.8)], [q * .42, m], [q * .55, at(.2)]]), o);
+    light(l.map([[-q * .3, at(.08)], [-q * .08, at(.3)], [-q * .1, at(.65)], [-q * .32, at(.9)], [-q * .52, at(.6)], [-q * .55, at(.3)]]), .36);
+  };
+  for (const q of SIDES) { limb(b.thighs[q], .06, .86); limb(b.calves[q], .06, .8); limb(b.arms[q], .02, .92, .4); limb(b.fores[q], .04, .92, .4); }
+  // costado en sombra, pecho alto y vientre con luz
+  shade([[lat * .98, 128], [lat * .93, 140], [wa + (lat - wa) * .3, 154], [wa * .99, 170], [wa + (hip - wa) * .24, 184], [hip * .9, 206], [hip * .62, 200], [wa * .66, 182], [wa * .62, 164], [lat * .6, 144]], .42);
+  light([[-lat * .56, 144], [-wa * .3, 148], [-wa * .26, 162], [-wa * .34, 178], [-wa * .56, 182], [-wa * .7, 166]], .32);
+  light([[-sh * .74, 88.5], [-sh * .4, 88.5], [-sh * .16, 91], [-sh * .36, 95], [-sh * .66, 95]], .32);
+  for (const q of SIDES) {
+    s.line(t`M${q * 3} 86C${q * sh * .25} 83.5 ${q * sh * .5} 85 ${q * sh * .74} 83`, 1.5, p.d); // clavículas
+    s.line(t`M${q * wa * .42} 145C${q * wa * .5} 156 ${q * wa * .44} 166 ${q * wa * .46} 174`, 1.2, p.d); // abdomen firme, apenas marcado
+    s.line(t`M${q * hip * .78} 199C${q * hip * .56} 206 ${q * hip * .34} 214 ${q * hip * .2} 222`, 1.3, p.d);
+    const k = b.thighs[q]; s.line([k.at(-.42, .95), k.at(0, .985), k.at(.42, .95)], 1.3, p.d); // rodilla
+  }
+  s.line('M0 145V166', 1.1, p.d); s.fill('M0 170.6a1.5 2.3 0 1 0 .1 0Z', p.b);
+  s.line(t`M${-wa * .42} 187C${-wa * .2} 191.5 ${wa * .2} 191.5 ${wa * .42} 187`, 1.2, p.d); // vientre natural
+  s.fill('M-7.4 62C-4 66.5 4 66.5 7.4 62L7.6 68C3 72.5 -3 72.5 -7.6 68Z', p.d, ' fill-opacity="0.7"');
+}
+
+/** Rostro de mujer: ojos más grandes, pestañas y labios. */
+function softFace(s: Pen) {
+  const { p } = s;
+  s.fill('M0 14C10 14 14 21 14 32C14 44 8 56 0 60C-8 56 -14 44 -14 32C-14 21 -10 14 0 14Z', p.s, ` stroke="${p.b}" stroke-width="1"`);
+  s.fill('M14 27C14 44 8 56 0 60C5 53 8.5 45 9 35Z', p.d, ' fill-opacity="0.45"');
+  for (const q of SIDES) {
+    s.line(t`M${q * 3.6} 31C${q * 6} 28.8 ${q * 9} 29 ${q * 11} 31`, 1.2, p.b);
+    s.fill(t`M${q * 3.6} 36.2C${q * 5.4} 33.4 ${q * 8.8} 33.4 ${q * 11} 35C${q * 9.4} 37.6 ${q * 5.8} 38.2 ${q * 3.6} 36.2Z`, p.b);
+    s.fill(t`M${q * 7.6} 35a.8 .8 0 1 0 .1 0Z`, p.l);
+  }
+  s.line('M.8 38L1.6 44C.8 45 -.8 45 -1.6 44.4', 1.1, p.b);
+  s.fill('M-4.4 50C-2.6 48.2 -1 48.2 0 49C1 48.2 2.6 48.2 4.4 50C2.6 53 -2.6 53 -4.4 50Z', p.b); s.line('M-3.6 50.1H3.6', .7, p.d);
 }
 
 function face(s: Pen, beard: boolean) {
@@ -183,8 +226,8 @@ function curls(s: Pen) {
     s.line(t`M${x - 2.6} ${y + 1.6}C${x - 3} ${y - 3} ${x + 3} ${y - 3} ${x + 2.4} ${y + .8}C${x + 1.6} ${y + 2.4} ${x - .4} ${y + 1.6} ${x} ${y}`, 1.5, s.p.m);
 }
 function hairBack(s: Pen) {
-  s.fill('M0 8C19 7 22 26 21 44C22 66 33 78 29 104C22 98 -22 98 -29 104C-33 78 -22 66 -21 44C-22 26 -19 7 0 8Z', s.p.b);
-  for (const q of SIDES) s.line(t`M${q * 17} 36C${q * 17} 60 ${q * 28} 76 ${q * 25} 98`, 1.6, s.p.d);
+  s.fill('M0 7C20 6 23 25 22 42C21 58 32 66 31 82C30 96 36 104 28 118C20 112 -20 112 -28 118C-36 104 -30 96 -31 82C-32 66 -21 58 -22 42C-23 25 -20 6 0 7Z', s.p.b);
+  for (const q of SIDES) s.line(t`M${q * 17.5} 34C${q * 16} 56 ${q * 28} 66 ${q * 26} 84C${q * 25} 96 ${q * 29} 102 ${q * 26} 112`, 1.6, s.p.d);
 }
 function hairFront(s: Pen) {
   s.fill('M0 9C13 8 18 19 15.4 38C14 29 9 22 1 18.5C-7 22 -14 29 -15.4 38C-18 19 -13 8 0 9Z', s.p.b);
@@ -333,7 +376,7 @@ export function figureSvg({ god, color = 'gold', body, ghost }: FigureOptions): 
   behind(s, god, b);
   for (const part of b.base) s.line(curve(part), 2.6, p.b);
   for (const part of b.base) s.fill(part, b.female ? p.s : p.b);
-  for (const m of b.muscles) s.fill(m);
+  if (b.female) softBody(s, b); else for (const m of b.muscles) s.fill(m);
   if (!b.female) { for (const q of SIDES) s.fill(t`M${q * b.lat * .55 - 1.5} 120a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0 -3.4 0Z`, p.b); s.fill('M0 168.4a1.5 2.2 0 1 0 .1 0Z', p.k); }
   const laced = god !== 'hercules' && god !== 'poseidon' && god !== 'afrodita';
   for (const q of SIDES) { // sandalias
@@ -348,7 +391,7 @@ export function figureSvg({ god, color = 'gold', body, ghost }: FigureOptions): 
   else if (b.female) kilt(s, b, 242, false, 6);
   else loincloth(s, b);
   if (b.female) sportTop(s, b, god === 'atenea' || god === 'hercules' || god === 'poseidon' || god === 'hermes' ? 2 : god === 'afrodita' ? 0 : 1);
-  face(s, !b.female && (god === 'hercules' || god === 'poseidon'));
+  if (b.female) softFace(s); else face(s, god === 'hercules' || god === 'poseidon');
   if (b.female) { if (god !== 'atenea' && god !== 'hermes') hairFront(s); } else if (god !== 'hermes') curls(s);
   headgear(s, god, b); props(s, god, b);
   if (ghost) {

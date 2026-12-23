@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { GODS, godById } from '@athlete/domain';
 import { figureSvg, godBody } from './figure';
-import { cleanName, duelCard, firstName, latestMeasures, myFigure, parsePrefs, rivalColor, type GreekPrefs } from './greek';
+import { cleanName, duelCard, duelScore, firstName, latestMeasures, myFigure, parsePrefs, rivalColor, type GreekPrefs } from './greek';
 import { cleanDuelCode } from './duelApi';
 import type { BodyMeasurement } from '@/data/trainingTypes';
 
@@ -51,6 +51,11 @@ test('figura propia: medidas más recientes, dios parecido y tarjeta sin centím
   const card = duelCard(prefs, f, { days: 96, streak: 21 });
   expect(Object.keys(card).sort()).toEqual(['color', 'days', 'god', 'name', 'parts', 'sex', 'shape', 'streak']);
 });
+test('marcador del duelo: un punto por renglón; los empates no suman', () => {
+  const a = duelCard(prefs, myFigure(m, prefs)!, { days: 96, streak: 21 }); const parts = { shoulders: .5, chest: 1, arm: 1, thigh: .4 };
+  expect(duelScore(a, { ...a, days: 131, parts })).toMatchObject({ me: 2, rival: 1, winner: 'me', rows: { arm: { winner: null }, days: { winner: 'rival' } } });
+  expect(duelScore(a, a)).toMatchObject({ me: 0, rival: 0, winner: null });
+});
 test('preferencias y textos se limpian', () => {
   expect(parsePrefs('no json')).toBeNull(); expect(parsePrefs('{"sex":"m"}')).toBeNull();
   expect(parsePrefs('{"adult":true,"sex":"f","goal":"zeus","color":"x"}')).toEqual({ adult: true, sex: 'f', goal: null, color: 'gold', name: '' });
@@ -80,8 +85,8 @@ test('duelo: crea el código y, al aceptarlo, muestra a los dos', async () => {
   await waitFor(() => screen.getByText('Crear código'));
   mockCall.mockImplementation(async (fn: string) => (fn === 'create_duel' ? open : fn === 'my_duel' ? { ...open, rival: { ...me, name: 'Ana', god: 'atenea', sex: 'f', days: 131 } } : null));
   await fireEvent.press(screen.getByText('Crear código'));
-  await waitFor(() => screen.getByText('Ana'));
-  expect(screen.getByText('Titán')).toBeTruthy(); expect(screen.getByText('Compartir imagen')).toBeTruthy();
+  await waitFor(() => screen.getByText('Va ganando'));
+  expect(screen.getByText('Atenea · Titán')).toBeTruthy(); expect(screen.getByLabelText('Ana va ganando 1 a 0')).toBeTruthy(); expect(screen.getByText('Gabo, ¿te vas a dejar?')).toBeTruthy(); expect(screen.getByText('Compartir imagen')).toBeTruthy();
 });
 test('duelo sin sesión: pide entrar', async () => {
   mockAuth = 'signed_out'; const screen = await render(<DuelScreen/>);

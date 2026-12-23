@@ -27,7 +27,7 @@ export const godById = (id: GodId) => GODS.find((g) => g.id === id)!;
 const REF: Record<FormSex, readonly number[]> = { m: [175, 118, 100, 84, 97, 33, 56, 37], f: [162, 101, 90, 72, 97, 27.5, 56, 35.5] };
 const BASE: Record<FormSex, FigureShape> = {
   m: { sh: 46, lat: 37.5, wa: 27.5, hip: 30, arm: 19, th: 31, calf: 22 },
-  f: { sh: 36.5, lat: 28.5, wa: 22, hip: 33.5, arm: 14.6, th: 34.5, calf: 22.5 },
+  f: { sh: 35, lat: 27, wa: 21.5, hip: 34.5, arm: 13.6, th: 36, calf: 22.5 },
 };
 /** Rangos posibles de cada medida (cm): fuera de esto es un error de dedo. */
 export const FORM_RANGES: Record<keyof FormMeasures, readonly [number, number]> = {

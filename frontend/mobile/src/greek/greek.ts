@@ -57,5 +57,19 @@ export function duelCard(prefs: GreekPrefs, f: MyFigure, totals: { days: number;
   return { name: prefs.name || 'Atleta', god: f.god, color: prefs.color, sex: prefs.sex, shape: f.shape, parts: Object.fromEntries(f.parts.map((p) => [p.part, p.value])) as Record<FormPart, number>, ...totals };
 }
 export const DUEL_PARTS: ReadonlyArray<readonly [FormPart, string]> = [['shoulders', 'Hombros'], ['arm', 'Brazos'], ['thigh', 'Pierna']];
+export type DuelRow = { key: string; me: number; rival: number; winner: 'me' | 'rival' | null };
+export type DuelScore = { rows: Record<string, DuelRow>; me: number; rival: number; winner: 'me' | 'rival' | null };
+/**
+ * Quién va ganando: un punto por racha, días entrenados, hombros, brazos y pierna. El cuerpo se mide contra la meta de
+ * cada quien, así compiten parejo dos cuerpos distintos. El nivel no da punto: ya sale de los días. Empate = sin punto.
+ */
+export function duelScore(me: DuelCard, rival: DuelCard): DuelScore {
+  const pairs: Array<[string, number, number]> = [['streak', me.streak, rival.streak], ['days', me.days, rival.days], ...DUEL_PARTS.map(([p]): [string, number, number] => [p, me.parts[p], rival.parts[p]])];
+  const rows = Object.fromEntries(pairs.map(([key, a, b]): [string, DuelRow] => [key, { key, me: a, rival: b, winner: a > b ? 'me' : b > a ? 'rival' : null }]));
+  const count = (w: 'me' | 'rival') => Object.values(rows).filter((r) => r.winner === w).length;
+  const [a, b] = [count('me'), count('rival')];
+  return { rows, me: a, rival: b, winner: a > b ? 'me' : b > a ? 'rival' : null };
+}
+
 /** Colores del duelo: si los dos eligieron el mismo, el rival cambia para que se distingan. */
 export const rivalColor = (me: FigureColor, rival: FigureColor): FigureColor => (me !== rival ? rival : me === 'blue' ? 'gold' : 'blue');
