@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { cardioCard, cardioOverlay, featuredBlock, sessionCard, sessionOverlay, weekCard, wodCard, zigzagPoints } from './shareData';
+import { achievementOverlay, recordAchievement, streakAchievement, cardioCard, cardioOverlay, featuredBlock, sessionCard, sessionOverlay, weekCard, wodCard, zigzagPoints } from './shareData';
 import type { Exercise, WorkoutDetail } from '@/data/trainingTypes';
 
 const mockCapture = jest.fn().mockResolvedValue('file:///tmp/card.png');
@@ -59,13 +59,33 @@ test('tarjeta de cardio y de semana', () => {
   expect(w.stats).toEqual([['sesiones', '2 / 3'], ['nadé', '1.4 km'], ['fuerza', '18 series'], ['carga', '900']]);
 });
 
+const streak = (current: number, best = current) => ({ days: { current, best, todayDone: true, atRisk: false, daysSinceLast: 0 }, weeks: null, programName: null });
+const pr = { exerciseId: 'bench', exerciseName: 'Press de banca', weightKg: 92.5, reps: 3, measuredAt: '2026-12-20T12:00:00.000Z', e1rm: { valueKg: 101.75, weightKg: 92.5, reps: 3, localDate: '2026-12-20' } };
+
+test('logro de racha: sin racha no hay nada que compartir; en una meta lo celebra y en medio llena el anillo', () => {
+  expect(streakAchievement(streak(0, 9))).toBeNull();
+  expect(streakAchievement(streak(7))).toMatchObject({ big: '7', tag: '¡META CUMPLIDA!', title: '¡Llegué a 7 días!', progress: 1 });
+  expect(streakAchievement(streak(5, 12))).toMatchObject({ big: '5', unit: 'días de racha', tag: 'MI RACHA', progress: 0.5, stats: [['mi mejor racha', '12 días'], ['siguiente meta', '7 días']] });
+  expect(streakAchievement(streak(1))!.unit).toBe('día de racha');
+  expect(achievementOverlay(streakAchievement(streak(5, 12))!).stats).toEqual([['Racha', '5 días'], ['Mi mejor racha', '12 días'], ['Siguiente meta', '7 días']]);
+});
+
+test('logro de récord: peso real, repeticiones y el 1RM marcado como estimado', () => {
+  const d = recordAchievement(pr);
+  expect(d).toMatchObject({ big: '92.5', unit: 'kg', title: 'Press de banca', tag: 'RÉCORD PERSONAL', stats: [['repeticiones', '3'], ['1RM estimado', '102 kg']] });
+  expect(recordAchievement({ ...pr, reps: null, e1rm: null }).stats).toEqual([]);
+  expect(achievementOverlay(d).stats[0]).toEqual(['Récord', '92.5 kg']);
+});
+
+let mockParams = { kind: 'session', id: 's1' };
 const mockRepository = {
+  getStreak: jest.fn().mockImplementation(async () => streak(30)), getProgress: jest.fn().mockImplementation(async () => ({ records: [pr] })),
   getWorkout: jest.fn().mockResolvedValue(detail), searchExercises: jest.fn().mockResolvedValue([...catalog.values()]),
   previousBlockResult: jest.fn().mockResolvedValue({ roundsCompleted: 5, extraReps: 0, durationSeconds: 900 }), listPrograms: jest.fn().mockResolvedValue([]),
 };
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
-  return { useRouter: () => ({ back: jest.fn(), push: jest.fn() }), useLocalSearchParams: () => ({ kind: 'session', id: 's1' }), useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
+  return { useRouter: () => ({ back: jest.fn(), push: jest.fn() }), useLocalSearchParams: () => mockParams, useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
 });
 jest.mock('@/data/MobileTrainingContext', () => ({ useTrainingRepository: () => mockRepository }));
 jest.mock('expo-image-picker', () => ({}));
@@ -81,4 +101,20 @@ test('pantalla de compartir: "Con tu foto" primero (datos y portada ATHLETE) y c
   await fireEvent.press(screen.getByText('Compartir imagen'));
   await waitFor(() => expect(mockShare).toHaveBeenCalledWith('file:///tmp/card.png', expect.objectContaining({ mimeType: 'image/png' })));
   expect(mockCapture.mock.calls[0][1]).toMatchObject({ format: 'png', width: 1080, height: 1920 });
+});
+
+test('compartir racha y récord: tarjeta propia; un ejercicio sin récord lo dice', async () => {
+  mockParams = { kind: 'streak', id: 'now' };
+  const a = await render(<ShareScreen/>);
+  await waitFor(() => expect(a.getByText('¡Llegué a 30 días!')).toBeTruthy());
+  await fireEvent.press(a.getByText('Compartir imagen'));
+  await waitFor(() => expect(mockShare).toHaveBeenCalled());
+  await a.unmount();
+  mockParams = { kind: 'record', id: 'bench' };
+  const b = await render(<ShareScreen/>);
+  await waitFor(() => expect(b.getByText('Press de banca')).toBeTruthy());
+  await b.unmount();
+  mockParams = { kind: 'record', id: 'otro' };
+  const c = await render(<ShareScreen/>);
+  await waitFor(() => expect(c.getByText(/no hay un récord/)).toBeTruthy());
 });

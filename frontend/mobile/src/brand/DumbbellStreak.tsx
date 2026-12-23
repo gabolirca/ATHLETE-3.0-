@@ -26,7 +26,7 @@ function useReduceMotion(): boolean | null {
 }
 
 /** La mancuerna hexagonal (viewBox 64×64), de lado. `uid` evita choques de ids de degradado entre varias en pantalla. */
-function HexDumbbell({ lit, uid }: { lit: boolean; uid: string }) {
+export function HexDumbbell({ lit, uid }: { lit: boolean; uid: string }) {
   const off = colors.secondary;
   return <>
     <Defs>

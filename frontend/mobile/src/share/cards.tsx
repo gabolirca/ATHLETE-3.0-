@@ -2,7 +2,8 @@ import { forwardRef, type ComponentRef, type PropsWithChildren } from 'react';
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { BRAND, LOCKUP_RATIO } from '@/brand/assets';
 import Svg, { Circle, Polyline } from 'react-native-svg';
-import { zigzagPoints, type CardioCardData, type OverlayData, type SessionCardData, type WeekCardData, type WodCardData } from './shareData';
+import { HexDumbbell } from '@/brand/DumbbellStreak';
+import { zigzagPoints, type AchievementData, type CardioCardData, type OverlayData, type SessionCardData, type WeekCardData, type WodCardData } from './shareData';
 
 /** Tamaño en pantalla; se exporta a 1080 × 1920 (historia de Instagram). */
 export const CARD_W = 300;
@@ -101,6 +102,36 @@ export const WeekCard = forwardRef<CardRef, { data: WeekCardData }>(({ data }, r
   </Frame>);
 WeekCard.displayName = 'WeekCard';
 
+const FIRE = '#FF7A1A';
+
+/** D · Logro: racha (mancuerna con su anillo) o récord personal, con el número gigante al centro. */
+export const AchievementCard = forwardRef<CardRef, { data: AchievementData }>(({ data }, ref) => {
+  const color = data.kind === 'streak' ? FIRE : C.amber;
+  const r = 27; const c = 2 * Math.PI * r;
+  return <Frame ref={ref} tag={data.tag} tagColor={color}>
+    <View style={s.flex}/>
+    <View style={s.center}>
+      <View style={s.medal}>
+        <Svg width={150} height={150} viewBox="0 0 64 64" style={s.medalLayer}>
+          <Circle cx={32} cy={32} r={r} fill={color} opacity={0.14}/>
+          <Circle cx={32} cy={32} r={r} fill="none" stroke={C.line} strokeWidth={4}/>
+          <Circle cx={32} cy={32} r={r} fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" strokeDasharray={`${(data.progress ?? 1) * c} ${c}`} transform="rotate(-90 32 32)"/>
+        </Svg>
+        {data.kind === 'streak'
+          ? <View style={{ transform: [{ rotate: '-28deg' }] }}><Svg width={94} height={94} viewBox="0 0 64 64"><HexDumbbell lit uid="share"/></Svg></View>
+          : <Text style={s.trophy}>🏆</Text>}
+      </View>
+      <Text style={[s.achievement, { color }]} numberOfLines={1} adjustsFontSizeToFit>{data.big}{data.kind === 'record' ? <Text style={s.achievementKg}> kg</Text> : null}</Text>
+      {data.kind === 'streak' ? <Text style={s.achievementUnit}>{data.unit}</Text> : null}
+      <Text style={s.achievementTitle} numberOfLines={2}>{data.title}</Text>
+    </View>
+    <View style={s.flex}/>
+    <View style={s.grid}>{data.stats.map(([l, v]) => <Stat key={l} label={l} value={v}/>)}</View>
+    <Text style={s.small}>{data.date}</Text>
+  </Frame>;
+});
+AchievementCard.displayName = 'AchievementCard';
+
 /** La "ruta" de la sesión: el volumen de cada serie en una línea roja en zigzag (como el mapa de Strava). */
 function SessionLine({ values, width, height }: { values: number[]; width: number; height: number }) {
   const points = zigzagPoints(values, width, height, 6);
@@ -175,5 +206,9 @@ const s = StyleSheet.create({
   delta: { alignSelf: 'flex-start', backgroundColor: '#12291F', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }, deltaText: { color: C.green, fontSize: 12, fontWeight: '800' },
   recipe: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8, gap: 2 }, recipeLine: { color: '#C9CFDA', fontSize: 13, lineHeight: 19 },
   week: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', minHeight: 120 }, dayCol: { flex: 1, gap: 3, alignItems: 'stretch' },
+  center: { alignItems: 'center', gap: 4 }, medal: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  medalLayer: { position: 'absolute' }, trophy: { fontSize: 62 },
+  achievement: { fontSize: 84, lineHeight: 90, fontWeight: '900' }, achievementKg: { fontSize: 30, fontWeight: '800' },
+  achievementUnit: { color: C.text, fontSize: 18, fontWeight: '800' }, achievementTitle: { color: C.text, fontSize: 19, lineHeight: 24, fontWeight: '800', textAlign: 'center', marginTop: 4 },
   streak: { color: C.green, fontSize: 13, fontWeight: '800' },
 });

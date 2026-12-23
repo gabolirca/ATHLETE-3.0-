@@ -12,8 +12,8 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import { BRAND } from '@/brand/assets';
-import { CardioCard, PhotoCard, SessionCard, StickerCard, WeekCard, WodCard, CARD_H, CARD_W, type CardRef } from '@/share/cards';
-import { cardioCard, cardioOverlay, featuredBlock, sessionCard, sessionOverlay, weekCard, wodCard, type CardioCardData, type OverlayData, type SessionCardData, type WeekCardData, type WodCardData } from '@/share/shareData';
+import { AchievementCard, CardioCard, PhotoCard, SessionCard, StickerCard, WeekCard, WodCard, CARD_H, CARD_W, type CardRef } from '@/share/cards';
+import { achievementOverlay, cardioCard, cardioOverlay, featuredBlock, recordAchievement, streakAchievement, sessionCard, sessionOverlay, weekCard, wodCard, type AchievementData, type CardioCardData, type OverlayData, type SessionCardData, type WeekCardData, type WodCardData } from '@/share/shareData';
 import { effectiveDistance, weekStartOf } from '@athlete/domain';
 import { localDateOfDevice } from '@/lib/localDate';
 import { colors, themed } from '@/theme/colors';
@@ -24,7 +24,8 @@ type Variant =
   | { key: 'session'; label: string; data: SessionCardData }
   | { key: 'cardio'; label: string; data: CardioCardData }
   | { key: 'wod'; label: string; data: WodCardData }
-  | { key: 'week'; label: string; data: WeekCardData };
+  | { key: 'week'; label: string; data: WeekCardData }
+  | { key: 'achievement'; label: string; data: AchievementData };
 
 /**
  * Compartir (historia 9:16), estilo Strava: "Con tu foto" (tu foto o la portada de ATHLETE con los datos encima),
@@ -66,6 +67,12 @@ export default function ShareScreen() {
           out.push({ key: 'photo', label: 'Con tu foto', data: cardioOverlay(data) }, { key: 'sticker', label: 'Sticker', data: cardioOverlay(data) }, { key: 'cardio', label: 'Resumen', data });
         }
       }
+      if (kind === 'streak' || kind === 'record') {
+        // Racha: la de este momento. Récord: el PR vigente del ejercicio (id = exerciseId).
+        const record = kind === 'record' ? (await repository.getProgress()).records.find((r) => r.exerciseId === id) : undefined;
+        const data = kind === 'streak' ? streakAchievement(await repository.getStreak()) : record ? recordAchievement(record) : null;
+        if (data) out.push({ key: 'achievement', label: kind === 'streak' ? 'Mi racha' : 'Mi récord', data }, { key: 'photo', label: 'Con tu foto', data: achievementOverlay(data) }, { key: 'sticker', label: 'Sticker', data: achievementOverlay(data) });
+      }
       if (kind === 'week' || kind === 'session' || kind === 'cardio') {
         const programs = await repository.listPrograms().catch(() => []);
         const program = kind === 'week' ? programs.find((p) => p.id === id) : programs[0];
@@ -101,13 +108,13 @@ export default function ShareScreen() {
     try {
       const uri = await captureRef(ref as never, sticker ? { format: 'png', quality: 1, width: 1080, result: 'tmpfile' } : { format: 'png', quality: 1, width: 1080, height: 1920, result: 'tmpfile' });
       if (!(await Sharing.isAvailableAsync())) { setError('Compartir no está disponible en este dispositivo.'); return; }
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Compartir entrenamiento', UTI: 'public.png' });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Compartir', UTI: 'public.png' });
     } catch { setError('No se pudo crear la imagen. Intenta de nuevo.'); }
     finally { setBusy(false); }
   }
 
   if (variants === null) return <Screen><Title>Compartir</Title></Screen>;
-  if (!variants.length) return <Screen><Title>Compartir</Title><EmptyState title="Nada que compartir" detail="No encontramos este entrenamiento." action="Volver" onAction={() => router.back()}/></Screen>;
+  if (!variants.length) return <Screen><Title>Compartir</Title><EmptyState title="Nada que compartir" detail={kind === 'streak' ? 'Entrena hoy para empezar tu racha y compártela.' : kind === 'record' ? 'Todavía no hay un récord con peso en este ejercicio.' : 'No encontramos este entrenamiento.'} action="Volver" onAction={() => router.back()}/></Screen>;
   const v = variants[Math.min(selected, variants.length - 1)]!;
   const shownPhoto = photo ?? BRAND.cover;
   return <Screen>
@@ -118,7 +125,8 @@ export default function ShareScreen() {
         : v.key === 'sticker' ? <View style={s.stickerStage}><StickerCard ref={ref} data={v.data} place={place}/></View>
         : v.key === 'session' ? <SessionCard ref={ref} data={v.data}/>
         : v.key === 'wod' ? <WodCard ref={ref} data={v.data}/>
-        : v.key === 'week' ? <WeekCard ref={ref} data={v.data}/> : <CardioCard ref={ref} data={v.data}/>}
+        : v.key === 'week' ? <WeekCard ref={ref} data={v.data}/>
+        : v.key === 'achievement' ? <AchievementCard ref={ref} data={v.data}/> : <CardioCard ref={ref} data={v.data}/>}
     </View>
     {v.key === 'photo' ? <View style={s.pickRow}>
       <PickButton icon="camera" label="Tomar foto" onPress={() => void pick('camera')}/>

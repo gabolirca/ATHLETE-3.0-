@@ -1,9 +1,10 @@
 import { formatDuration, isEffectiveSet, weeklySetsByMuscle, type SessionScore } from '@athlete/domain';
-import type { CardioEntry, Exercise, Program, ProgramWeekStatus, WorkoutBlock, WorkoutDetail } from '@/data/trainingTypes';
+import type { CardioEntry, Exercise, ExerciseRecord, Program, ProgramWeekStatus, StreakSummary, WorkoutBlock, WorkoutDetail } from '@/data/trainingTypes';
 import { activityLabel, describeCardio, type UnitSystem } from '@/cardio/cardioForm';
 import { formatBlock, formatPrescription } from '@/program/format';
 import { blockResultText, clock } from '@/workout/blocks';
 import { workoutScore } from '@/workout/coach';
+import { nextMilestone } from '@/brand/DumbbellStreak';
 
 /**
  * Datos de las tarjetas para compartir (tipo Strava). Una sesión de gym no tiene mapa: su "huella" es la calificación y los
@@ -140,6 +141,41 @@ export function cardioOverlay(d: CardioCardData): OverlayData {
   const stats: Array<[string, string]> = [[d.unit === 'min' ? 'Tiempo' : 'Distancia', `${d.big} ${d.unit}`]];
   for (const [l, v] of d.stats) if (l !== 'carga' && stats.length < 4) stats.push([l[0]!.toUpperCase() + l.slice(1), v]);
   return { title: d.title, date: d.date, stats, curve: [], record: null };
+}
+
+/** Logro para presumir: la racha actual o el récord (PR) de un ejercicio. Siempre son datos reales del momento. */
+export type AchievementData = {
+  kind: 'streak' | 'record'; tag: string; big: string; unit: string; title: string; date: string; stats: Array<[string, string]>;
+  /** Solo la racha: avance (0 a 1) hacia la siguiente meta, para el anillo. */
+  progress: number | null;
+};
+
+const days = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
+const kg = (n: number) => String(Math.round(n * 100) / 100);
+
+/** null sin racha: no hay nada que presumir todavía. */
+export function streakAchievement(streak: StreakSummary, now = new Date()): AchievementData | null {
+  const n = streak.days.current;
+  if (n < 1) return null;
+  const m = nextMilestone(n);
+  const reached = m.prev === n;
+  const stats: Array<[string, string]> = [[streak.days.best > n ? 'mi mejor racha' : 'mejor racha', streak.days.best > n ? days(streak.days.best) : '¡esta!'], ['siguiente meta', days(m.target)]];
+  if (streak.weeks && streak.weeks.current > 0) stats.push(['semanas cumplidas', String(streak.weeks.current)]);
+  return { kind: 'streak', tag: reached ? '¡META CUMPLIDA!' : 'MI RACHA', big: String(n), unit: n === 1 ? 'día de racha' : 'días de racha',
+    title: reached ? `¡Llegué a ${days(n)}!` : 'Sin soltar la racha', date: date(now.toISOString()), stats, progress: reached ? 1 : m.progress };
+}
+
+export function recordAchievement(r: ExerciseRecord): AchievementData {
+  const stats: Array<[string, string]> = [];
+  if (r.reps !== null) stats.push(['repeticiones', String(r.reps)]);
+  if (r.e1rm) stats.push(['1RM estimado', `${Math.round(r.e1rm.valueKg * 2) / 2} kg`]);
+  return { kind: 'record', tag: 'RÉCORD PERSONAL', big: kg(r.weightKg), unit: 'kg', title: r.exerciseName, date: date(r.measuredAt), stats, progress: null };
+}
+
+export function achievementOverlay(d: AchievementData): OverlayData {
+  const cap = (l: string) => l[0]!.toUpperCase() + l.slice(1);
+  const main: [string, string] = d.kind === 'streak' ? ['Racha', days(Number(d.big))] : ['Récord', `${d.big} kg`];
+  return { title: d.title, date: d.date, stats: [main, ...d.stats.slice(0, 2).map(([l, v]): [string, string] => [cap(l), v])], curve: [], record: null };
 }
 
 /** Puntos de la línea en zigzag (SVG polyline) dentro de w × h. Menos de 2 valores: sin línea. */
