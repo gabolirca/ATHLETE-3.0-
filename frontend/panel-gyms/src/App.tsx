@@ -20,6 +20,7 @@ const PlatformHomePage = lazy(() => import('./pages/PlatformHomePage').then((m) 
 const RoutineLibraryPage = lazy(() => import('./pages/RoutineLibraryPage').then((m) => ({ default: m.RoutineLibraryPage })));
 const TeamPage = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.TeamPage })));
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const NoticesPage = lazy(() => import('./pages/NoticesPage').then((m) => ({ default: m.NoticesPage })));
 const CodesPage = lazy(() => import('./pages/CodesPage').then((m) => ({ default: m.CodesPage })));
 
 
@@ -171,6 +172,7 @@ export function App() {
       {section === 'nutriologo' && (g ? <NutritionPage gymId={g.gymId} /> : pickGym)}
       {section === 'biblioteca' && <RoutineLibraryPage />}
       {section === 'codigos' && user.isPlatformAdmin && <CodesPage />}
+      {section === 'avisos' && user.isPlatformAdmin && <NoticesPage />}
       </Suspense>
     </Shell>
   );

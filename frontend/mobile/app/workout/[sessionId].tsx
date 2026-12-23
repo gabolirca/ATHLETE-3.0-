@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { cancelOpenWorkoutReminder, remindOpenWorkout } from '@/notifications/trainingReminder';
 import { DEFAULT_REST_SECONDS, RestTimerBar, RestTimerFullScreen, useRestTimer } from '@/components/RestTimer';
 import { useStrictRest } from '@/settings/devicePrefs';
 import { formatWeight, useWeightUnits, type WeightUnit } from '@/settings/weightUnits';
@@ -70,7 +71,7 @@ export default function WorkoutScreen() {
       durationMinutes = n;
     }
     setFinishing(true); setFinishError('');
-    try { await repository.finishWorkout(sessionId, { ...(durationMinutes ? { durationMinutes } : {}), sessionRpe }); router.replace(`/history/${sessionId}`); }
+    try { await repository.finishWorkout(sessionId, { ...(durationMinutes ? { durationMinutes } : {}), sessionRpe }); void cancelOpenWorkoutReminder(); router.replace(`/history/${sessionId}`); }
     catch (error) { setFinishError(error instanceof Error && error.message === 'WORKOUT_REQUIRES_RECORDED_SET' ? 'Registra al menos una serie con peso o repeticiones antes de finalizar.' : 'No pudimos finalizar la sesión. La información sigue guardada localmente.'); }
     finally { setFinishing(false); }
   }
@@ -137,6 +138,7 @@ export default function WorkoutScreen() {
             if (updated) setDetail(updated);
             if (active && exercise.loadType === 'time' && !timerStarted.current.has(set.id)) {
               timerStarted.current.add(set.id);
+              if (active && !isPastWorkout(detail!.workout.startedAt)) void remindOpenWorkout(sessionId);
               const finishedAll = updated ? workoutGuide(updated.exercises).allComplete : false;
               if (!finishedAll) timer.start(exercise.restSeconds ?? DEFAULT_REST_SECONDS, updated ? nextStepLabel(updated.exercises, exIndex) : `Siguiente: ${exercise.exerciseName}`);
             }
@@ -165,6 +167,7 @@ export default function WorkoutScreen() {
           // El descanso arranca una sola vez por serie: cuando una serie de trabajo ya tiene repeticiones.
           if (!values.isWarmup && values.reps !== null && !timerStarted.current.has(set.id)) {
             timerStarted.current.add(set.id);
+              if (active && !isPastWorkout(detail!.workout.startedAt)) void remindOpenWorkout(sessionId);
             const label = updated ? nextStepLabel(updated.exercises, exIndex) : `Siguiente: ${exercise.exerciseName}`;
             const finishedAll = updated ? workoutGuide(updated.exercises).allComplete : false;
             if (!finishedAll) timer.start(exercise.restSeconds ?? DEFAULT_REST_SECONDS, label);

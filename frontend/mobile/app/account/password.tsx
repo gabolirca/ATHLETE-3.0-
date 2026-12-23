@@ -9,6 +9,7 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
 import { useAccount } from '@/account/AccountProvider';
 import { colors, themed } from '@/theme/colors';
+import { getOnboardingDone } from '@/settings/devicePrefs';
 
 /** Reglas de la contraseña (las mismas que valida Supabase): 8+ caracteres, con letras y números. */
 export function passwordChecks(p: string) {
@@ -29,6 +30,12 @@ export default function PasswordScreen() {
   const valid = checks.length && checks.letters && checks.numbers;
   const title = mode === 'change' ? 'Cambiar contraseña' : mode === 'reset' ? 'Nueva contraseña' : 'Crea tu contraseña';
 
+  /** Al terminar: si es su primera vez en este teléfono, sigue la bienvenida; si no, regresa. */
+  async function finish() {
+    if (mode !== 'change' && !(await getOnboardingDone().catch(() => true))) { router.replace('/onboarding' as never); return; }
+    if (router.canGoBack()) router.back(); else router.replace('/');
+  }
+
   async function save() {
     if (busy) return;
     if (password !== confirm) { setError('Las contraseñas no coinciden.'); return; }
@@ -44,7 +51,7 @@ export default function PasswordScreen() {
     <Card>
       <Text style={s.text}>Tu contraseña quedó guardada. La próxima vez entras con tu correo y esta contraseña, sin esperar ningún correo.</Text>
       <Text style={s.text}>Para abrir la app más rápido puedes activar el bloqueo con Face ID / huella o un PIN de 6 dígitos en Ajustes.</Text>
-      <ActionButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>Continuar</ActionButton>
+      <ActionButton onPress={() => void finish()}>Continuar</ActionButton>
     </Card>
   </Screen>;
 
@@ -61,7 +68,7 @@ export default function PasswordScreen() {
       <AppInput key="pw2" label="Repite la contraseña" defaultValue={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="new-password" textContentType="newPassword" placeholder="Igual que arriba"/>
       {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
       <ActionButton onPress={() => void save()} loading={busy} disabled={!valid || confirm === ''}>Guardar contraseña</ActionButton>
-      {mode === 'create' ? <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={s.link}>Ahora no (la próxima vez entrarás con código)</Text></Pressable> : null}
+      {mode === 'create' ? <Pressable accessibilityRole="button" onPress={() => void finish()}><Text style={s.link}>Ahora no (la próxima vez entrarás con código)</Text></Pressable> : null}
     </Card>
   </Screen>;
 }

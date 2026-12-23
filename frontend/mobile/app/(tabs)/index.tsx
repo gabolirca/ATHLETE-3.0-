@@ -1,3 +1,4 @@
+import { takePendingPassword } from '@/account/pendingPassword';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -75,6 +76,9 @@ export default function HomeScreen() {
   // Primera vez en este teléfono: el asistente de bienvenida (una sola vez; después se repite desde el Perfil).
   useEffect(() => {
     if (!ready) return;
+    // Si acaba de entrar con código, primero crea su contraseña (y de ahí sigue a la bienvenida).
+    const pw = takePendingPassword();
+    if (pw) { router.push({ pathname: '/account/password', params: { mode: pw } } as never); return; }
     void getOnboardingDone().then((done) => { if (!done) router.push('/onboarding'); });
   }, [ready, router]);
 

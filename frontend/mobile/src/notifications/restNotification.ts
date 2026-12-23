@@ -14,7 +14,7 @@ export const APP_SOUND = 'discos.wav';
  * Android fija el sonido al CREAR el canal y ya no se puede cambiar: por eso los canales llevan versión.
  * Si algún día cambia el sonido, sube la versión (descanso-v3, avisos-v3) para que se creen de nuevo.
  */
-const ANDROID_CHANNEL = 'descanso-v2';
+export const ANDROID_CHANNEL = 'descanso-v2';
 /** Canal de los avisos push en Android (el servidor manda channelId 'avisos'; ver ensurePushChannel). */
 export const PUSH_CHANNEL = 'avisos';
 const REST_KIND = 'rest-end';
@@ -29,6 +29,7 @@ let channelReady = false;
  * en pantalla); un aviso push (mensaje, rutina, cita) se muestra como banner; lo demás, nada.
  */
 export function foregroundBehavior(data: Record<string, unknown> | undefined) {
+  if (data?.kind === 'open-workout') return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
   const rest = data?.kind === REST_KIND;
   return { shouldShowBanner: !rest, shouldShowList: !rest, shouldPlaySound: true, shouldSetBadge: false };
 }

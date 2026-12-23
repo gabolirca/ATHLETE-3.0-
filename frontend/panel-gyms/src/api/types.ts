@@ -332,6 +332,9 @@ export type ReferralCode = {
 
 export type ReferralCodeInput = Omit<ReferralCode, 'id' | 'createdAt' | 'uses' | 'usesMonth' | 'paying' | 'commissionDueMxn'> & { id?: string };
 
+/** Aviso (notificación) que LIRCA manda a los teléfonos con ATHLETE. */
+export type Announcement = { id: string; title: string; body: string; audience: string; recipients: number; createdAt: string };
+
 export type CodePerson = { userId: string; name: string; email: string; redeemedAt: string; paying: boolean };
 
 export type PlanSource = 'courtesy' | 'trial' | 'store_subscription';

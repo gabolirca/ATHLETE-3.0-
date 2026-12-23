@@ -34,7 +34,10 @@ export async function registerForPush(ask = true): Promise<PushPermission> {
   const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
   if (!projectId) return perm;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-  await call('register_push_token', { p_token: token, p_platform: Platform.OS === 'ios' ? 'ios' : 'android' });
+  const args = { p_token: token, p_platform: Platform.OS === 'ios' ? 'ios' : 'android' };
+  // Dice que este teléfono es de ATHLETE (la cuenta puede tener también Mundo Fit). Si el servidor aún no tiene esa
+  // función, se registra como antes.
+  try { await call('register_athlete_push_token', args); } catch { await call('register_push_token', args); }
   await SecureStore.setItemAsync(TOKEN_KEY, token).catch(() => undefined);
   return perm;
 }
@@ -54,14 +57,22 @@ export function kickPush(): void {
   void cloud.supabase.functions.invoke('enviar-avisos', { body: {} }).catch(() => undefined);
 }
 
-/** Ajustes → Probar notificaciones. Devuelve un texto para mostrar. */
+/** Ajustes → Probar notificaciones. Devuelve un texto para mostrar; solo dice "enviada" si Expo la aceptó. */
 export async function sendTestPush(): Promise<{ ok: boolean; text: string }> {
-  const perm = await registerForPush(true).catch(() => 'denied' as const);
+  let perm: PushPermission;
+  try { perm = await registerForPush(true); }
+  catch { return { ok: false, text: 'No pudimos registrar este teléfono. Revisa tu conexión e intenta de nuevo.' }; }
   if (perm !== 'granted') return { ok: false, text: 'Las notificaciones están apagadas. Actívalas en los ajustes del teléfono para ATHLETE.' };
-  const r = await call<{ devices: number }>('send_test_push');
-  if (!r.devices) return { ok: false, text: 'Este teléfono aún no quedó registrado. Revisa tu conexión e intenta de nuevo.' };
-  const cloud = getCloud();
-  const sent = await cloud?.supabase.functions.invoke('enviar-avisos', { body: {} });
-  if (sent?.error) return { ok: false, text: 'El servidor todavía no envía avisos (falta publicar la función enviar-avisos).' };
-  return { ok: true, text: 'Enviada: te debe llegar en unos segundos.' };
+  try {
+    const r = await call<{ devices: number }>('send_athlete_test_push');
+    if (!r.devices) return { ok: false, text: 'Este teléfono aún no quedó registrado. Cierra la app, ábrela e intenta de nuevo.' };
+    const sent = await getCloud()?.supabase.functions.invoke('enviar-avisos', { body: {} });
+    const result = sent?.data as { enviados?: number } | null | undefined;
+    if (sent?.error || !result?.enviados) return { ok: false, text: 'El servidor no pudo enviarla. Intenta en un minuto.' };
+    return { ok: true, text: 'Enviada: te debe llegar en unos segundos.' };
+  } catch (cause) { return { ok: false, text: cause instanceof Error ? cause.message : 'No se pudo enviar. Intenta de nuevo.' }; }
 }
+
+/** Avisos y novedades de ATHLETE (panel y cumpleaños). No afecta descanso, chat ni citas. */
+export async function getNewsEnabled(): Promise<boolean> { return (await call<{ news: boolean }>('my_push_prefs')).news; }
+export async function setNewsEnabled(on: boolean): Promise<void> { await call('set_push_news', { p_on: on }); }
