@@ -29,6 +29,9 @@ import type {
   UserPlan,
   UserPlans,
   PlatformBilling,
+  BillingStatus,
+  BillingPerson,
+  PayMethod,
   PlatformExit,
   PlatformMonth,
   PlatformUser,
@@ -41,6 +44,18 @@ import type {
 
 let db: MockDb = createInitialMockDb();
 let mockCodes: ReferralCode[] = [];
+const seedBilling = (): BillingStatus => ({
+  month: '2026-12', today: '2026-12-22',
+  gyms: [
+    { gymId: 'gym-titanes', gymName: 'Titanes Gym', price: 25, minimum: 1500, notes: null, members: 318, amount: 7950 },
+    { gymId: 'gym-zona-norte', gymName: 'Zona Norte Club', price: null, minimum: null, notes: null, members: 170, amount: null },
+  ],
+  invoices: [
+    { gymId: 'gym-titanes', gymName: 'Titanes Gym', month: '2026-11', members: 301, price: 25, minimum: 1500, amount: 7525, dueOn: '2026-12-07', paidOn: null, method: null, note: null, overdue: true },
+    { gymId: 'gym-titanes', gymName: 'Titanes Gym', month: '2026-10', members: 288, price: 25, minimum: 1500, amount: 7200, dueOn: '2026-11-07', paidOn: '2026-11-04', method: 'transfer', note: null, overdue: false },
+  ],
+});
+let mockBilling = seedBilling();
 let mockAnnouncements: Announcement[] = [];
 let mockPlans: Record<string, UserPlan[]> = {};
 function seedCodes(): ReferralCode[] {
@@ -54,6 +69,7 @@ mockCodes = seedCodes();
 export function resetMockDb(): void {
   db = createInitialMockDb();
   mockCodes = seedCodes();
+  mockBilling = seedBilling();
   mockPlans = {};
 }
 
@@ -503,6 +519,25 @@ export const mockApi = {
         { gymId: 'gym-zona-norte', gymName: 'Zona Norte Club', slug: 'zona-norte', ownApp: false, members: 180, billable: 170, payingNow: 164, grace: 4, payingNoApp: 22, exitsMonth: 5 },
       ],
     };
+  },
+
+  platformBillingStatus: async (): Promise<BillingStatus> => {
+    if (!requireUser().isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    return structuredClone(mockBilling);
+  },
+  platformSaveBillingTerms: async (gymId: string, price: number, minimum: number, notes: string | null): Promise<BillingStatus> => {
+    if (!requireUser().isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    mockBilling.gyms = mockBilling.gyms.map((g) => (g.gymId === gymId ? { ...g, price, minimum, notes, amount: Math.max(g.members * price, minimum) } : g));
+    return structuredClone(mockBilling);
+  },
+  platformMarkInvoice: async (gymId: string, month: string, paidOn: string | null, method: PayMethod | null, note: string | null): Promise<BillingStatus> => {
+    if (!requireUser().isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    mockBilling.invoices = mockBilling.invoices.map((i) => (i.gymId === gymId && i.month === month ? { ...i, paidOn, method, note, overdue: !paidOn && mockBilling.today > i.dueOn } : i));
+    return structuredClone(mockBilling);
+  },
+  platformBillingPeople: async (_gymId: string, month: string): Promise<BillingPerson[]> => {
+    if (!requireUser().isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
+    return [{ userId: 'u-1', name: 'Sofía Ejemplo', email: 'sofia@ejemplo.com', firstDay: `${month}-01` }, { userId: 'u-2', name: 'Marco Ejemplo', email: 'marco@ejemplo.com', firstDay: `${month}-18` }];
   },
 
   platformInvite: async (userIds: string[]): Promise<InviteResult> => {

@@ -1,3 +1,4 @@
+import { athleteLevel } from '@athlete/domain';
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +14,7 @@ import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { CardioEntry, ExerciseRecord, StreakSummary, Workout } from '@/data/trainingTypes';
 import { achievements } from '@/profile/achievements';
 import { colors, themed } from '@/theme/colors';
+import { GreekCard } from '@/greek/GreekCard';
 import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 
 type Tab = 'grid' | 'logros';
@@ -87,7 +89,7 @@ export default function ProfileScreen() {
       </Pressable>
       <View style={s.flex}>
         <Text style={s.name} numberOfLines={1}>{data?.name || 'Tu nombre'}</Text>
-        <Text style={s.number}>ATLETA ATHLETE</Text>
+        <Text style={s.number}>{data?.streak?.totalDays !== undefined ? `NIVEL ${athleteLevel(data.streak.totalDays).level.name.toUpperCase()}` : 'ATLETA ATHLETE'}</Text>
       </View>
     </View>
     <Text style={s.bio}>{[data?.goal, data?.level].filter(Boolean).join(' · ') || 'Completa el asistente para definir tu meta.'}</Text>
@@ -103,6 +105,8 @@ export default function ProfileScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.push('/progress')} style={s.action}><MaterialCommunityIcons name="chart-line" size={16} color={colors.text}/><Text style={s.actionText}>Progreso</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push('/train')} style={[s.action, s.actionRed]}><MaterialCommunityIcons name="calendar-star" size={16} color="white"/><Text style={[s.actionText, { color: 'white' }]}>Mi programa</Text></Pressable>
     </View>
+
+    <GreekCard/>
 
     <View style={s.quick}>{([
       ['flag-checkered', 'Mi meta', '/onboarding'],

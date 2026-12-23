@@ -75,7 +75,7 @@ export function CodesPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Códigos de atletas</h1>
           <p className="muted" style={{ margin: '4px 0 0' }}>
-            Cada atleta comparte su código; quien entra a ATHLETE con él recibe el descuento o los días de prueba, y el atleta gana su comisión por cada persona que paga.
+            Cada atleta comparte su código; la app guarda quién invitó a cada persona, y el atleta gana su comisión por cada una que paga.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setForm({ ...EMPTY })} aria-label="Nuevo código">
@@ -112,11 +112,11 @@ export function CodesPage() {
               <input id="cd-email" className="input" type="email" value={form.ownerEmail ?? ''} onChange={(e) => set({ ownerEmail: e.target.value || null })} />
             </div>
             <div className="field">
-              <label htmlFor="cd-disc">Descuento para quien lo use (%)</label>
+              <label htmlFor="cd-disc">Descuento acordado (%)</label>
               <input id="cd-disc" className="input" type="number" min={0} max={100} value={form.discountPercent} onChange={(e) => set({ discountPercent: Number(e.target.value) })} />
             </div>
             <div className="field">
-              <label htmlFor="cd-trial">Días de prueba gratis</label>
+              <label htmlFor="cd-trial">Días de prueba acordados</label>
               <input id="cd-trial" className="input" type="number" min={0} max={90} value={form.trialDays} onChange={(e) => set({ trialDays: Number(e.target.value) })} />
             </div>
             <div className="field">
@@ -228,7 +228,7 @@ export function CodesPage() {
       )}
 
       <p className="muted" style={{ fontSize: '0.84rem' }}>
-        En la app, la persona escribe el código al registrarse o en Mi plan. Esa pantalla de la app es la siguiente etapa; los códigos ya quedan listos.
+        El código no da descuento ni días por sí solo: Apple y Google no lo permiten. El beneficio se crea como oferta en cada tienda cuando se activen los pagos.
       </p>
     </div>
   );

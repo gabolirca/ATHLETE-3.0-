@@ -73,7 +73,7 @@ export function MenuContent() {
     { key: 'gym', icon: 'barbell-outline', label: 'Mi gimnasio', route: '/gym', signedInOnly: true },
     { key: 'history', icon: 'time-outline', label: 'Historial', route: '/history' },
     { key: 'plan', icon: 'star-outline', label: 'Mi plan', route: '/plan' },
-    { key: 'code', icon: 'ticket-outline', label: 'Canjear código', route: '/redeem-code', signedInOnly: true },
+    { key: 'code', icon: 'ticket-outline', label: '¿Quién te invitó?', route: '/redeem-code', signedInOnly: true },
     { key: 'health', icon: 'medkit-outline', label: 'Salud y lesiones', route: '/health', signedInOnly: true },
     { key: 'settings', icon: 'settings-outline', label: 'Ajustes', route: '/settings' },
   ];

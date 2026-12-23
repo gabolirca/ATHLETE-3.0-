@@ -2,16 +2,20 @@ import type { CardioSession } from '@athlete/contracts';
 import { CATALOG_EXERCISE_ID, type OpenedAthleteData } from '@athlete/data';
 import type { CardioDraft } from '@/cardio/cardioForm';
 import type { TrainingRepository } from './TrainingRepository';
+import { getHistoryStartDate } from '@/gym/historyVisibility';
 import { splitSharedTargets } from '@/workout/sharedTargets';
 import { createDataCache } from './cachedData';
 import { PROGRAM_TEMPLATES, benchmarks, programStartDate, computeStreak, localDateOf, weeksStreak, computePersonalRecords, diagnoseWeeklyVolume, isEffectiveSet, loadTrend, weekStartOf, weeklyLoads, type LoadItem, newRecordsInSession, setVolumeKg, summarizeWeek, weeklySetsByMuscle, type ExerciseMuscles } from '@athlete/domain';
 import type { BodyMeasurementInput, LocalAthletePreferencesInput, LoggedSetInput, RoutineInput } from './trainingSchemas';
-import type { BodyMeasurement, CardioEntry, Exercise, ExerciseRecord, LocalAthletePreferences, PreviousPerformance, ProgressSummary, Routine, SessionRecord, WeeklyMuscleVolume, Program, ProgramBlock, ProgramDay, ProgramExercise, ProgramWeekStatus, WeeklyLoad, WorkoutBlock, ProgramBlockInput, ProgramExercisePatch, SessionModality, StreakSummary, ProgramWeekCount, BenchmarkItem, TrainingOverview, Workout, WorkoutDetail, TrainingSet } from './trainingTypes';
+import type { BodyGoalType, BodyMeasurement, CardioEntry, Exercise, ExerciseRecord, LocalAthletePreferences, PreviousPerformance, ProgressSummary, Routine, SessionRecord, WeeklyMuscleVolume, Program, ProgramBlock, ProgramDay, ProgramExercise, ProgramWeekStatus, WeeklyLoad, WorkoutBlock, ProgramBlockInput, ProgramExercisePatch, SessionModality, StreakSummary, ProgramWeekCount, BenchmarkItem, TrainingOverview, Workout, WorkoutDetail, TrainingSet } from './trainingTypes';
 
 type IdFactory = () => string;
 type SessionDetail = Awaited<ReturnType<OpenedAthleteData['sessions']['getDetail']>>;
 type OfficialSessionDetail = Extract<SessionDetail, { ok: true }>['value'];
 type OfficialPlanDetail = Extract<Awaited<ReturnType<OpenedAthleteData['plans']['getPlan']>>, { ok: true }>['value'];
+/** Dónde se guarda cada medida. Brazo, muslo y pantorrilla se miden del lado derecho. */
+const SITE_OF = { waist_cm: 'waist', chest_cm: 'chest', hip_cm: 'hips', shoulders_cm: 'shoulders', arm_cm: 'right_arm', thigh_cm: 'right_thigh', calf_cm: 'right_calf' } as const;
+const TYPE_OF = new Map<string, string>(Object.entries(SITE_OF).map(([type, site]) => [site, type]));
 type DraftSet = { sessionExerciseId: string; setIndex: number };
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } }): T {
@@ -730,7 +734,20 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const planned = program ? new Set(program.days.filter((d) => d.modality !== 'rest' && d.weekday).map((d) => d.weekday!)) : null;
     const days = computeStreak({ activeDates, today, plannedWeekdays: planned && planned.size ? planned : null });
     const weeks = program ? weeksStreak((await this.programWeeks(program.id, 26)).filter((w) => !program.startedOn || w.weekStart >= weekStartOf(program.startedOn))) : null;
-    return { days, weeks, programName: program?.name ?? null };
+    return { days, weeks, programName: program?.name ?? null, totalDays: await this.countTrainedDays(cardio.map((c) => c.localDate)) };
+  }
+
+  /** Días distintos con entrenamiento o cardio. Respeta "Empezar de cero": lo anterior a esa fecha no cuenta. */
+  private async countTrainedDays(cardioDates: readonly string[]): Promise<number> {
+    const start = getHistoryStartDate();
+    const dates = new Set(cardioDates);
+    let cursor: string | null = null;
+    do {
+      const page: { items: Array<{ localDate: string }>; nextCursor: string | null } = unwrap(await this.data.sessions.listHistory({ status: ['completed'] }, { cursor, limit: 100 }));
+      for (const item of page.items) dates.add(item.localDate);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return start ? [...dates].filter((d) => d >= start).length : dates.size;
   }
 
   async programWeeks(planId: string, weeks = 8): Promise<ProgramWeekCount[]> {
@@ -811,7 +828,7 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const id = this.newId(); const measuredAt = input.measuredAt; const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     if (input.type === 'weight_kg') unwrap(await this.data.body.logWeight({ id, measuredAt, timeZone, value: input.value, inputUnit: 'kg' }));
     else {
-      const site = input.type === 'waist_cm' ? 'waist' : input.type === 'chest_cm' ? 'chest' : 'hips';
+      const site = SITE_OF[input.type];
       unwrap(await this.data.body.logMeasurement({ id, measuredAt, timeZone, site, value: input.value, inputUnit: 'cm' }));
     }
     return id;
@@ -821,7 +838,7 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const [weights, measurements] = await Promise.all([this.data.body.listWeights({}), this.data.body.listMeasurements({})]);
     return [
       ...unwrap(weights).map((item) => ({ id: item.id, type: 'weight_kg' as const, value: item.weightKg, unit: 'kg' as const, measuredAt: item.measuredAt, localVersion: 1, serverVersion: item.revision, syncStatus: item.revision === null ? 'pending' as const : 'synced' as const })),
-      ...unwrap(measurements).map((item) => ({ id: item.id, type: `${item.site === 'hips' ? 'hip' : item.site}_cm` as BodyMeasurement['type'], value: item.valueCm, unit: 'cm' as const, measuredAt: item.measuredAt, localVersion: null, serverVersion: item.revision, syncStatus: item.revision === null ? 'pending' as const : 'synced' as const })),
+      ...unwrap(measurements).map((item) => ({ id: item.id, type: (TYPE_OF.get(item.site) ?? `${item.site}_cm`) as BodyMeasurement['type'], value: item.valueCm, unit: 'cm' as const, measuredAt: item.measuredAt, localVersion: null, serverVersion: item.revision, syncStatus: item.revision === null ? 'pending' as const : 'synced' as const })),
     ].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
   }
 
@@ -851,16 +868,21 @@ export class OfficialTrainingRepository implements TrainingRepository {
   }
 
   /** Metas corporales (perfil, se sincronizan). */
-  async getBodyGoals(): Promise<Record<BodyMeasurement['type'], number | null>> {
+  async getBodyGoals(): Promise<Record<BodyGoalType, number | null>> {
     await this.getPreferences();
     const p = unwrap(await this.data.profile.get());
     return { weight_kg: p.goalWeightKg ?? null, waist_cm: p.goalWaistCm ?? null, chest_cm: p.goalChestCm ?? null, hip_cm: p.goalHipCm ?? null };
   }
 
-  async saveBodyGoal(type: BodyMeasurement['type'], value: number | null): Promise<void> {
+  async saveBodyGoal(type: BodyGoalType, value: number | null): Promise<void> {
     await this.getPreferences();
     const key = ({ weight_kg: 'goalWeightKg', waist_cm: 'goalWaistCm', chest_cm: 'goalChestCm', hip_cm: 'goalHipCm' } as const)[type];
     unwrap(await this.data.profile.update({ [key]: value }));
+  }
+
+  async saveHeight(heightCm: number): Promise<void> {
+    await this.getPreferences();
+    unwrap(await this.data.profile.update({ heightCm }));
   }
 
   async getAthleteProfile() {

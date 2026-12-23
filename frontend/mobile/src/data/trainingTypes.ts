@@ -42,7 +42,9 @@ export type WorkoutDetail = {
 /** `sessionsThisWeek` = fuerza + cardio. `activityMinutesThisWeek` incluye la duración del cardio. */
 export type TrainingOverview = { sessionsThisWeek: number; strengthSessionsThisWeek: number; cardioSessionsThisWeek: number; activityMinutesThisWeek: number; pendingSyncCount: number; latestWorkout: Workout | null };
 export type OutboxOperation = { id: string; clientMutationId: string; aggregateType: string; aggregateId: string; operation: string; localVersion: number; baseServerVersion: number | null; payloadJson: string; status: 'pending' | 'syncing' | 'failed' | 'conflict' | 'acked'; attemptCount: number };
-export type BodyMeasurement = { id: string; type: 'weight_kg' | 'waist_cm' | 'chest_cm' | 'hip_cm'; value: number; unit: 'kg' | 'cm'; measuredAt: string; localVersion: number | null; serverVersion: number | null; syncStatus: Workout['syncStatus'] };
+/** Medidas que pueden tener meta. */
+export type BodyGoalType = 'weight_kg' | 'waist_cm' | 'chest_cm' | 'hip_cm';
+export type BodyMeasurement = { id: string; type: BodyGoalType | 'shoulders_cm' | 'arm_cm' | 'thigh_cm' | 'calf_cm'; value: number; unit: 'kg' | 'cm'; measuredAt: string; localVersion: number | null; serverVersion: number | null; syncStatus: Workout['syncStatus'] };
 /**
  * Récords de un ejercicio: el peso más alto que levantaste (con sus reps) y el mejor 1RM estimado (Epley,
  * series de 1 a 12 reps). El estimado NO es una medición: es lo que podrías levantar una vez.
@@ -101,6 +103,8 @@ export type StreakSummary = {
   /** Semanas seguidas cumpliendo ≥ 80 % del programa (null sin programa). */
   weeks: { current: number; best: number } | null;
   programName: string | null;
+  /** Días distintos entrenados en total (fuerza y cardio): de aquí sale el nivel. */
+  totalDays?: number;
 };
 export type ProgramWeekCount = { weekStart: string; done: number; planned: number };
 export type BenchmarkItem = {

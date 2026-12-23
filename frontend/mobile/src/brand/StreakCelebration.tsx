@@ -18,6 +18,14 @@ export async function setSeenStreak(n: number): Promise<void> {
   try { await SecureStore.setItemAsync(SEEN_KEY, String(n)); } catch { /* sin almacenamiento: se festejaría otra vez, no pasa nada */ }
 }
 
+const LEVEL_KEY = 'athlete3.level.seen.v1';
+export async function getSeenLevel(): Promise<number | null> {
+  try { const v = await SecureStore.getItemAsync(LEVEL_KEY); return v === null ? null : Number(v); } catch { return null; }
+}
+export async function setSeenLevel(n: number): Promise<void> {
+  try { await SecureStore.setItemAsync(LEVEL_KEY, String(n)); } catch { /* se festejaría otra vez, no pasa nada */ }
+}
+
 /** Mensaje según el número (hitos como Duolingo). */
 export function streakCheer(days: number): string {
   if (days === 1) return '¡Empezaste tu racha! Mañana la seguimos.';
@@ -31,7 +39,7 @@ export function streakCheer(days: number): string {
  * Festejo de racha a pantalla completa: la A del logo cae, rebota y "late", y el número sube del anterior al nuevo.
  * Con "Reducir movimiento" solo aparece, sin brincos.
  */
-export function StreakCelebration({ from, to, onClose, onShare }: { from: number; to: number | null; onClose: () => void; onShare?: () => void }) {
+export function StreakCelebration({ from, to, onClose, onShare, level = null }: { from: number; to: number | null; onClose: () => void; onShare?: () => void; level?: { name: string; phrase: string } | null }) {
   const [reduce, setReduce] = useState(false);
   const [shown, setShown] = useState(from);
   const drop = useRef(new Animated.Value(0)).current;
@@ -79,7 +87,8 @@ export function StreakCelebration({ from, to, onClose, onShare }: { from: number
       </Animated.View>
       <Text style={s.number} accessibilityLabel={`${to} ${to === 1 ? 'día' : 'días'} de racha`}>{shown}</Text>
       <Text style={s.title}>{to === 1 ? 'día de racha' : 'días de racha'}</Text>
-      <Text style={s.cheer}>{streakCheer(to)}</Text>
+      {level ? <View style={s.levelBox}><Text style={s.levelUp}>¡SUBISTE DE NIVEL!</Text><Text style={s.levelName}>{level.name}</Text><Text style={s.cheer}>{level.phrase}</Text></View>
+        : <Text style={s.cheer}>{streakCheer(to)}</Text>}
       <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [s.button, pressed && { opacity: 0.85 }]}><Text style={s.buttonText}>¡Vamos!</Text></Pressable>
       {onShare ? <Pressable accessibilityRole="button" onPress={onShare} hitSlop={8} style={s.share}><Text style={s.shareText}>Compartir mi racha</Text></Pressable> : null}
     </View>
@@ -93,6 +102,7 @@ const s = themed(() => StyleSheet.create({
   title: { color: colors.text, fontSize: 30, ...display },
   cheer: { color: colors.secondary, fontSize: 16, textAlign: 'center', lineHeight: 23, marginTop: 4 },
   button: { marginTop: 28, alignSelf: 'stretch', minHeight: 60, borderRadius: 16, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  levelBox: { alignItems: 'center', gap: 2, marginTop: 14 }, levelUp: { color: STREAK_WARM, fontSize: 13, fontWeight: '800', letterSpacing: 1.5 }, levelName: { color: colors.text, fontSize: 44, lineHeight: 48, ...display },
   share: { minHeight: 44, justifyContent: 'center' }, shareText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   buttonText: { color: 'white', fontSize: 26, ...display },
 }));

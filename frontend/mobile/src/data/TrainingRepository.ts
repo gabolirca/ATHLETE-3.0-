@@ -14,8 +14,9 @@ export interface TrainingRepository {
   removeWorkoutExercise(sessionId: string, sessionExerciseId: string): Promise<void>;
   /** Máquina ocupada: cambia el ejercicio de la sesión por una variante. Devuelve el id del nuevo ejercicio de sesión. */
   swapWorkoutExercise(sessionId: string, sessionExerciseId: string, exerciseId: string): Promise<string>;
-  getBodyGoals(): Promise<Record<import('./trainingTypes').BodyMeasurement['type'], number | null>>;
-  saveBodyGoal(type: import('./trainingTypes').BodyMeasurement['type'], value: number | null): Promise<void>;
+  getBodyGoals(): Promise<Record<import('./trainingTypes').BodyGoalType, number | null>>;
+  saveBodyGoal(type: import('./trainingTypes').BodyGoalType, value: number | null): Promise<void>;
+  saveHeight(heightCm: number): Promise<void>;
   addSet(sessionId: string, sessionExerciseId: string): Promise<string>;
   saveSet(sessionId: string, setId: string, input: LoggedSetInput): Promise<void>;
   /** En un entrenamiento pasado, `durationMinutes` fija la hora de fin (inicio + duración). */

@@ -3,11 +3,11 @@ import { ANDROID_CHANNEL, APP_SOUND } from './restNotification';
 
 /** Kind del recordatorio: con la app abierta no se muestra ni suena (ya estás entrenando). */
 export const OPEN_WORKOUT_KIND = 'open-workout';
-export const REMIND_AFTER_MINUTES = 20;
+export const REMIND_AFTER_MINUTES = 45;
 let id: string | null = null;
 
 /**
- * "¿Sigues entrenando?": si pasan 20 minutos desde tu última serie y no guardaste la sesión, avisa. Se reinicia con
+ * "¿Ya terminaste?": si pasan 45 minutos desde tu última serie y no guardaste la sesión, avisa. Se reinicia con
  * cada serie y se cancela al finalizar. Es local (funciona sin internet) y solo si ya diste permiso de notificaciones.
  */
 export async function remindOpenWorkout(sessionId: string): Promise<void> {
@@ -15,7 +15,7 @@ export async function remindOpenWorkout(sessionId: string): Promise<void> {
     await cancelOpenWorkoutReminder();
     if (!(await Notifications.getPermissionsAsync()).granted) return;
     id = await Notifications.scheduleNotificationAsync({
-      content: { title: '¿Sigues entrenando?', body: 'Tu sesión quedó abierta. Haz la siguiente serie o guárdala para que cuente en tu racha.', sound: APP_SOUND, data: { kind: OPEN_WORKOUT_KIND, url: `/workout/${sessionId}` } },
+      content: { title: '¿Ya terminaste?', body: 'Guarda tu entrenamiento para que cuente en tu racha.', sound: APP_SOUND, data: { kind: OPEN_WORKOUT_KIND, url: `/workout/${sessionId}` } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: REMIND_AFTER_MINUTES * 60, repeats: false, channelId: ANDROID_CHANNEL },
     });
   } catch { id = null; }
