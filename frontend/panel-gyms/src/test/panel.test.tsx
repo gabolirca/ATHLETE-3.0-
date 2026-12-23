@@ -186,8 +186,25 @@ describe('Panel multi-gym ATHLETE', () => {
     e.unmount();
 
     render(<BillingPage />);
-    expect(await screen.findByText('A cobrar este mes')).toBeInTheDocument();
+    expect((await screen.findAllByText('Vigentes en el mes')).length).toBeGreaterThan(0);
     expect(screen.getByText('488')).toBeInTheDocument();
+  });
+
+  it('LIRCA pone precio a un gimnasio, registra el pago del corte y ve a quién se cobró', async () => {
+    await api.signInWithPassword('gabo@lirca.com.mx', 'demo');
+    render(<BillingPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Precio de Zona Norte Club' }));
+    fireEvent.change(screen.getByLabelText(/precio por socio al mes/), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar precio' }));
+    expect(await screen.findByText('$3,400')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Socios de Titanes Gym en noviembre 2026' }));
+    expect(await screen.findByText('Marco Ejemplo')).toBeTruthy();
+    expect(screen.getByText('Vencido', { selector: '.badge' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar pago de Titanes Gym, noviembre 2026' }));
+    fireEvent.change(screen.getByLabelText('Forma de pago'), { target: { value: 'cash' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar pago' }));
+    expect(await screen.findByText('Todo al corriente')).toBeTruthy();
+    expect(screen.getByText(/22 de diciembre · Efectivo/)).toBeTruthy();
   });
 
   it('LIRCA crea un código de atleta y edita el plan de un usuario', async () => {

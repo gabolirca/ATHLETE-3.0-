@@ -24,7 +24,7 @@ export function BranchesPlansPage({ gym, onRefresh }: Props) {
     durationMonths: 1,
     allBranches: false,
     branches: gym.branches[0] ? [gym.branches[0].slug] : [],
-    includesAppFull: false,
+    includesAppFull: true,
     note: '',
   });
   const [notice, setNotice] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export function BranchesPlansPage({ gym, onRefresh }: Props) {
         durationMonths: 1,
         allBranches: false,
         branches: gym.branches[0] ? [gym.branches[0].slug] : [],
-        includesAppFull: false,
+        includesAppFull: true,
         note: '',
       });
       setNotice('Membresía guardada correctamente.');
@@ -249,7 +249,7 @@ export function BranchesPlansPage({ gym, onRefresh }: Props) {
                   </div>
                   <div className="muted" style={{ fontSize: '0.8rem' }}>
                     {p.durationMonths} mes(es) · {p.allBranches ? 'Todas las sedes' : '1 sede'}
-                    {p.includesAppFull ? ' · Incluye ATHLETE Pro' : ''}
+                    {p.includesAppFull ? ' · Incluye ATHLETE completa' : ''}
                   </div>
                 </div>
                 <button

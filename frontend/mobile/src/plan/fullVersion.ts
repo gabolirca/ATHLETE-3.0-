@@ -23,7 +23,7 @@ export const FREE: Entitlement = { full: false, source: null, expiresAt: null, t
 
 const SOURCE_LABEL: Record<EntitlementSource, string> = {
   store_subscription: 'Suscripción',
-  gym_membership: 'Incluida en tu gimnasio',
+  gym_membership: 'Incluida con tu membresía',
   courtesy: 'Cortesía de ATHLETE',
   trial: 'Prueba gratis',
 };

@@ -305,6 +305,17 @@ export type GymBilling = {
   exitsMonth: number;
 };
 
+/** Lo que va del mes por gimnasio. `amount` null = todavía no tiene precio acordado. */
+export type GymCharge = { gymId: string; gymName: string; price: number | null; minimum: number | null; notes: string | null; members: number; amount: number | null };
+export type PayMethod = 'cash' | 'transfer' | 'other';
+/** Corte de un mes ya cerrado: no cambia aunque cambien los socios o el precio. */
+export type GymInvoice = {
+  gymId: string; gymName: string; month: string; members: number; price: number; minimum: number; amount: number;
+  dueOn: string; paidOn: string | null; method: PayMethod | null; note: string | null; overdue: boolean;
+};
+export type BillingStatus = { month: string; today: string; gyms: GymCharge[]; invoices: GymInvoice[] };
+export type BillingPerson = { userId: string; name: string; email: string | null; firstDay: string };
+
 export type PlatformBilling = { month: string; gyms: GymBilling[] };
 
 export type InviteResult = { pedidos: number; enviados: number; omitidos: number; fallos: string[] };

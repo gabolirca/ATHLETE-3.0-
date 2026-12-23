@@ -28,6 +28,9 @@ import type {
   UserPlan,
   UserPlans,
   PlatformBilling,
+  BillingStatus,
+  BillingPerson,
+  PayMethod,
   PlatformExit,
   PlatformMonth,
   PlatformUser,
@@ -495,6 +498,13 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     platformExits: (gymId: string | null): Promise<PlatformExit[]> => rpc('platform_exits', { p_gym_id: gymId }),
 
     platformBilling: (): Promise<PlatformBilling> => rpc('platform_billing'),
+    platformBillingStatus: (): Promise<BillingStatus> => rpc('platform_billing_status'),
+    platformSaveBillingTerms: (gymId: string, price: number, minimum: number, notes: string | null): Promise<BillingStatus> =>
+      rpc('platform_save_billing_terms', { p_gym_id: gymId, p_price: price, p_minimum: minimum, p_notes: notes }),
+    /** `paidOn` null deja el corte otra vez como pendiente. */
+    platformMarkInvoice: (gymId: string, month: string, paidOn: string | null, method: PayMethod | null, note: string | null): Promise<BillingStatus> =>
+      rpc('platform_mark_invoice', { p_gym_id: gymId, p_month: month, p_paid_on: paidOn, p_method: method, p_note: note }),
+    platformBillingPeople: (gymId: string, month: string): Promise<BillingPerson[]> => rpc('platform_billing_people', { p_gym_id: gymId, p_month: month }),
 
     platformAnnouncements: (): Promise<Announcement[]> => rpc('platform_list_announcements'),
     platformAnnouncementReach: (gymId: string | null): Promise<number> => rpc('platform_announcement_reach', { p_gym_id: gymId }),

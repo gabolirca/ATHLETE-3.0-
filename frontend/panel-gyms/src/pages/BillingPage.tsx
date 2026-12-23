@@ -1,5 +1,6 @@
 import React from 'react';
 import { api, formatApiError } from '../api/client';
+import { BillingCut } from './BillingCut';
 import { useCached } from '../lib/useCached';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -21,15 +22,18 @@ export function BillingPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Cobro por gimnasio</h1>
           <p className="muted" style={{ margin: '4px 0 0' }}>
-            {month.charAt(0).toUpperCase() + month.slice(1)}. Se cobra por socio con membresía vigente en el mes; quien dejó de pagar
-            o fue dado de baja ya no cuenta, aunque siga teniendo cuenta.
+            {month.charAt(0).toUpperCase() + month.slice(1)}. Cuenta cada socio que tuvo membresía vigente algún día del mes, sin importar
+            qué día entró. El corte se cierra solo el día 1 y se paga del 1 al 7.
           </p>
         </div>
       </div>
 
+      <BillingCut />
+
+      <h2 style={{ margin: '8px 0 0', fontSize: '1.1rem' }}>Actividad del mes</h2>
       <div className="grid-stats">
         <div className="card">
-          <div className="muted">A cobrar este mes</div>
+          <div className="muted">Vigentes en el mes</div>
           <div className="stat-value">{sum('billable')}</div>
           <div className="muted" style={{ fontSize: '0.82rem' }}>Socios vigentes en algún día del mes</div>
         </div>
@@ -56,7 +60,7 @@ export function BillingPage() {
             <thead>
               <tr>
                 <th>Gimnasio</th>
-                <th>A cobrar</th>
+                <th>Vigentes en el mes</th>
                 <th>Pagando hoy</th>
                 <th>En gracia</th>
                 <th>Pagan sin usar la app</th>
