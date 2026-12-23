@@ -101,6 +101,8 @@ export type StreakSummary = {
   /** Semanas seguidas cumpliendo ≥ 80 % del programa (null sin programa). */
   weeks: { current: number; best: number } | null;
   programName: string | null;
+  /** Días distintos entrenados en total (fuerza y cardio): de aquí sale el nivel. */
+  totalDays?: number;
 };
 export type ProgramWeekCount = { weekStart: string; done: number; planned: number };
 export type BenchmarkItem = {

@@ -1,3 +1,4 @@
+import { athleteLevel } from '@athlete/domain';
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -87,7 +88,7 @@ export default function ProfileScreen() {
       </Pressable>
       <View style={s.flex}>
         <Text style={s.name} numberOfLines={1}>{data?.name || 'Tu nombre'}</Text>
-        <Text style={s.number}>ATLETA ATHLETE</Text>
+        <Text style={s.number}>{data?.streak?.totalDays !== undefined ? `NIVEL ${athleteLevel(data.streak.totalDays).level.name.toUpperCase()}` : 'ATLETA ATHLETE'}</Text>
       </View>
     </View>
     <Text style={s.bio}>{[data?.goal, data?.level].filter(Boolean).join(' · ') || 'Completa el asistente para definir tu meta.'}</Text>

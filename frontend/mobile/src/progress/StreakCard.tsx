@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StreakBadge, STREAK_WARM, nextMilestone } from '@/brand/DumbbellStreak';
 import { Card } from '@/components/Card';
+import { LevelBar } from './LevelBar';
 import type { StreakSummary } from '@/data/trainingTypes';
 import { colors, themed } from '@/theme/colors';
 
@@ -36,6 +37,7 @@ export function StreakCard({ streak, onShare }: { streak: StreakSummary; onShare
     </View>
     <Text style={[s.msg, d.atRisk && s.risk]}>{streakMessage(streak)}</Text>
     {lit ? <Text style={s.label}>{(() => { const m = nextMilestone(d.current); const left = m.target - d.current; return `${left} ${left === 1 ? 'día' : 'días'} para la meta de ${m.target}`; })()}</Text> : null}
+    {streak.totalDays !== undefined ? <LevelBar totalDays={streak.totalDays}/> : null}
   </Card>;
 }
 

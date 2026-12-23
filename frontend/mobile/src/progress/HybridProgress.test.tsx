@@ -45,3 +45,8 @@ test('ciclo: semana 6 es descarga; cumplimiento y benchmarks', async () => {
   expect(bench.getByText('6+4 ↗')).toBeTruthy();
   expect(bench.getByText('Hybrid Conditioning · 2 veces')).toBeTruthy();
 });
+
+test('la tarjeta de racha muestra el nivel griego y no baja aunque se pierda la racha', async () => {
+  const view = await render(<StreakCard streak={{ days: { current: 0, best: 12, todayDone: false, atRisk: false, daysSinceLast: 9 }, weeks: null, programName: null, totalDays: 59 }}/>);
+  expect(view.getByLabelText('Nivel Espartano. 59 días entrenados. 1 día para Héroe')).toBeTruthy();
+});

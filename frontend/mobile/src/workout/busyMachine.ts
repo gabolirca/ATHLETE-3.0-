@@ -9,6 +9,19 @@ export function similarExercises(current: Exercise | undefined, all: readonly Ex
   return others.map((e) => [e, score(e)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name, 'es')).slice(0, limit).map(([e]) => e);
 }
 
+const MACHINE = /m[aá]quina|smith|polea|cable|prensa|hack|ergómetro|caminadora|el[ií]ptica/i;
+/** ¿Se hace con peso libre, banda o el propio cuerpo? (Nada de máquinas ni poleas, que quizá tu gym no tiene.) */
+export function isFreeVariant(e: Exercise): boolean {
+  const list = e.equipmentList ?? (e.equipment ? [e.equipment] : []);
+  return !list.some((x) => MACHINE.test(x));
+}
+
+/** "Mi gym no tiene esta máquina": variantes parecidas, primero las de peso libre. */
+export function freeAlternatives(current: Exercise | undefined, all: readonly Exercise[], limit = 6): Exercise[] {
+  return machineAlternatives(current, all, all.length).map((e, i) => [e, i] as const)
+    .sort((a, b) => Number(isFreeVariant(b[0])) - Number(isFreeVariant(a[0])) || a[1] - b[1]).slice(0, limit).map(([e]) => e);
+}
+
 /**
  * "Máquina ocupada": variantes del ejercicio que se pueden hacer en otro equipo.
  * Mismo patrón de movimiento o mismo músculo principal (como al editar un programa), y entre las parecidas

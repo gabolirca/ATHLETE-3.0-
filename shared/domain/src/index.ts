@@ -15,6 +15,7 @@ export * from './templates/hybridAthlete';
 export * from './load';
 export * from './templates/moreTemplates';
 export * from './streak';
+export * from './athleteLevels';
 export * from './health';
 export * from './benchmarks';
 export * from './bodyweight';

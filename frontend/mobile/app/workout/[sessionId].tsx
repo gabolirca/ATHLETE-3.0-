@@ -10,6 +10,7 @@ import { NewRecordBadge } from '@/progress/records';
 import { exerciseSuggestion, formatSuggestion } from '@/workout/coach';
 import { TimedSetEditor } from '@/components/TimedSetEditor';
 import { BusyMachineSheet } from '@/workout/BusyMachineSheet';
+import { getSwaps, pendingSwaps, removeSwap, saveSwap, type ExerciseSwaps } from '@/workout/exerciseSwaps';
 import { SetStrip } from '@/workout/SetStrip';
 import { display } from '@/theme/fonts';
 import type { SessionExercise, TrainingSet, WorkoutBlock } from '@/data/trainingTypes';
@@ -51,12 +52,23 @@ export default function WorkoutScreen() {
   const [units, setUnit] = useWeightUnits();
   const [strictRest] = useStrictRest();
   const [sessionRpe, setSessionRpe] = useState<number | null>(null);
+  const [swaps, setSwaps] = useState<ExerciseSwaps>({});
+  const [swapNote, setSwapNote] = useState('');
   const [busyFor, setBusyFor] = useState<SessionExercise | null>(null);
 
   const refresh = useCallback(async (showLoading = true) => {
     if (!repository) return;
     if (showLoading) setLoading(true);
-    try { setDetail(await repository.getWorkout(sessionId)); setLoadError(false); }
+    try {
+      let next = await repository.getWorkout(sessionId);
+      const saved = await getSwaps();
+      setSwaps(saved);
+      // Máquinas que tu gym no tiene: se cambian solas, solo en una sesión de hoy y antes de registrar algo.
+      const todo = next && next.workout.state === 'active' && !isPastWorkout(next.workout.startedAt) ? pendingSwaps(next.exercises, saved) : [];
+      for (const { sessionExerciseId, swap } of todo) await repository.swapWorkoutExercise(sessionId, sessionExerciseId, swap.to);
+      if (todo.length) { next = await repository.getWorkout(sessionId); setSwapNote(todo.map((t) => `${t.swap.fromName} → ${t.swap.toName}`).join(' · ')); }
+      setDetail(next); setLoadError(false);
+    }
     catch { setLoadError(true); }
     finally { if (showLoading) setLoading(false); }
   }, [repository, sessionId]);
@@ -176,7 +188,7 @@ export default function WorkoutScreen() {
         }
       })()}
       {active && status !== 'done' ? <Pressable accessibilityRole="button" accessibilityLabel={`Máquina ocupada: ver variantes de ${exercise.exerciseName}`} onPress={() => setBusyFor(exercise)} style={s.busy}>
-        <Ionicons name="swap-horizontal" size={15} color={colors.amber}/><Text style={s.busyText}>Máquina ocupada · ver variantes</Text></Pressable> : null}
+        <Ionicons name="swap-horizontal" size={15} color={colors.amber}/><Text style={s.busyText}>¿Ocupada o no la hay? Ver variantes</Text></Pressable> : null}
       {active && (!detail.trainingDayId || !exercise.fromPlan) ? <Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${exercise.exerciseName}`} onPress={() => confirmRemove(exercise)} style={s.remove}>
         <Ionicons name="trash-outline" size={14} color={colors.red}/><Text style={s.removeText}>Quitar ejercicio</Text></Pressable> : null}
       </> : null}
@@ -208,6 +220,7 @@ export default function WorkoutScreen() {
     </> : null}
     {detail.exercises.length ? <ActionButton secondary onPress={() => setShowPicker((value) => !value)}>{showPicker ? 'Cerrar catálogo' : '＋ Agregar ejercicio'}</ActionButton> : null}
     {showPicker ? <ExercisePicker onSelect={async (exercise) => { try { await repository?.addExercise(sessionId, exercise.id); setActionError(''); setShowPicker(false); await refresh(false); } catch { setActionError('No se pudo agregar el ejercicio. Intenta de nuevo.'); } }} /> : null}
+    {swapNote ? <Text style={s.detail}>Cambiamos lo que tu gym no tiene: {swapNote}</Text> : null}
     {actionError ? <Text accessibilityRole="alert" style={s.error}>{actionError}</Text> : null}
     {past && detail.workout.state === 'active' ? <AppInput label="¿Cuánto duró? (minutos)" defaultValue={duration} onChangeText={setDuration} keyboardType="number-pad" maxLength={3}/> : null}
     {active ? <Card>
@@ -218,7 +231,12 @@ export default function WorkoutScreen() {
     {finishError ? <Text accessibilityRole="alert" style={s.error}>{finishError}</Text> : null}
     <ActionButton onPress={finish} loading={finishing} disabled={detail.workout.state !== 'active'}>Finalizar y guardar sesión</ActionButton>
     {timer.active ? <View style={{ height: 84 }}/> : null}
-    <BusyMachineSheet exercise={busyFor} onClose={() => setBusyFor(null)} onPick={async (e) => { await repository?.swapWorkoutExercise(sessionId, busyFor!.id, e.id); setActionError(''); await refresh(false); }}/>
+    <BusyMachineSheet exercise={busyFor} onClose={() => setBusyFor(null)} replaces={busyFor ? Object.values(swaps).find((x) => x.to === busyFor.exerciseId)?.fromName ?? null : null}
+      onRestore={async () => { const [from] = Object.entries(swaps).find(([, x]) => x.to === busyFor!.exerciseId)!; await removeSwap(from); await repository?.swapWorkoutExercise(sessionId, busyFor!.id, from); await refresh(false); }}
+      onPick={async (e, always) => {
+        // Volver a elegir a mano el ejercicio original también quita el cambio automático.
+        if (always) await saveSwap({ id: busyFor!.exerciseId, name: busyFor!.exerciseName }, { id: e.id, name: e.name }); else if (swaps[e.id]) await removeSwap(e.id);
+        await repository?.swapWorkoutExercise(sessionId, busyFor!.id, e.id); setActionError(''); await refresh(false); }}/>
   </Screen>{strictRest ? <RestTimerFullScreen timer={timer}/> : <RestTimerBar timer={timer}/>}</View>;
 }
 

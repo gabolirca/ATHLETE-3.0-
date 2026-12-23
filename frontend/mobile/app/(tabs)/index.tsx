@@ -1,3 +1,4 @@
+import { athleteLevel, leveledUp } from '@athlete/domain';
 import { takePendingPassword } from '@/account/pendingPassword';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -6,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandHeader } from '@/brand/BrandHeader';
 import { DumbbellStreak } from '@/brand/DumbbellStreak';
 import { StreakCard } from '@/progress/StreakCard';
-import { StreakCelebration, getSeenStreak, setSeenStreak, shouldCelebrate } from '@/brand/StreakCelebration';
+import { StreakCelebration, getSeenLevel, getSeenStreak, setSeenLevel, setSeenStreak, shouldCelebrate } from '@/brand/StreakCelebration';
 import { ActionButton } from '@/components/ActionButton';
 import { EmptyState } from '@/components/EmptyState';
 import { Title } from '@/components/Typography';
@@ -65,7 +66,7 @@ export default function HomeScreen() {
   const [daySets, setDaySets] = useState<Record<string, number>>({});
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
-  const [party, setParty] = useState<{ from: number; to: number } | null>(null);
+  const [party, setParty] = useState<{ from: number; to: number; level?: { index: number; name: string; phrase: string } } | null>(null);
   const [goal, setGoal] = useState(4);
   const [notice, setNotice] = useState('');
   const [phrase, setPhrase] = useState(sessionPhrase);
@@ -82,6 +83,11 @@ export default function HomeScreen() {
     void getOnboardingDone().then((done) => { if (!done) router.push('/onboarding'); });
   }, [ready, router]);
 
+  function closeParty() {
+    if (party) { void setSeenStreak(party.to); if (party.level) void setSeenLevel(party.level.index); }
+    setParty(null);
+  }
+
   const load = useCallback((isActive: () => boolean = () => true) => {
     if (!repository) return Promise.resolve();
     repository.getPreferences().then((p) => { if (isActive()) setName(p.displayName); }).catch(() => undefined);
@@ -89,6 +95,14 @@ export default function HomeScreen() {
     repository.getStreak().then(async (v) => {
       if (!isActive()) return;
       setStreak(v);
+      // Subir de nivel se festeja junto con la racha; la primera vez en este teléfono solo se guarda el nivel.
+      const lv = athleteLevel(v.totalDays ?? 0);
+      const seenLevel = await getSeenLevel();
+      if (seenLevel === null || lv.index < seenLevel) void setSeenLevel(lv.index);
+      else if (isActive() && leveledUp(seenLevel, lv.index) && v.days.current > 0) {
+        setParty({ from: v.days.current, to: v.days.current, level: { index: lv.index, name: lv.level.name, phrase: lv.level.phrase } });
+        return;
+      }
       // Festejo tipo Duolingo: solo cuando la racha subió desde la última vez que la viste.
       const seen = await getSeenStreak();
       if (isActive() && shouldCelebrate(v.days.current, seen, v.days.todayDone)) setParty({ from: seen ?? 0, to: v.days.current });
@@ -226,8 +240,8 @@ export default function HomeScreen() {
     <HealthPromptCard/>
     {repository ? <DailyWeightCard repository={repository}/> : null}
 
-    <StreakCelebration from={party?.from ?? 0} to={party?.to ?? null} onClose={() => { if (party) void setSeenStreak(party.to); setParty(null); }}
-      onShare={() => { if (party) void setSeenStreak(party.to); setParty(null); router.push('/share/streak/now' as never); }}/>
+    <StreakCelebration from={party?.from ?? 0} to={party?.to ?? null} level={party?.level} onClose={closeParty}
+      onShare={() => { closeParty(); router.push('/share/streak/now' as never); }}/>
   </Screen>;
 }
 

@@ -2,6 +2,7 @@ import type { CardioSession } from '@athlete/contracts';
 import { CATALOG_EXERCISE_ID, type OpenedAthleteData } from '@athlete/data';
 import type { CardioDraft } from '@/cardio/cardioForm';
 import type { TrainingRepository } from './TrainingRepository';
+import { getHistoryStartDate } from '@/gym/historyVisibility';
 import { splitSharedTargets } from '@/workout/sharedTargets';
 import { createDataCache } from './cachedData';
 import { PROGRAM_TEMPLATES, benchmarks, programStartDate, computeStreak, localDateOf, weeksStreak, computePersonalRecords, diagnoseWeeklyVolume, isEffectiveSet, loadTrend, weekStartOf, weeklyLoads, type LoadItem, newRecordsInSession, setVolumeKg, summarizeWeek, weeklySetsByMuscle, type ExerciseMuscles } from '@athlete/domain';
@@ -730,7 +731,20 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const planned = program ? new Set(program.days.filter((d) => d.modality !== 'rest' && d.weekday).map((d) => d.weekday!)) : null;
     const days = computeStreak({ activeDates, today, plannedWeekdays: planned && planned.size ? planned : null });
     const weeks = program ? weeksStreak((await this.programWeeks(program.id, 26)).filter((w) => !program.startedOn || w.weekStart >= weekStartOf(program.startedOn))) : null;
-    return { days, weeks, programName: program?.name ?? null };
+    return { days, weeks, programName: program?.name ?? null, totalDays: await this.countTrainedDays(cardio.map((c) => c.localDate)) };
+  }
+
+  /** Días distintos con entrenamiento o cardio. Respeta "Empezar de cero": lo anterior a esa fecha no cuenta. */
+  private async countTrainedDays(cardioDates: readonly string[]): Promise<number> {
+    const start = getHistoryStartDate();
+    const dates = new Set(cardioDates);
+    let cursor: string | null = null;
+    do {
+      const page: { items: Array<{ localDate: string }>; nextCursor: string | null } = unwrap(await this.data.sessions.listHistory({ status: ['completed'] }, { cursor, limit: 100 }));
+      for (const item of page.items) dates.add(item.localDate);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return start ? [...dates].filter((d) => d >= start).length : dates.size;
   }
 
   async programWeeks(planId: string, weeks = 8): Promise<ProgramWeekCount[]> {
