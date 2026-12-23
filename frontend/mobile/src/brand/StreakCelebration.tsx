@@ -31,7 +31,7 @@ export function streakCheer(days: number): string {
  * Festejo de racha a pantalla completa: la A del logo cae, rebota y "late", y el número sube del anterior al nuevo.
  * Con "Reducir movimiento" solo aparece, sin brincos.
  */
-export function StreakCelebration({ from, to, onClose }: { from: number; to: number | null; onClose: () => void }) {
+export function StreakCelebration({ from, to, onClose, onShare }: { from: number; to: number | null; onClose: () => void; onShare?: () => void }) {
   const [reduce, setReduce] = useState(false);
   const [shown, setShown] = useState(from);
   const drop = useRef(new Animated.Value(0)).current;
@@ -81,6 +81,7 @@ export function StreakCelebration({ from, to, onClose }: { from: number; to: num
       <Text style={s.title}>{to === 1 ? 'día de racha' : 'días de racha'}</Text>
       <Text style={s.cheer}>{streakCheer(to)}</Text>
       <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [s.button, pressed && { opacity: 0.85 }]}><Text style={s.buttonText}>¡Vamos!</Text></Pressable>
+      {onShare ? <Pressable accessibilityRole="button" onPress={onShare} hitSlop={8} style={s.share}><Text style={s.shareText}>Compartir mi racha</Text></Pressable> : null}
     </View>
   </Modal>;
 }
@@ -92,5 +93,6 @@ const s = themed(() => StyleSheet.create({
   title: { color: colors.text, fontSize: 30, ...display },
   cheer: { color: colors.secondary, fontSize: 16, textAlign: 'center', lineHeight: 23, marginTop: 4 },
   button: { marginTop: 28, alignSelf: 'stretch', minHeight: 60, borderRadius: 16, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  share: { minHeight: 44, justifyContent: 'center' }, shareText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   buttonText: { color: 'white', fontSize: 26, ...display },
 }));

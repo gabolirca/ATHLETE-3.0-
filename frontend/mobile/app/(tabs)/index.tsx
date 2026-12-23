@@ -200,7 +200,7 @@ export default function HomeScreen() {
     </View>
 
 
-    {streak ? <StreakCard streak={streak}/> : null}
+    {streak ? <StreakCard streak={streak} onShare={() => router.push('/share/streak/now' as never)}/> : null}
 
     <Pressable accessibilityRole="button" accessibilityLabel="Tu semana: ver progreso" onPress={() => router.push('/progress')} style={s.card}>
       <View style={s.rowBetween}>
@@ -226,7 +226,8 @@ export default function HomeScreen() {
     <HealthPromptCard/>
     {repository ? <DailyWeightCard repository={repository}/> : null}
 
-    <StreakCelebration from={party?.from ?? 0} to={party?.to ?? null} onClose={() => { if (party) void setSeenStreak(party.to); setParty(null); }}/>
+    <StreakCelebration from={party?.from ?? 0} to={party?.to ?? null} onClose={() => { if (party) void setSeenStreak(party.to); setParty(null); }}
+      onShare={() => { if (party) void setSeenStreak(party.to); setParty(null); router.push('/share/streak/now' as never); }}/>
   </Screen>;
 }
 

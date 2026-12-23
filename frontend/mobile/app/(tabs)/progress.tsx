@@ -1,6 +1,6 @@
 import { useAppRefresh } from '@/brand/useAppRefresh';
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
@@ -127,12 +127,12 @@ export default function ProgressScreen() {
       {records.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recRow}>{records.map((r) => {
         const recordDate = localDateOfDevice(new Date(r.measuredAt));
         const isToday = recordDate === today;
-        return <View key={r.exerciseId} style={[s.recCard, isToday && s.recToday]} accessibilityLabel={`${r.exerciseName}: ${formatKg(r.weightKg)} kilos por ${r.reps ?? 'sin'} repeticiones`}>
-          <View style={s.recIcon}><MaterialCommunityIcons name={isToday ? 'trophy' : 'weight-lifter'} size={20} color={colors.amber}/></View>
+        return <Pressable key={r.exerciseId} accessibilityRole="button" accessibilityHint="Compartir este récord" onPress={() => router.push(`/share/record/${r.exerciseId}` as never)} style={[s.recCard, isToday && s.recToday]} accessibilityLabel={`${r.exerciseName}: ${formatKg(r.weightKg)} kilos por ${r.reps ?? 'sin'} repeticiones`}>
+          <View style={s.rowBetween}><View style={s.recIcon}><MaterialCommunityIcons name={isToday ? 'trophy' : 'weight-lifter'} size={20} color={colors.amber}/></View><Ionicons name="share-outline" size={17} color={colors.secondary}/></View>
           <Text style={s.recValue}>{formatKg(r.weightKg)}<Text style={s.unitSm}> kg</Text>{r.reps ? <Text style={s.unitSm}> × {r.reps}</Text> : null}</Text>
           <Text style={s.recName} numberOfLines={2}>{r.exerciseName}</Text>
           <Text style={[s.recDate, isToday && { color: colors.accentText }]}>{isToday ? 'Récord de hoy' : dayLabel(recordDate, today)}</Text>
-        </View>;
+        </Pressable>;
       })}</ScrollView> : <View style={s.card}><Text style={s.muted}>Tus récords aparecen cuando registras series con peso.</Text></View>}
     </View>
 
