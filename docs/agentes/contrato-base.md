@@ -1,7 +1,7 @@
 # Contrato de la base · ATHLETE multi-gimnasio
 
-Generado del Postgres de prueba con las 42 migraciones de Mundo Fit + `drafts/multi-gym/migrations` (19-dic-2026).
-Se llaman con `supabase.rpc('nombre', { ...params })` (esquema `athlete3`). **No tocar la base**: si falta algo, anotarlo en `pendientes-base.md`.
+Generado el 19-dic-2026. Lo que se agregó después (duelos, avisos, códigos, cobro a gimnasios) está en `backend/supabase/migrations/`, que manda si hay diferencia.
+Se llaman con `supabase.rpc('nombre', { ...params })` (esquema `athlete3`). Para cambiar la base, sigue la sección "Base de datos" de `AGENTS.md`.
 
 ## Reglas
 - Las funciones del gym reciben **`p_gym_id`** (opcional). La app ATHLETE y el panel multi-gym **siempre lo mandan**. Sin él (app de Mundo Fit) se usa el gym del usuario.

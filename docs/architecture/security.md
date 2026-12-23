@@ -1,6 +1,6 @@
 # Informe de seguridad — Backend ATHLETE 3.0
 
-**Estado:** Implementado y probado en entorno LOCAL. Nada aplicado a proyectos remotos.
+**Estado:** Base de la seguridad, ya en producción. Escrito el 3-nov-2026; las reglas vigentes para cambios están en `AGENTS.md`.
 **Autor:** Claude · **Fecha:** 3 de noviembre de 2026
 **Alcance:** `backend/supabase/migrations/*`, `shared/data`, `shared/contracts`.
 

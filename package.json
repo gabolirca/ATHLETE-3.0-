@@ -2,7 +2,7 @@
   "name": "athlete-3",
   "private": true,
   "version": "0.0.0",
-  "description": "Mundo Fit (LIRCA) \u2014 monorepo: frontend / backend / shared",
+  "description": "ATHLETE (LIRCA): app, paneles, base de datos y lógica compartida",
   "workspaces": [
     "shared/*",
     "frontend/mobile",
