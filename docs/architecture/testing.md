@@ -24,8 +24,8 @@ backend/supabase/tests/harness/local-postgres.sh stop
 `npm run test:db` hace tres cosas en orden:
 1. `db:reset`: recrea la base `athlete3_test`, aplica el stub de `auth` y **todas** las migraciones de
    `backend/supabase/migrations/`.
-2. `backend/supabase/tests/db/*` (72 pruebas).
-3. `shared/data/test/integration/*` (10 pruebas, conectadas a `athlete3_test` vía `TEST_DATABASE_URL`, que por
+2. `backend/supabase/tests/db/*`.
+3. `shared/data/test/integration/*` (conectadas a `athlete3_test` vía `TEST_DATABASE_URL`, que por
    defecto es `postgresql://postgres@127.0.0.1:54329/athlete3_test`).
 
 Variables opcionales del script: `ATHLETE_PGDATA` (directorio de datos), `ATHLETE_PGPORT`, `PG_BIN`. El script nunca
@@ -57,28 +57,12 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
 ```
 (No ejecutar `db:reset` contra el stack: el stub de auth es solo para Postgres sin Supabase.)
 
-## 4. Totales actuales
+## 4. Falla conocida
 
-| Suite | Pruebas |
-|---|---|
-| contracts | 19 |
-| domain | 46 |
-| data (unitarias) | 97 |
-| supabase (base de datos) | 72 |
-| data (integración) | 10 |
-| **Total** | **244** |
+`db/stats.test.ts` ya fallaba con `ATHLETE:FORBIDDEN` el 22-dic-2026 (pendiente de revisar); no lo causó tu cambio.
+Cualquier otra falla sí hay que arreglarla.
 
-## 5. Qué es real, qué es simulado y qué falta validar en nativo
+## 5. Aislamiento entre gimnasios
 
-| Área | Prueba real (implementación de producción + motor real) | Simulado | Nativo (iOS) |
-|---|---|---|---|
-| Esquema, repositorios, outbox, transacciones | SQLite real (`node:sqlite`, archivos temporales) | — | ⏳ `expo-sqlite` 58 sin ejecutar con `@athlete/data` |
-| Sync, RLS, validación del servidor | Postgres 16 real con las migraciones reales; RPC `sync_push`/`sync_pull` | `auth.uid()` mediante un stub de `auth` (sin GoTrue ni PostgREST) | — |
-| Importador de la capa anterior | Transformación, verificación, `ROLLBACK`, idempotencia y "no escribe en el origen" sobre SQLite real; el resultado sincroniza sin rechazos contra Postgres real | La copia cifrada en el caso extremo a extremo usa `FakeCipherDatabase` | ⏳ copia de archivos con `expo-file-system` y apertura con SQLCipher real |
-| Identidad local y adopción de cuenta | Reasignación transaccional sobre SQLite real; sync de lo adoptado contra Postgres real | Almacén seguro = `MemorySecureStore` (un `Map` con inyección de fallos) | ⏳ `expo-secure-store` real |
-| SQLCipher (`openEncryptedDatabase`) | Lógica de decisión (primera instalación, base existente, sin sobrescribir…) | `FakeCipherDatabase`: emula "clave incorrecta → file is not a database" y la adopción de clave en la primera escritura; **no cifra** el archivo. En este equipo no hay ningún SQLCipher (no existe `sqlcipher`; `node:sqlite` no tiene `cipher_version`) | ⏳ El 4-nov se validó en el simulador SQLCipher + SecureStore reales, pero con la capa anterior (`frontend/mobile/src/data/database.ts`), **no** con `openEncryptedDatabase` |
-
-Pendiente para cerrar las filas ⏳: validación conjunta en un simulador iOS **desechable**, nunca sobre la base actual
-del simulador. Opcional: una capa de pruebas en Node con cifrado real (p. ej. el paquete
-`better-sqlite3-multiple-ciphers` en modo SQLCipher 4). Requiere aprobar una dependencia nativa nueva; su instalación
-quedó bloqueada en esta sesión.
+Sobre una base recién creada: `cd backend/supabase/tests && npm run db:reset && node multi-gym/correr.mjs`.
+Córrela siempre que cambies una función que reciba `p_gym_id`.

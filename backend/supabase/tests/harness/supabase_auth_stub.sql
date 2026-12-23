@@ -65,3 +65,7 @@ as $$
 $$;
 
 grant execute on function auth.uid(), auth.role(), auth.jwt() to anon, authenticated, service_role;
+
+-- Columnas y tabla que usan el panel de LIRCA y las bajas (en Supabase ya existen).
+alter table auth.users add column if not exists last_sign_in_at timestamptz, add column if not exists deleted_at timestamptz;
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid, created_at timestamptz default now(), updated_at timestamptz default now(), refreshed_at timestamp);

@@ -73,9 +73,9 @@ select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001'
 -- ##
 select athlete3.staff_set_roles(p_user_id => '20000000-0000-0000-0000-000000000003', p_roles => array['coach'], p_gym_id => (select id from athlete3.gyms where slug='power-strength')) roles
 -- ##
--- El coach de PS NO es coach en MF: lista de clientes de MF (espera: FORBIDDEN)
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',false)
 -- ##
+-- El coach de PS no ve clientes de MF (espera: lista vacía)
 select athlete3.coach_list_clients()
 -- ##
 -- El coach crea invitación en PS y el socio la acepta (espera: código y vínculo)
@@ -119,9 +119,9 @@ select athlete3.chat_messages_page(p_link_id => public.t_link(), p_gym_id => (se
 -- …o el vínculo de PS sin decir gym (espera: ERR, el vínculo no es suyo)
 select athlete3.chat_messages_page(p_link_id => public.t_link())
 -- ##
--- Usuario de ATHLETE sin gym: no es recepción en ningún lado (espera: FORBIDDEN)
 select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',false)
 -- ##
+-- Usuario de ATHLETE sin gym: no es recepción en ningún lado (espera: FORBIDDEN)
 select athlete3.staff_list_members()
 -- ##
 select athlete3.my_gyms() mis_gyms

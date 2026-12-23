@@ -1,6 +1,6 @@
 # ADR-0001 — Responsabilidades y colaboración de agentes
 
-**Estado:** Aprobado  
+**Estado:** Reemplazado el 22-dic-2026 por `AGENTS.md`  
 **Fecha:** 3 de noviembre de 2026
 
 ## Contexto

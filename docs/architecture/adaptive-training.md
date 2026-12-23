@@ -1,7 +1,7 @@
 # Adaptive Training: inventario, arquitectura, métricas y plan
 
 Autor: Claude · 4-nov-2026 · Estado: **propuesta**. No se ha entrenado ni desplegado ningún modelo.
-Base: auditoría de `carga-v1` (`docs/reports/claude/2026-11-04-auditoria-modelo-diario-gym-claude.md`) y la
+Base: auditoría de `carga-v1` (auditoría del 4-nov-2026, en el historial de git) y la
 decisión del propietario: atletas de fuerza **e híbridos**, con visión integral (entrenamiento, recuperación, sueño,
 nutrición y actividad).
 

@@ -17,4 +17,4 @@ shared/*             contracts, domain, data (antes packages/*)
 
 ## Consecuencias
 - Tras actualizar: `npm ci` en la raíz y, para iOS, borrar la carpeta `ios` vieja y volver a compilar.
-- Los reportes históricos en `docs/reports/` conservan las rutas viejas a propósito.
+- Los reportes históricos se quitaron el 22-dic-2026; siguen en el historial de git.
