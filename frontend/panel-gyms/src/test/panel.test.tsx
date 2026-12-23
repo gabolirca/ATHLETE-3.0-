@@ -8,6 +8,7 @@ import { BrandPage } from '../pages/BrandPage';
 import { CoachPage } from '../pages/CoachPage';
 import { BillingPage } from '../pages/BillingPage';
 import { CodesPage } from '../pages/CodesPage';
+import { NoticesPage } from '../pages/NoticesPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ExitsPage } from '../pages/ExitsPage';
 import { UsersPage } from '../pages/UsersPage';
@@ -38,6 +39,20 @@ describe('Panel multi-gym ATHLETE', () => {
     expect(screen.queryByRole('button', { name: 'Ir a Biblioteca ATHLETE' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir Contenido' }));
     expect(screen.getByRole('button', { name: 'Ir a Biblioteca ATHLETE' })).toBeInTheDocument();
+  });
+
+  it('avisos a la app: pide confirmar antes de enviar y no deja mandar vacío ni a Mundo Fit', async () => {
+    render(<NoticesPage />);
+    expect(await screen.findByText(/le llegaría a 48 personas/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar aviso' })).toBeDisabled();
+    expect(screen.queryByRole('option', { name: /Mundo Fit/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Título/), { target: { value: 'Nueva función' } });
+    fireEvent.change(screen.getByLabelText(/^Mensaje/), { target: { value: 'Ya puedes canjear códigos.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar aviso' }));
+    expect(screen.queryByText(/Aviso enviado/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, enviar' }));
+    expect(await screen.findByText('Aviso enviado a 48 personas.')).toBeInTheDocument();
+    expect(await screen.findByText('Ya puedes canjear códigos.')).toBeInTheDocument();
   });
 
   it('entra con código por correo en LoginPage', async () => {

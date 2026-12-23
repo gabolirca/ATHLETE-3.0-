@@ -21,6 +21,7 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  Announcement,
   CodePerson,
   PlanSource,
   ReferralCode,
@@ -40,6 +41,7 @@ import type {
 
 let db: MockDb = createInitialMockDb();
 let mockCodes: ReferralCode[] = [];
+let mockAnnouncements: Announcement[] = [];
 let mockPlans: Record<string, UserPlan[]> = {};
 function seedCodes(): ReferralCode[] {
   return [
@@ -507,6 +509,14 @@ export const mockApi = {
     const user = requireUser();
     if (!user.isPlatformAdmin) throw new Error('ATHLETE:FORBIDDEN');
     return { pedidos: userIds.length, enviados: userIds.length, omitidos: 0, fallos: [] };
+  },
+
+  platformAnnouncements: async (): Promise<Announcement[]> => mockAnnouncements.map((a) => ({ ...a })),
+  platformAnnouncementReach: async (gymId: string | null): Promise<number> => (gymId ? 12 : 48),
+  platformSendAnnouncement: async (title: string, body: string, gymId: string | null): Promise<{ recipients: number; delivered: boolean }> => {
+    const recipients = gymId ? 12 : 48;
+    mockAnnouncements = [{ id: `n${Date.now()}`, title, body, audience: gymId ? 'Un gimnasio' : 'Todos los usuarios de ATHLETE', recipients, createdAt: new Date().toISOString() }, ...mockAnnouncements];
+    return { recipients, delivered: true };
   },
 
   platformListCodes: async (): Promise<ReferralCode[]> => {

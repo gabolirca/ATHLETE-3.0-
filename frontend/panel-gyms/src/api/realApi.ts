@@ -20,6 +20,7 @@ import type {
   Plan,
   PlanFile,
   PlatformGym,
+  Announcement,
   CodePerson,
   PlanSource,
   ReferralCode,
@@ -494,6 +495,16 @@ export function createRealApi(sb: SupabaseClient<any, any, any>) {
     platformExits: (gymId: string | null): Promise<PlatformExit[]> => rpc('platform_exits', { p_gym_id: gymId }),
 
     platformBilling: (): Promise<PlatformBilling> => rpc('platform_billing'),
+
+    platformAnnouncements: (): Promise<Announcement[]> => rpc('platform_list_announcements'),
+    platformAnnouncementReach: (gymId: string | null): Promise<number> => rpc('platform_announcement_reach', { p_gym_id: gymId }),
+    /** Guarda el aviso y despierta el envío. Si el envío no arranca, los avisos quedan en cola (delivered = false). */
+    platformSendAnnouncement: async (title: string, body: string, gymId: string | null): Promise<{ recipients: number; delivered: boolean }> => {
+      const r = await rpc<{ recipients: number }>('platform_send_announcement', { p_title: title, p_body: body, p_gym_id: gymId });
+      if (!r.recipients) return { recipients: 0, delivered: true };
+      const { error } = await sb.functions.invoke('enviar-avisos', { body: {} });
+      return { recipients: r.recipients, delivered: !error };
+    },
 
     platformListCodes: (): Promise<ReferralCode[]> => rpc('platform_list_codes'),
     platformSaveCode: (input: ReferralCodeInput): Promise<ReferralCode> => rpc('platform_save_code', { p_code: input }),
