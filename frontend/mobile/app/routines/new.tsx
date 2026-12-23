@@ -120,7 +120,7 @@ export default function NewRoutineScreen() {
       <Eyebrow>{selected.length ? 'AGREGAR MÁS EJERCICIOS' : 'ELIGE EJERCICIOS'}</Eyebrow>
       <Ionicons name={showPicker ? 'chevron-up' : 'chevron-down'} size={18} color={colors.secondary}/>
     </Pressable>
-    {showPicker ? <ExercisePicker selectedIds={selected.map((item) => item.id)} multi onSelect={toggleExercise} lockFull={!plan.full} onLocked={(e) => showLocked(e.name)} /> : null}
+    {showPicker ? <ExercisePicker selectedIds={selected.map((item) => item.id)} multi onSelect={toggleExercise} lockFull={!plan.full} onLocked={(e) => showLocked(e.name, !plan.trialUsed)} /> : null}
   </Screen>;
 }
 
