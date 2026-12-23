@@ -16,6 +16,7 @@ import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import { LocalAthletePreferencesSchema } from '@/data/trainingSchemas';
 import type { LocalAthletePreferences } from '@/data/trainingTypes';
 import { NutritionSettingsCard } from '@/nutrition/NutritionSettingsCard';
+import { NotificationsCard } from '@/settings/NotificationsCard';
 import { useStrictRest } from '@/settings/devicePrefs';
 import { colors, setThemeMode, themeMode, themed, type ThemeMode } from '@/theme/colors';
 import { displayBold } from '@/theme/fonts';
@@ -127,6 +128,8 @@ export default function SettingsScreen() {
         {prefs ? <Segmented label="Unidades" value={prefs.unitSystem} options={[['metric', 'Kilos y km'], ['imperial', 'Libras y millas']]} onChange={(v) => void save({ unitSystem: v })}/> : null}
       </View>
     </Section>
+
+    {signedIn ? <NotificationsCard/> : null}
 
     <Section title="APARIENCIA">
       <Segmented label="Tema" value={theme} options={[['dark', 'Oscuro'], ['light', 'Claro']]} icons={{ dark: 'weather-night', light: 'white-balance-sunny' }} onChange={(mode) => {

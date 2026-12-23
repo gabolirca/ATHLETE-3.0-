@@ -13,6 +13,7 @@ import { AthleteDataProvider, useAthleteData } from '@/data/AthleteDataProvider'
 import { OfficialTrainingProvider } from '@/data/OfficialTrainingProvider';
 import { AccountProvider } from '@/account/AccountProvider';
 import { PrivacyGate } from '@/account/PrivacyGate';
+import { WelcomeGate } from '@/account/WelcomeGate';
 import { HistoryOriginGate } from '@/gym/HistoryOriginGate';
 import { GymSetupGate } from '@/gym/GymSetupGate';
 import { SideMenu } from '@/nav/SideMenu';
@@ -111,9 +112,11 @@ function RootStorageGate() {
     return (
       <AccountProvider>
         <OfficialTrainingProvider>
-        <PrivacyGate>
-          <HistoryOriginGate><GymSetupGate><AppStack /></GymSetupGate></HistoryOriginGate>
-          </PrivacyGate>
+          <WelcomeGate>
+            <PrivacyGate>
+              <HistoryOriginGate><GymSetupGate><AppStack /></GymSetupGate></HistoryOriginGate>
+            </PrivacyGate>
+          </WelcomeGate>
         </OfficialTrainingProvider>
       </AccountProvider>
     );

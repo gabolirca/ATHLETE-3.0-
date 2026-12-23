@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { AccountContextValue } from './AccountProvider';
 
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+const mockRouter = { canGoBack: () => true, push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockAccount: AccountContextValue;
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null, MaterialCommunityIcons: () => null }));
@@ -50,12 +50,12 @@ describe('Login', () => {
   test('primera vez: código → si no tiene contraseña la lleva a crearla', async () => {
     mockAccount = account({ verifyCode: jest.fn().mockResolvedValue({ ok: true, needsPassword: true }) });
     const view = await render(<LoginScreen />);
-    await fireEvent.press(view.getByText('¿Primera vez o aún no tienes contraseña?'));
+    await fireEvent.press(view.getByText('Crea tu cuenta'));
     await fireEvent.changeText(view.getByLabelText('Correo electrónico'), 'nuevo@test.mx');
     await fireEvent.press(view.getByText('Enviarme un código'));
     await waitFor(() => expect(view.getByLabelText('Código')).toBeTruthy());
     await fireEvent.changeText(view.getByLabelText('Código'), '123456');
-    await fireEvent.press(view.getByText('Verificar e iniciar sesión'));
+    await fireEvent.press(view.getByText('Verificar'));
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/account/password', params: { mode: 'create' } }));
   });
 
@@ -66,19 +66,19 @@ describe('Login', () => {
     await fireEvent.press(view.getByText('Enviarme un código'));
     await waitFor(() => expect(view.getByLabelText('Código')).toBeTruthy());
     await fireEvent.changeText(view.getByLabelText('Código'), '123456');
-    await fireEvent.press(view.getByText('Verificar e iniciar sesión'));
+    await fireEvent.press(view.getByText('Verificar'));
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/account/password', params: { mode: 'reset' } }));
   });
 
   test('correo → código → verificar → vuelve atrás', async () => {
     const view = await render(<LoginScreen />);
-    await fireEvent.press(view.getByText('¿Primera vez o aún no tienes contraseña?'));
+    await fireEvent.press(view.getByText('Crea tu cuenta'));
     await fireEvent.changeText(view.getByLabelText('Correo electrónico'), 'Gabo@Test.mx');
     await fireEvent.press(view.getByText('Enviarme un código'));
     await waitFor(() => expect(view.getByLabelText('Código')).toBeTruthy());
     expect(mockAccount.requestCode).toHaveBeenCalledWith('Gabo@Test.mx');
     await fireEvent.changeText(view.getByLabelText('Código'), '123456');
-    await fireEvent.press(view.getByText('Verificar e iniciar sesión'));
+    await fireEvent.press(view.getByText('Verificar'));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     expect(mockAccount.verifyCode).toHaveBeenCalledWith('Gabo@Test.mx', '123456');
   });
@@ -95,12 +95,12 @@ describe('Login', () => {
   test('si el código es incorrecto muestra el error y no sale', async () => {
     mockAccount = account({ verifyCode: jest.fn().mockResolvedValue({ ok: false, message: 'El código es incorrecto o ya venció. Pide uno nuevo.' }) });
     const view = await render(<LoginScreen />);
-    await fireEvent.press(view.getByText('¿Primera vez o aún no tienes contraseña?'));
+    await fireEvent.press(view.getByText('Crea tu cuenta'));
     await fireEvent.changeText(view.getByLabelText('Correo electrónico'), 'gabo@test.mx');
     await fireEvent.press(view.getByText('Enviarme un código'));
     await waitFor(() => expect(view.getByLabelText('Código')).toBeTruthy());
     await fireEvent.changeText(view.getByLabelText('Código'), '000000');
-    await fireEvent.press(view.getByText('Verificar e iniciar sesión'));
+    await fireEvent.press(view.getByText('Verificar'));
     await waitFor(() => expect(view.getByText('El código es incorrecto o ya venció. Pide uno nuevo.')).toBeTruthy());
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
@@ -108,7 +108,7 @@ describe('Login', () => {
   test('si no se pudo enviar el código se queda en el paso del correo con el error', async () => {
     mockAccount = account({ requestCode: jest.fn().mockResolvedValue('Ya te enviamos un código. Espera un minuto antes de pedir otro.') });
     const view = await render(<LoginScreen />);
-    await fireEvent.press(view.getByText('¿Primera vez o aún no tienes contraseña?'));
+    await fireEvent.press(view.getByText('Crea tu cuenta'));
     await fireEvent.changeText(view.getByLabelText('Correo electrónico'), 'gabo@test.mx');
     await fireEvent.press(view.getByText('Enviarme un código'));
     await waitFor(() => expect(view.getByText(/Espera un minuto/)).toBeTruthy());
