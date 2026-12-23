@@ -14,7 +14,7 @@ import { Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import { BodyMeasurementSchema } from '@/data/trainingSchemas';
-import type { BenchmarkItem, BodyMeasurement, Program, ProgramWeekCount, ProgressSummary, StreakSummary, TrainingOverview, WeeklyLoad, WeeklyMuscleVolume } from '@/data/trainingTypes';
+import type { BenchmarkItem, BodyGoalType, BodyMeasurement, Program, ProgramWeekCount, ProgressSummary, StreakSummary, TrainingOverview, WeeklyLoad, WeeklyMuscleVolume } from '@/data/trainingTypes';
 import { dayLabel, localDateOfDevice } from '@/lib/localDate';
 import { CardioProgress } from '@/progress/CardioProgress';
 import { AdherenceCard, BenchmarksCard, CycleCard } from '@/progress/HybridProgress';
@@ -23,6 +23,7 @@ import { MuscleVolumeRow } from '@/progress/muscleVolume';
 import { bodyTrend, chartPath, monthSummary, recentRecords, weeklyGoal, weeklySessions } from '@/progress/progressView';
 import { BRAND } from '@/brand/assets';
 import { formatKg } from '@/progress/records';
+import { GreekCard } from '@/greek/GreekCard';
 import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 import { colors, themed } from '@/theme/colors';
 import { display, displayBold } from '@/theme/fonts';
@@ -45,7 +46,7 @@ export default function ProgressScreen() {
   const [volume, setVolume] = useState<WeeklyMuscleVolume | null>(null);
   const [streak, setStreak] = useState<StreakSummary | null>(null);
   const [goalDays, setGoalDays] = useState(4);
-  const [goals, setGoals] = useState<Record<BodyMeasurement['type'], number | null> | null>(null);
+  const [goals, setGoals] = useState<Record<BodyGoalType, number | null> | null>(null);
   const [loadingError, setLoadingError] = useState(false);
   const [kind, setKind] = useState<Kind>('weight_kg');
   const [allRecords, setAllRecords] = useState(false);
@@ -135,6 +136,8 @@ export default function ProgressScreen() {
         </Pressable>;
       })}</ScrollView> : <View style={s.card}><Text style={s.muted}>Tus récords aparecen cuando registras series con peso.</Text></View>}
     </View>
+
+    <GreekCard/>
 
     <View style={s.card}>
       <View style={s.kinds}>{KINDS.map((x) => <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: kind === x.id }} onPress={() => setKind(x.id)} style={[s.kind, kind === x.id && s.kindOn]}><Text style={[s.kindText, kind === x.id && s.kindTextOn]}>{x.title}</Text></Pressable>)}</View>

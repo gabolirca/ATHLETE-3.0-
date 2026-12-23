@@ -14,6 +14,7 @@ import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import type { CardioEntry, ExerciseRecord, StreakSummary, Workout } from '@/data/trainingTypes';
 import { achievements } from '@/profile/achievements';
 import { colors, themed } from '@/theme/colors';
+import { GreekCard } from '@/greek/GreekCard';
 import { isVisibleHistoryDate } from '@/gym/historyVisibility';
 
 type Tab = 'grid' | 'logros';
@@ -104,6 +105,8 @@ export default function ProfileScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.push('/progress')} style={s.action}><MaterialCommunityIcons name="chart-line" size={16} color={colors.text}/><Text style={s.actionText}>Progreso</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push('/train')} style={[s.action, s.actionRed]}><MaterialCommunityIcons name="calendar-star" size={16} color="white"/><Text style={[s.actionText, { color: 'white' }]}>Mi programa</Text></Pressable>
     </View>
+
+    <GreekCard/>
 
     <View style={s.quick}>{([
       ['flag-checkered', 'Mi meta', '/onboarding'],

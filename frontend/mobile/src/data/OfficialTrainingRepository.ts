@@ -7,12 +7,15 @@ import { splitSharedTargets } from '@/workout/sharedTargets';
 import { createDataCache } from './cachedData';
 import { PROGRAM_TEMPLATES, benchmarks, programStartDate, computeStreak, localDateOf, weeksStreak, computePersonalRecords, diagnoseWeeklyVolume, isEffectiveSet, loadTrend, weekStartOf, weeklyLoads, type LoadItem, newRecordsInSession, setVolumeKg, summarizeWeek, weeklySetsByMuscle, type ExerciseMuscles } from '@athlete/domain';
 import type { BodyMeasurementInput, LocalAthletePreferencesInput, LoggedSetInput, RoutineInput } from './trainingSchemas';
-import type { BodyMeasurement, CardioEntry, Exercise, ExerciseRecord, LocalAthletePreferences, PreviousPerformance, ProgressSummary, Routine, SessionRecord, WeeklyMuscleVolume, Program, ProgramBlock, ProgramDay, ProgramExercise, ProgramWeekStatus, WeeklyLoad, WorkoutBlock, ProgramBlockInput, ProgramExercisePatch, SessionModality, StreakSummary, ProgramWeekCount, BenchmarkItem, TrainingOverview, Workout, WorkoutDetail, TrainingSet } from './trainingTypes';
+import type { BodyGoalType, BodyMeasurement, CardioEntry, Exercise, ExerciseRecord, LocalAthletePreferences, PreviousPerformance, ProgressSummary, Routine, SessionRecord, WeeklyMuscleVolume, Program, ProgramBlock, ProgramDay, ProgramExercise, ProgramWeekStatus, WeeklyLoad, WorkoutBlock, ProgramBlockInput, ProgramExercisePatch, SessionModality, StreakSummary, ProgramWeekCount, BenchmarkItem, TrainingOverview, Workout, WorkoutDetail, TrainingSet } from './trainingTypes';
 
 type IdFactory = () => string;
 type SessionDetail = Awaited<ReturnType<OpenedAthleteData['sessions']['getDetail']>>;
 type OfficialSessionDetail = Extract<SessionDetail, { ok: true }>['value'];
 type OfficialPlanDetail = Extract<Awaited<ReturnType<OpenedAthleteData['plans']['getPlan']>>, { ok: true }>['value'];
+/** Dónde se guarda cada medida. Brazo, muslo y pantorrilla se miden del lado derecho. */
+const SITE_OF = { waist_cm: 'waist', chest_cm: 'chest', hip_cm: 'hips', shoulders_cm: 'shoulders', arm_cm: 'right_arm', thigh_cm: 'right_thigh', calf_cm: 'right_calf' } as const;
+const TYPE_OF = new Map<string, string>(Object.entries(SITE_OF).map(([type, site]) => [site, type]));
 type DraftSet = { sessionExerciseId: string; setIndex: number };
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } }): T {
@@ -825,7 +828,7 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const id = this.newId(); const measuredAt = input.measuredAt; const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     if (input.type === 'weight_kg') unwrap(await this.data.body.logWeight({ id, measuredAt, timeZone, value: input.value, inputUnit: 'kg' }));
     else {
-      const site = input.type === 'waist_cm' ? 'waist' : input.type === 'chest_cm' ? 'chest' : 'hips';
+      const site = SITE_OF[input.type];
       unwrap(await this.data.body.logMeasurement({ id, measuredAt, timeZone, site, value: input.value, inputUnit: 'cm' }));
     }
     return id;
@@ -835,7 +838,7 @@ export class OfficialTrainingRepository implements TrainingRepository {
     const [weights, measurements] = await Promise.all([this.data.body.listWeights({}), this.data.body.listMeasurements({})]);
     return [
       ...unwrap(weights).map((item) => ({ id: item.id, type: 'weight_kg' as const, value: item.weightKg, unit: 'kg' as const, measuredAt: item.measuredAt, localVersion: 1, serverVersion: item.revision, syncStatus: item.revision === null ? 'pending' as const : 'synced' as const })),
-      ...unwrap(measurements).map((item) => ({ id: item.id, type: `${item.site === 'hips' ? 'hip' : item.site}_cm` as BodyMeasurement['type'], value: item.valueCm, unit: 'cm' as const, measuredAt: item.measuredAt, localVersion: null, serverVersion: item.revision, syncStatus: item.revision === null ? 'pending' as const : 'synced' as const })),
+      ...unwrap(measurements).map((item) => ({ id: item.id, type: (TYPE_OF.get(item.site) ?? `${item.site}_cm`) as BodyMeasurement['type'], value: item.valueCm, unit: 'cm' as const, measuredAt: item.measuredAt, localVersion: null, serverVersion: item.revision, syncStatus: item.revision === null ? 'pending' as const : 'synced' as const })),
     ].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
   }
 
@@ -865,16 +868,21 @@ export class OfficialTrainingRepository implements TrainingRepository {
   }
 
   /** Metas corporales (perfil, se sincronizan). */
-  async getBodyGoals(): Promise<Record<BodyMeasurement['type'], number | null>> {
+  async getBodyGoals(): Promise<Record<BodyGoalType, number | null>> {
     await this.getPreferences();
     const p = unwrap(await this.data.profile.get());
     return { weight_kg: p.goalWeightKg ?? null, waist_cm: p.goalWaistCm ?? null, chest_cm: p.goalChestCm ?? null, hip_cm: p.goalHipCm ?? null };
   }
 
-  async saveBodyGoal(type: BodyMeasurement['type'], value: number | null): Promise<void> {
+  async saveBodyGoal(type: BodyGoalType, value: number | null): Promise<void> {
     await this.getPreferences();
     const key = ({ weight_kg: 'goalWeightKg', waist_cm: 'goalWaistCm', chest_cm: 'goalChestCm', hip_cm: 'goalHipCm' } as const)[type];
     unwrap(await this.data.profile.update({ [key]: value }));
+  }
+
+  async saveHeight(heightCm: number): Promise<void> {
+    await this.getPreferences();
+    unwrap(await this.data.profile.update({ heightCm }));
   }
 
   async getAthleteProfile() {

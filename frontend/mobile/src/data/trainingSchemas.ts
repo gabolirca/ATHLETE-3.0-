@@ -24,7 +24,7 @@ export const LoggedSetSchema = z.object({
 });
 
 export const BodyMeasurementSchema = z.object({
-  type: z.enum(['weight_kg', 'waist_cm', 'chest_cm', 'hip_cm']),
+  type: z.enum(['weight_kg', 'waist_cm', 'chest_cm', 'hip_cm', 'shoulders_cm', 'arm_cm', 'thigh_cm', 'calf_cm']),
   value: z.number().finite().positive().max(500),
   measuredAt: z.string().datetime(),
 });
