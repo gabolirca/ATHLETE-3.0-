@@ -12,7 +12,7 @@ const mockNutrition = {
 };
 const mockStore = new Map<string, string>();
 
-const mockPlan = { full: true, loading: false, source: 'courtesy', expiresAt: null, trialUsed: false, signedIn: true, refresh: jest.fn(), startTrial: jest.fn() };
+const mockPlan = { full: true, tier: 'olimpico', olimpico: true, loading: false, source: 'courtesy', expiresAt: null, trialUsed: false, signedIn: true, refresh: jest.fn(), startTrial: jest.fn() };
 jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => mockPlan }));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');

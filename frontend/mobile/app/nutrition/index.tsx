@@ -19,6 +19,7 @@ import { NutritionProCards } from '@/appointments/NutritionPro';
 import { FEATURES } from '@/config/features';
 import { TARGET_SOURCE_LABEL } from '@/nutrition/targetLabels';
 import { colors, themed } from '@/theme/colors';
+import { PRO_MEALS_PER_DAY, mealsPerDay, showLocked, useFullVersion } from '@/plan/fullVersion';
 import { NutritionGate } from '@/plan/NutritionGate';
 import { BrandHeader } from '@/brand/BrandHeader';
 import { usePullRefresh } from '@/brand/BrandRefresh';
@@ -29,6 +30,7 @@ type DayState = { meals: MealEntry[]; summary: NutritionDaySummary; target: Nutr
 export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
   const router = useRouter();
   const nutrition = useNutrition();
+  const plan = useFullVersion();
   const today = localDateOfDevice(new Date());
   const [date, setDate] = useState(today);
   const [day, setDay] = useState<DayState>(null);
@@ -49,6 +51,8 @@ export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
   const summary = day?.summary;
   const meals = day?.meals ?? [];
   const isFuture = date > today;
+  const limit = plan.loading ? null : mealsPerDay(plan.tier);
+  const atLimit = limit !== null && meals.length >= limit;
 
   const target = day?.target ?? null;
   const kcal = summary?.energyKcal ?? null;
@@ -122,11 +126,11 @@ export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
     </View> : null}
 
     {!isFuture ? <View style={s.actions}>
-      {FEATURES.foodPhoto ? <Pressable accessibilityRole="button" accessibilityLabel="Comida por foto" disabled={!nutrition} onPress={() => router.push({ pathname: '/nutrition/photo', params: { date } })} style={[s.action, s.actionMain]}>
-        <MaterialCommunityIcons name="camera" size={26} color="white"/><Text style={s.actionMainText}>Por foto</Text><Text style={s.actionMainSub}>La IA reconoce tu plato</Text>
+      {FEATURES.foodPhoto ? <Pressable accessibilityRole="button" accessibilityLabel="Comida por foto" disabled={!nutrition} onPress={() => (plan.olimpico ? router.push({ pathname: '/nutrition/photo', params: { date } }) : showLocked('Comida por foto', !plan.trialUsed, 'olimpico'))} style={[s.action, s.actionMain]}>
+        <MaterialCommunityIcons name="camera" size={26} color="white"/><Text style={s.actionMainText}>Por foto</Text><Text style={s.actionMainSub}>{plan.olimpico ? 'La IA reconoce tu plato' : '🔒 En Olímpico'}</Text>
       </Pressable> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Registrar a mano" disabled={!nutrition} onPress={() => router.push({ pathname: '/nutrition/new', params: { date } })} style={s.action}>
-        <MaterialCommunityIcons name="pencil-plus" size={26} color={colors.blue}/><Text style={s.actionText}>Registrar</Text><Text style={s.actionSub}>Escríbela tú</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Registrar a mano" disabled={!nutrition} onPress={() => (atLimit ? showLocked(`Ya registraste ${PRO_MEALS_PER_DAY} comidas`, !plan.trialUsed, 'olimpico') : router.push({ pathname: '/nutrition/new', params: { date } }))} style={s.action}>
+        <MaterialCommunityIcons name="pencil-plus" size={26} color={colors.blue}/><Text style={s.actionText}>Registrar</Text><Text style={s.actionSub}>{limit ? `${Math.min(meals.length, limit)} de ${limit} este día` : 'Escríbela tú'}</Text>
       </Pressable>
     </View> : null}
 

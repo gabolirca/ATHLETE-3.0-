@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, themed } from '@/theme/colors';
 import { FEATURES } from '@/config/features';
+import { showLocked, useFullVersion } from '@/plan/fullVersion';
 import { displayBold } from '@/theme/fonts';
 
 const OPTIONS = [
@@ -13,11 +14,12 @@ const OPTIONS = [
 /** Formas de tener un plan de nutrición en ATHLETE: el que calcula la app o cargar el tuyo. */
 export function NutritionOptions() {
   const router = useRouter();
+  const plan = useFullVersion();
   return <View style={s.list}>
-    {OPTIONS.filter((o) => o.key !== 'app' || FEATURES.nutritionCalc).map((o) => <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={o.title} onPress={() => router.push(o.to as never)} style={s.row}>
+    {OPTIONS.filter((o) => o.key !== 'app' || FEATURES.nutritionCalc).map((o) => <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={o.title} onPress={() => (plan.olimpico ? router.push(o.to as never) : showLocked(o.title, !plan.trialUsed, 'olimpico'))} style={s.row}>
       <View style={s.icon}><Ionicons name={o.icon as never} size={20} color={colors.blue}/></View>
       <View style={s.flex}><Text style={s.title}>{o.title}</Text><Text style={s.detail}>{o.detail}</Text></View>
-      <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      <Ionicons name={plan.olimpico ? 'chevron-forward' : 'lock-closed'} size={18} color={colors.secondary}/>
     </Pressable>)}
   </View>;
 }

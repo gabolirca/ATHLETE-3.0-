@@ -1,3 +1,4 @@
+import { OlimpicoGate } from '@/plan/NutritionGate';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,7 +23,9 @@ type Step = 'consent' | 'choose' | 'analyzing' | 'review';
  * Nutrición Pro: foto → la IA reconoce platillos y porción en equivalentes SMAE → tú ajustas → se guarda.
  * Las kcal y macros salen de la tabla SMAE, no del modelo. La foto no se guarda en ningún lado.
  */
-export default function FoodPhotoScreen() {
+export default function FoodPhotoScreen() { return <OlimpicoGate title="Comida por foto"><FoodPhotoScreenContent/></OlimpicoGate>; }
+
+function FoodPhotoScreenContent() {
   const router = useRouter();
   const params = useLocalSearchParams<{ date?: string }>();
   const nutrition = useNutrition();
@@ -88,7 +91,7 @@ export default function FoodPhotoScreen() {
   if (step === null) return <Screen><ScreenSkeleton cards={2}/></Screen>;
   const t = totals(dishes);
   return <Screen>
-    <View><Eyebrow>NUTRICIÓN PRO</Eyebrow><Title>Comida por foto</Title></View>
+    <View><Eyebrow>OLÍMPICO</Eyebrow><Title>Comida por foto</Title></View>
 
     {step === 'consent' ? <Card>
       <Text style={s.body}>Toma una foto de tu plato y la IA reconoce qué hay y cuánto, en equivalentes del SMAE. Las calorías y macros los calculamos con la tabla SMAE.</Text>

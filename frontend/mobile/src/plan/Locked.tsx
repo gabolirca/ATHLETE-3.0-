@@ -14,7 +14,7 @@ export function LockedSection({ title, detail }: { title: string; detail: string
     <View style={s.icon}><Ionicons name="lock-closed" size={22} color={colors.blue}/></View>
     <Text style={s.title}>{title}</Text>
     <Text style={s.detail}>{detail}</Text>
-    <ActionButton onPress={() => router.push('/plan' as never)}>{trialUsed ? 'Ver versión completa' : 'Probar 7 días gratis'}</ActionButton>
+    <ActionButton onPress={() => router.push('/plan' as never)}>{trialUsed ? 'Ver planes' : 'Probar 7 días gratis'}</ActionButton>
   </View>;
 }
 

@@ -63,7 +63,9 @@ Si cambias el catálogo de ejercicios: edita `catalog-data.ts`, sube `CATALOG_VE
 - La versión completa la decide el servidor (`my_entitlement`): suscripción, membresía de gimnasio, cortesía o prueba.
   La app solo la muestra; no la calcules en el teléfono.
 - A un socio de gimnasio no se le ofrece la prueba ni se le cobra.
-- Los nombres y precios de los planes siguen en decisión. No los escribas fijos en pantallas nuevas.
+- Planes: Gratis, Pro ($84 al mes o $1,000 al año) y Olímpico ($179 o $1,800). Nombres, precios y límites viven en
+  `frontend/mobile/src/plan/fullVersion.ts`; no los repitas en las pantallas.
+- Prueba, cortesía y membresía de gimnasio dan Olímpico.
 
 ## Publicar (solo Gabo)
 
@@ -98,5 +100,5 @@ contenido de `dist/` se copia a `athlete/` en el repo `Panel_LIRCA`. Al unir ah�
 - `backend/supabase/tests/db/stats.test.ts` ya fallaba el 22-dic-2026. No lo causó tu cambio.
 - `src/challenge/ChallengeCard.tsx` (reto en Inicio) está hecho pero ninguna pantalla lo muestra. No lo borres: falta
   decidir dónde va.
-- Pagos dentro de la app (RevenueCat): sin empezar, dependen de cerrar los planes.
+- Pagos dentro de la app (RevenueCat): sin empezar; dependen de los contratos de Apple y Google.
 - Relojes inteligentes y videos de ejercicios: después del lanzamiento.

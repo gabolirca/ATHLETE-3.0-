@@ -1,3 +1,4 @@
+import { programLocked, showLocked, useFullVersion } from '@/plan/fullVersion';
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +36,7 @@ export default function ProgramTemplateScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
   const template = PROGRAM_TEMPLATES.find((t) => t.slug === slug);
+  const plan = useFullVersion();
   const [open, setOpen] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -42,6 +44,7 @@ export default function ProgramTemplateScreen() {
 
   async function adopt() {
     if (!repository || !template) return;
+    if (programLocked(plan, template.slug)) { showLocked(template.name, !plan.trialUsed); return; }
     setSaving(true); setError('');
     try { const id = await repository.adoptProgramTemplate(template.slug); router.replace(`/program/${id}`); }
     catch (cause) {

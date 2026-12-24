@@ -11,6 +11,9 @@ jest.mock('expo-router', () => {
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@/data/MobileTrainingContext', () => ({ useTrainingRepository: () => mockRepository }));
 
+const mockPlan = { full: true, tier: 'pro', olimpico: false, loading: false, signedIn: true, trialUsed: true };
+jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => mockPlan }));
+import { HybridCard } from './HybridCard';
 import TemplateScreen from '../../app/program/template/[slug]';
 import DayScreen from '../../app/program/day/[dayId]';
 
@@ -43,4 +46,22 @@ test('día de natación: muestra el plan y abre el modo alberca', async () => {
   expect(screen.getByText(/^4 × 50 m/)).toBeTruthy();
   await fireEvent.press(screen.getByText('Empezar en modo alberca'));
   await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/program/pool/swim-1'));
+});
+
+test('plan gratuito: un programa abierto, los demás apagados con candado', async () => {
+  const { Alert } = jest.requireActual('react-native');
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  mockPlan.full = false;
+  try {
+    const card = await render(<HybridCard program={null} status={{}} loaded/>);
+    await fireEvent.press(card.getByLabelText('Hyrox Prep, viene en Pro'));
+    expect(alert).toHaveBeenCalledTimes(1); expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(card.getAllByText('PRO')).toHaveLength(3);
+    await fireEvent.press(card.getByLabelText('Ver Híbrido 3 días'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/program/template/hibrido-3-dias');
+    mockParams.slug = 'hyrox-prep';
+    const screen = await render(<TemplateScreen/>);
+    await fireEvent.press(screen.getByText('Empezar este programa'));
+    expect(alert).toHaveBeenCalledTimes(2); expect(mockRepository.adoptProgramTemplate).not.toHaveBeenCalled();
+  } finally { mockPlan.full = true; alert.mockRestore(); }
 });
