@@ -15,6 +15,7 @@ import { MEAL_TYPES, dayLabel, formatAmount, localDateOfDevice, shiftDay, timeOf
 import { useNutrition } from '@/nutrition/mobileNutrition';
 import { NutritionOptions } from '@/nutrition/NutritionOptions';
 import { PlanView } from '@/nutrition/PlanView';
+import { NutritionProCards } from '@/appointments/NutritionPro';
 import { FEATURES } from '@/config/features';
 import { TARGET_SOURCE_LABEL } from '@/nutrition/targetLabels';
 import { colors, themed } from '@/theme/colors';
@@ -62,6 +63,8 @@ export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
         <Ionicons name="options-outline" size={16} color={colors.blue}/><Text style={s.link}>Mi plan</Text>
       </Pressable>
     </View>
+
+    <NutritionProCards/>
 
     <View style={s.dayRow}>
       <Pressable accessibilityRole="button" accessibilityLabel="Día anterior" onPress={() => setDate(shiftDay(date, -1))} style={s.arrow}>

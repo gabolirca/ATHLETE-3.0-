@@ -14,6 +14,8 @@ jest.mock('expo-router', () => {
   const R = require('react');
   return { useRouter: () => ({ push: jest.fn(), back: jest.fn() }), useFocusEffect: (cb: () => void) => R.useEffect(cb, [cb]) };
 });
+let mockGymId: string | null = 'g1';
+jest.mock('@/gym/activeGym', () => ({ getActiveGymId: () => mockGymId }));
 import AppointmentsScreen from '../../app/appointments';
 import { NutritionProCards } from './NutritionPro';
 
@@ -21,7 +23,7 @@ const pro = { userId: 'p1', name: 'Carlos Ortiz', role: 'nutritionist', branches
 const appt = (over: Record<string, unknown>) => ({ id: 'a1', startsAt: future(72), endsAt: future(72.5), minutes: 30, status: 'booked', branch: 'centro', branchName: 'Mundo Fit Centro', note: null, professionalId: 'p1', professionalName: 'Carlos Ortiz', canCancel: true, ...over });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  jest.clearAllMocks(); mockGymId = 'g1';
   mockApi.pros.mockResolvedValue([pro]);
   mockApi.slots.mockResolvedValue([{ date: '2026-12-01', slots: [{ startsAt: '2026-12-01T22:00:00Z', time: '16:00', branch: 'centro' }, { startsAt: '2026-12-01T22:30:00Z', time: '16:30', branch: 'centro' }] }]);
   mockApi.book.mockResolvedValue(appt({}));
@@ -52,4 +54,14 @@ test('Nutrición: el PDF más reciente y la próxima consulta', async () => {
   const screen = await render(<NutritionProCards/>);
   await waitFor(() => expect(screen.getByText('Plan diciembre')).toBeTruthy());
   expect(screen.getByText(/Tu consulta:/)).toBeTruthy();
+});
+
+test('sin gimnasio: no se ofrece agendar con nadie, pero su PDF sigue ahí', async () => {
+  mockGymId = null;
+  mockApi.mine.mockResolvedValue([]);
+  mockApi.planFiles.mockResolvedValue([{ id: 'f1', path: 'u/x.pdf', title: 'Plan diciembre', effectiveFrom: '2026-12-01', sizeBytes: 1000, createdAt: '', professionalName: null }]);
+  const screen = await render(<NutritionProCards/>);
+  await waitFor(() => expect(screen.getByText('Plan diciembre')).toBeTruthy());
+  expect(screen.queryByText('Agenda tu consulta')).toBeNull();
+  expect(mockApi.pros).not.toHaveBeenCalled();
 });

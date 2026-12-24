@@ -96,7 +96,7 @@ contenido de `dist/` se copia a `athlete/` en el repo `Panel_LIRCA`. Al unir ah�
 ## Pendientes conocidos
 
 - `backend/supabase/tests/db/stats.test.ts` ya fallaba el 22-dic-2026. No lo causó tu cambio.
-- `src/appointments/NutritionPro.tsx` (PDF del nutriólogo) y `src/challenge/ChallengeCard.tsx` (reto en Inicio) están
-  hechos pero ninguna pantalla los muestra. No los borres: falta decidir dónde van.
+- `src/challenge/ChallengeCard.tsx` (reto en Inicio) está hecho pero ninguna pantalla lo muestra. No lo borres: falta
+  decidir dónde va.
 - Pagos dentro de la app (RevenueCat): sin empezar, dependen de cerrar los planes.
 - Relojes inteligentes y videos de ejercicios: después del lanzamiento.

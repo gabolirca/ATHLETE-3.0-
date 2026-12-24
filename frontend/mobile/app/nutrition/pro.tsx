@@ -11,6 +11,7 @@ import { Eyebrow, Label, Title } from '@/components/Typography';
 import { localDateOfDevice } from '@/lib/localDate';
 import { useNutrition } from '@/nutrition/mobileNutrition';
 import { PlanView } from '@/nutrition/PlanView';
+import { NutritionProCards } from '@/appointments/NutritionPro';
 import { proApi, type ProStatus } from '@/pro/proApi';
 import { colors, themed } from '@/theme/colors';
 
@@ -65,6 +66,7 @@ export default function MyNutritionistScreen() {
 
   return <Screen>
     <View><Eyebrow>NUTRICIÓN</Eyebrow><Title>Con mi nutriólogo</Title></View>
+    {signedIn ? <NutritionProCards/> : null}
     {!account.available ? <Card><Text style={s.detail}>Esta compilación no tiene la nube configurada; esta función necesita cuenta en línea.</Text></Card>
     : !signedIn ? <Card>
       <Label>Inicia sesión para vincularte</Label>
