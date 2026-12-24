@@ -11,7 +11,7 @@ import { Ring, SkeletonRows } from '@/components/Loading';
 const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Hoja "Máquina ocupada": variantes para no esperar. Elegir una cambia el ejercicio de la sesión. */
-export function BusyMachineSheet({ exercise, onClose, onPick, replaces, onRestore }: { exercise: SessionExercise | null; onClose: () => void; onPick: (e: Exercise, always: boolean) => Promise<void>; /** Este ejercicio está aquí porque tu gym no tiene otro. */ replaces?: string | null; onRestore?: () => Promise<void> }) {
+export function BusyMachineSheet({ lockFull = false, onLocked, exercise, onClose, onPick, replaces, onRestore }: { /** Plan gratuito: las variantes de paga van al final y con candado. */ lockFull?: boolean; onLocked?: (e: Exercise) => void; exercise: SessionExercise | null; onClose: () => void; onPick: (e: Exercise, always: boolean) => Promise<void>; /** Este ejercicio está aquí porque tu gym no tiene otro. */ replaces?: string | null; onRestore?: () => Promise<void> }) {
   const repository = useTrainingRepository();
   const [catalog, setCatalog] = useState<Exercise[] | null>(null);
   const [query, setQuery] = useState('');
@@ -30,13 +30,16 @@ export function BusyMachineSheet({ exercise, onClose, onPick, replaces, onRestor
     return q.length < 2 || !catalog ? [] : catalog.filter((e) => e.id !== exercise?.exerciseId && fold(e.name).includes(q)).slice(0, 10);
   }, [query, catalog, exercise]);
   if (!exercise) return null;
+  const isLocked = (e: Exercise) => lockFull && e.tier === 'pro';
+  const openFirst = (list: readonly Exercise[]) => (lockFull ? [...list].sort((a, b) => Number(isLocked(a)) - Number(isLocked(b))) : list);
   const pick = async (e: Exercise) => {
+    if (isLocked(e)) { onLocked?.(e); return; }
     setBusy(e.id); setError('');
     try { await onPick(e, missing); onClose(); } catch { setError('No se pudo cambiar el ejercicio. Intenta de nuevo.'); } finally { setBusy(null); }
   };
   const row = (e: Exercise) => <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`Cambiar por ${e.name}`} disabled={busy !== null} onPress={() => void pick(e)} style={s.item}>
     <View style={{ flex: 1 }}><Text style={s.name}>{e.name}</Text><Text style={s.sub}>{e.equipment ?? 'Sin equipo'} · {e.muscleGroup}{e.tier === 'pro' ? ' · PRO' : ''}</Text></View>
-    {busy === e.id ? <Ring size={18}/> : <Text style={s.go}>Cambiar</Text>}
+    {busy === e.id ? <Ring size={18}/> : <Text style={s.go}>{isLocked(e) ? '🔒' : 'Cambiar'}</Text>}
   </Pressable>;
   return <Sheet visible title={`Cambiar · ${exercise.exerciseName}`} onClose={onClose}>
     <Text style={st.hint}>Haz una variante y sigue con tu rutina. Se conservan las series, repeticiones y descanso del plan.</Text>
@@ -48,10 +51,10 @@ export function BusyMachineSheet({ exercise, onClose, onPick, replaces, onRestor
       <Switch accessibilityLabel="Mi gym no tiene esta máquina" value={missing} onValueChange={setMissing} trackColor={{ true: colors.blue, false: colors.graphite }}/>
     </View>
     {catalog === null ? <SkeletonRows rows={4} avatar={false}/> : options.length
-      ? <><Text style={st.label}>{missing ? 'VARIANTES CON PESO LIBRE PRIMERO' : 'VARIANTES SUGERIDAS'}</Text><View style={s.list}>{options.map(row)}</View></>
+      ? <><Text style={st.label}>{missing ? 'VARIANTES CON PESO LIBRE PRIMERO' : 'VARIANTES SUGERIDAS'}</Text><View style={s.list}>{openFirst(options).map(row)}</View></>
       : <Text style={st.hint}>No encontramos variantes parecidas. Búscala en el catálogo.</Text>}
     <AppInput label="Buscar otra" defaultValue="" onChangeText={setQuery} placeholder="Ej. mancuerna, polea, prensa" autoCorrect={false}/>
-    {results.length ? <View style={s.list}>{results.map(row)}</View> : null}
+    {results.length ? <View style={s.list}>{openFirst(results).map(row)}</View> : null}
     {error ? <Text accessibilityRole="alert" style={st.error}>{error}</Text> : null}
   </Sheet>;
 }

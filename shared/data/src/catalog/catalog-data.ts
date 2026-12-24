@@ -7,7 +7,7 @@
  * Reglas: los números (→ UUID) y los slugs NUNCA cambian ni se reutilizan; solo se agregan al final.
  * Para retirar un ejercicio se archiva en una migración, no se borra de aquí.
  */
-export const CATALOG_VERSION = '2026-11-10.1';
+export const CATALOG_VERSION = '2026-12-23.1';
 
 // [n, slug, nombre]
 export const MUSCLE_GROUPS: ReadonlyArray<readonly [number, string, string]> = [
@@ -90,7 +90,7 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [32, 'machine-row', 'Remo en máquina', 'external', [2], [4], [3], 'horizontal_pull', C, 0, F],
   [33, 'close-grip-lat-pulldown', 'Jalón agarre cerrado', 'external', [2], [4], [4], 'vertical_pull', C, 0, P],
   [34, 'straight-arm-pulldown', 'Pullover en polea', 'external', [2], [3], [4], 'vertical_pull', I, 0, P],
-  [35, 'inverted-row', 'Remo invertido', 'bodyweight', [2], [4, 7], [5], 'horizontal_pull', C, 0, P],
+  [35, 'inverted-row', 'Remo invertido', 'bodyweight', [2], [4, 7], [5], 'horizontal_pull', C, 0, F],
   [36, 'face-pull', 'Face pull', 'external', [3], [13, 2], [4], 'horizontal_pull', I, 0, F],
   [37, 'barbell-shrug', 'Encogimientos con barra', 'external', [13], [6], [1], 'shrug', I, 0, P],
   [38, 'dumbbell-shrug', 'Encogimientos con mancuernas', 'external', [13], [6], [2], 'shrug', I, 0, F],
@@ -129,7 +129,7 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [65, 'cable-overhead-triceps-extension', 'Extensión de tríceps en polea sobre la cabeza', 'external', [5], [], [4], 'elbow_extension', I, 0, P],
 
   // --- Antebrazos ---
-  [66, 'wrist-curl', 'Curl de muñeca', 'external', [6], [], [1, 2], 'wrist', I, 0, P],
+  [66, 'wrist-curl', 'Curl de muñeca', 'external', [6], [], [1, 2], 'wrist', I, 0, F],
   [67, 'reverse-curl', 'Curl invertido', 'external', [6, 4], [], [1, 10], 'elbow_flexion', I, 0, P],
 
   // --- Cuádriceps y pierna ---
@@ -140,7 +140,7 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [72, 'leg-extension', 'Extensión de cuádriceps', 'external', [8], [], [3], 'knee_extension', I, 0, F],
   [73, 'bulgarian-split-squat', 'Sentadilla búlgara', 'external', [8, 10], [9, 15], [2, 8], 'lunge', C, 1, F],
   [74, 'walking-lunge', 'Zancadas caminando', 'external', [8, 10], [9, 15], [2], 'lunge', C, 1, F],
-  [75, 'reverse-lunge', 'Zancada hacia atrás', 'external', [8, 10], [9], [2], 'lunge', C, 1, P],
+  [75, 'reverse-lunge', 'Zancada hacia atrás', 'external', [8, 10], [9], [2], 'lunge', C, 1, F],
   [76, 'step-up', 'Subidas al cajón', 'external', [8, 10], [9], [15, 2], 'lunge', C, 1, P],
   [77, 'bodyweight-squat', 'Sentadilla con peso corporal', 'bodyweight', [8, 10], [], [5], 'squat', C, 0, F],
   [78, 'pistol-squat', 'Sentadilla a una pierna (pistol)', 'bodyweight', [8, 10], [7], [5], 'squat', C, 1, P],
@@ -158,7 +158,7 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [88, 'glute-bridge', 'Puente de glúteo', 'bodyweight', [10], [9], [5], 'hip_extension', I, 0, F],
   [89, 'cable-kickback', 'Patada de glúteo en polea', 'external', [10], [9], [4], 'hip_extension', I, 1, P],
   [90, 'hip-abduction-machine', 'Abducción de cadera en máquina', 'external', [16, 10], [], [3], 'hip_abduction', I, 0, F],
-  [91, 'hip-adduction-machine', 'Aducción de cadera en máquina', 'external', [15], [], [3], 'hip_adduction', I, 0, P],
+  [91, 'hip-adduction-machine', 'Aducción de cadera en máquina', 'external', [15], [], [3], 'hip_adduction', I, 0, F],
   [92, 'kettlebell-swing', 'Kettlebell swing', 'external', [10, 9], [14, 7], [6], 'power', C, 0, P],
 
   // --- Pantorrillas ---
@@ -167,7 +167,7 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [95, 'leg-press-calf-raise', 'Pantorrillas en prensa', 'external', [11], [], [3], 'calf_raise', I, 0, P],
 
   // --- Core y transporte ---
-  [96, 'side-plank', 'Plancha lateral', 'time', [7], [16], [5], 'core_anti_extension', I, 1, P],
+  [96, 'side-plank', 'Plancha lateral', 'time', [7], [16], [5], 'core_anti_extension', I, 1, F],
   [97, 'dead-bug', 'Dead bug', 'bodyweight', [7], [], [5], 'core_anti_extension', I, 0, F],
   [98, 'crunch', 'Crunch abdominal', 'bodyweight', [7], [], [5], 'core_flexion', I, 0, F],
   [99, 'hanging-leg-raise', 'Elevación de piernas colgado', 'bodyweight', [7], [6], [7], 'core_flexion', I, 0, P],
@@ -189,7 +189,7 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [112, 'jump-rope', 'Saltar la cuerda', 'time', [11], [12], [21], 'locomotion', C, 0, F, 'cardio'],
   [113, 'ski-erg', 'SkiErg', 'time', [2], [5, 7], [22], 'locomotion', C, 0, P, 'cardio'],
   // Funcional (fuerza): sí cuentan como series.
-  [114, 'wall-ball', 'Wall ball', 'external', [8, 3], [10], [14], 'power', C, 0, F],
+  [114, 'wall-ball', 'Wall ball', 'external', [8, 3], [10], [14], 'power', C, 0, P],
   [115, 'burpee', 'Burpees', 'bodyweight', [12], [1, 8], [5], 'power', C, 0, F],
   [116, 'box-jump', 'Salto al cajón', 'bodyweight', [8], [10, 11], [15], 'power', C, 0, P],
   [117, 'thruster', 'Thruster', 'external', [8, 3], [10, 5], [1, 2], 'power', C, 0, P],
@@ -216,8 +216,49 @@ export const EXERCISES: ReadonlyArray<CatalogExerciseRow> = [
   [134, 'v-up', 'V-ups', 'bodyweight', [7], [], [5], 'core_flexion', I, 0, P],
   [135, 'flutter-kicks', 'Patadas de tijera', 'time', [7], [], [5], 'core_flexion', I, 0, F],
   [136, 'bear-crawl', 'Caminata de oso', 'time', [12], [3, 7], [5], 'carry', C, 0, P],
-  [137, 'single-leg-glute-bridge', 'Puente de glúteo a una pierna', 'bodyweight', [10], [9], [5], 'hip_extension', I, 1, P],
+  [137, 'single-leg-glute-bridge', 'Puente de glúteo a una pierna', 'bodyweight', [10], [9], [5], 'hip_extension', I, 1, F],
   [138, 'bodyweight-calf-raise', 'Elevación de pantorrillas sin peso', 'bodyweight', [11], [], [5], 'calf_raise', I, 0, F],
   [139, 'plank-shoulder-tap', 'Plancha con toque de hombro', 'bodyweight', [7], [3], [5], 'core_anti_extension', I, 0, P],
   [140, 'l-sit', 'L-sit', 'time', [7], [5], [5], 'core_flexion', I, 0, P],
+  // --- 23-dic-2026: 40 más, todos de paga ---
+  [141, 'single-arm-pushdown', 'Extensión de tríceps en polea a una mano', 'external', [5], [], [4], 'elbow_extension', I, 1, P],
+  [142, 'cross-body-cable-extension', 'Extensión de tríceps cruzada en polea', 'external', [5], [], [4], 'elbow_extension', I, 1, P],
+  [143, 'dumbbell-skull-crusher', 'Press francés con mancuernas', 'external', [5], [], [2, 8], 'elbow_extension', I, 0, P],
+  [144, 'single-arm-overhead-triceps-extension', 'Extensión de tríceps sobre la cabeza a una mano', 'external', [5], [], [2], 'elbow_extension', I, 1, P],
+  [145, 'machine-triceps-extension', 'Extensión de tríceps en máquina', 'external', [5], [], [3], 'elbow_extension', I, 0, P],
+  [146, 'machine-dip', 'Fondos en máquina', 'external', [5], [1, 3], [3], 'vertical_push', C, 0, P],
+  [147, 'spider-curl', 'Curl araña', 'external', [4], [], [2, 8], 'elbow_flexion', I, 0, P],
+  [148, 'machine-curl', 'Curl de bíceps en máquina', 'external', [4], [], [3], 'elbow_flexion', I, 0, P],
+  [149, 'bayesian-curl', 'Curl bayesiano en polea', 'external', [4], [], [4], 'elbow_flexion', I, 1, P],
+  [150, 'rope-hammer-curl', 'Curl martillo con cuerda en polea', 'external', [4, 6], [], [4], 'elbow_flexion', I, 0, P],
+  [151, 'cross-body-hammer-curl', 'Curl martillo cruzado', 'external', [4, 6], [], [2], 'elbow_flexion', I, 1, P],
+  [152, 'decline-push-up', 'Lagartijas declinadas', 'bodyweight', [1], [3, 5, 7], [5, 8], 'horizontal_push', C, 0, P],
+  [153, 'incline-dumbbell-fly', 'Aperturas inclinadas con mancuernas', 'external', [1], [3], [2, 8], 'chest_fly', I, 0, P],
+  [154, 'incline-machine-press', 'Press inclinado en máquina', 'external', [1], [3, 5], [3], 'horizontal_push', C, 0, P],
+  [155, 'dumbbell-pullover', 'Pullover con mancuerna', 'external', [1], [2, 5], [2, 8], 'vertical_pull', I, 0, P],
+  [156, 'reverse-wrist-curl', 'Curl de muñeca inverso', 'external', [6], [], [1, 2], 'wrist', I, 0, P],
+  [157, 'copenhagen-plank', 'Plancha Copenhague', 'time', [15], [7], [5, 8], 'hip_adduction', I, 1, P],
+  [158, 'cable-hip-adduction', 'Aducción de cadera en polea', 'external', [15], [], [4], 'hip_adduction', I, 1, P],
+  [159, 'cossack-squat', 'Sentadilla cosaca', 'bodyweight', [15], [8, 10], [5], 'lunge', C, 1, P],
+  [160, 'cable-hip-abduction', 'Abducción de cadera en polea', 'external', [16], [10], [4], 'hip_abduction', I, 1, P],
+  [161, 'banded-lateral-walk', 'Caminata lateral con banda', 'bodyweight', [16], [10], [11], 'hip_abduction', I, 0, P],
+  [162, 'machine-hip-thrust', 'Hip thrust en máquina', 'external', [10], [9], [3], 'hip_extension', C, 0, P],
+  [163, 'single-leg-hip-thrust', 'Hip thrust a una pierna', 'bodyweight', [10], [9], [5, 8], 'hip_extension', C, 1, P],
+  [164, 'cable-pull-through', 'Pull-through en polea', 'external', [10], [9], [4], 'hinge', C, 0, P],
+  [165, 'single-leg-calf-raise', 'Elevación de pantorrilla a una pierna', 'bodyweight', [11], [], [5], 'calf_raise', I, 1, P],
+  [166, 'donkey-calf-raise', 'Elevación de pantorrillas tipo burro', 'external', [11], [], [3], 'calf_raise', I, 0, P],
+  [167, 'smith-calf-raise', 'Elevación de pantorrillas en Smith', 'external', [11], [], [9], 'calf_raise', I, 0, P],
+  [168, 'cable-shrug', 'Encogimientos en polea', 'external', [13], [6], [4], 'shrug', I, 0, P],
+  [169, 'smith-shrug', 'Encogimientos en Smith', 'external', [13], [6], [9], 'shrug', I, 0, P],
+  [170, 'y-raise', 'Elevación en Y con mancuernas', 'external', [13], [3], [2, 8], 'shoulder_raise', I, 0, P],
+  [171, 'bird-dog', 'Bird dog', 'bodyweight', [14], [7, 10], [5], 'core_anti_extension', I, 1, P],
+  [172, 'reverse-hyperextension', 'Hiperextensión inversa', 'bodyweight', [14], [10, 9], [8], 'hip_extension', I, 0, P],
+  [173, 'standing-leg-curl', 'Curl femoral de pie', 'external', [9], [11], [3], 'knee_flexion', I, 1, P],
+  [174, 'sliding-leg-curl', 'Curl femoral deslizante', 'bodyweight', [9], [10], [5], 'knee_flexion', I, 0, P],
+  [175, 'machine-lateral-raise', 'Elevación lateral en máquina', 'external', [3], [13], [3], 'shoulder_raise', I, 0, P],
+  [176, 'cable-rear-delt-fly', 'Pájaros en polea', 'external', [3], [2, 13], [4], 'shoulder_raise', I, 0, P],
+  [177, 'single-arm-lat-pulldown', 'Jalón a una mano', 'external', [2], [4], [4], 'vertical_pull', C, 1, P],
+  [178, 'single-arm-cable-row', 'Remo en polea a una mano', 'external', [2], [4], [4], 'horizontal_pull', C, 1, P],
+  [179, 'turkish-get-up', 'Levantamiento turco', 'external', [12], [3, 7], [6], 'power', C, 1, P],
+  [180, 'dumbbell-clean-and-press', 'Cargada y press con mancuernas', 'external', [12], [3, 8, 10], [2], 'power', C, 0, P],
 ];

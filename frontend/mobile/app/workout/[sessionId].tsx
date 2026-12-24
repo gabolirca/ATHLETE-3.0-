@@ -24,6 +24,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { ExercisePicker } from '@/components/ExercisePicker';
+import { showLocked, useFullVersion } from '@/plan/fullVersion';
 import { SetEditor } from '@/components/SetEditor';
 import { Eyebrow, Label, Title } from '@/components/Typography';
 import { Screen, Row } from '@/components/Screen';
@@ -37,6 +38,9 @@ export default function WorkoutScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const router = useRouter();
   const repository = useTrainingRepository();
+  const plan = useFullVersion();
+  // Sesión libre o de rutina: en el plan gratuito solo se agregan ejercicios gratis (los que ya trae la rutina se quedan).
+  const lockFull = !plan.full && !plan.loading;
   const [detail, setDetail] = useState<WorkoutDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -219,7 +223,7 @@ export default function WorkoutScreen() {
       {detail.exercises.map((e, i) => [e, i] as const).filter(([e]) => !blocks.some((b) => b.id === e.blockId)).map(([e, i]) => renderExercise(e, i))}
     </> : null}
     {detail.exercises.length ? <ActionButton secondary onPress={() => setShowPicker((value) => !value)}>{showPicker ? 'Cerrar catálogo' : '＋ Agregar ejercicio'}</ActionButton> : null}
-    {showPicker ? <ExercisePicker onSelect={async (exercise) => { try { await repository?.addExercise(sessionId, exercise.id); setActionError(''); setShowPicker(false); await refresh(false); } catch { setActionError('No se pudo agregar el ejercicio. Intenta de nuevo.'); } }} /> : null}
+    {showPicker ? <ExercisePicker lockFull={lockFull} onLocked={(e) => showLocked(e.name, !plan.trialUsed)} onSelect={async (exercise) => { try { await repository?.addExercise(sessionId, exercise.id); setActionError(''); setShowPicker(false); await refresh(false); } catch { setActionError('No se pudo agregar el ejercicio. Intenta de nuevo.'); } }} /> : null}
     {swapNote ? <Text style={s.detail}>Cambiamos lo que tu gym no tiene: {swapNote}</Text> : null}
     {actionError ? <Text accessibilityRole="alert" style={s.error}>{actionError}</Text> : null}
     {past && detail.workout.state === 'active' ? <AppInput label="¿Cuánto duró? (minutos)" defaultValue={duration} onChangeText={setDuration} keyboardType="number-pad" maxLength={3}/> : null}
@@ -231,7 +235,7 @@ export default function WorkoutScreen() {
     {finishError ? <Text accessibilityRole="alert" style={s.error}>{finishError}</Text> : null}
     <ActionButton onPress={finish} loading={finishing} disabled={detail.workout.state !== 'active'}>Finalizar y guardar sesión</ActionButton>
     {timer.active ? <View style={{ height: 84 }}/> : null}
-    <BusyMachineSheet exercise={busyFor} onClose={() => setBusyFor(null)} replaces={busyFor ? Object.values(swaps).find((x) => x.to === busyFor.exerciseId)?.fromName ?? null : null}
+    <BusyMachineSheet lockFull={lockFull} onLocked={(e) => { setBusyFor(null); setTimeout(() => showLocked(e.name, !plan.trialUsed), 450); /* iOS: el aviso espera a que cierre la hoja */ }} exercise={busyFor} onClose={() => setBusyFor(null)} replaces={busyFor ? Object.values(swaps).find((x) => x.to === busyFor.exerciseId)?.fromName ?? null : null}
       onRestore={async () => { const [from] = Object.entries(swaps).find(([, x]) => x.to === busyFor!.exerciseId)!; await removeSwap(from); await repository?.swapWorkoutExercise(sessionId, busyFor!.id, from); await refresh(false); }}
       onPick={async (e, always) => {
         // Volver a elegir a mano el ejercicio original también quita el cambio automático.

@@ -30,6 +30,7 @@ describe('catálogo 0.6.0', () => {
     expect(new Set(EXERCISES.map(([, slug]) => slug)).size).toBe(EXERCISES.length);
     const free = EXERCISES.filter((e) => e[10] === 'free').length;
     expect(free).toBeGreaterThanOrEqual(40); // Gratis: lo suficiente para entrenar cuerpo completo
+    expect([free, EXERCISES.length - free]).toEqual([73, 107]); // reparto decidido el 23-dic-2026
     expect(free).toBeLessThan(EXERCISES.length / 2); // …pero con ganas de más
     for (const muscleOrEq of BUNDLED_CATALOG.exercises.flatMap((e) => [...(e.primary_muscle_group_ids as string[]), ...(e.equipment_ids as string[])])) {
       expect([...BUNDLED_CATALOG.muscleGroups, ...BUNDLED_CATALOG.equipment].some((x) => x.id === muscleOrEq)).toBe(true);
@@ -39,9 +40,9 @@ describe('catálogo 0.6.0', () => {
   it('búsqueda sin acentos ni mayúsculas, con varias palabras', async () => {
     const d = await offline();
     const names = async (search: string) => expectOk(await d.exercises.list({ search })).map((e) => e.name);
-    expect(await names('jalon')).toEqual(['Jalón agarre cerrado', 'Jalón al pecho']);
+    expect(await names('jalon')).toEqual(expect.arrayContaining(['Jalón agarre cerrado', 'Jalón al pecho', 'Jalón a una mano']));
     expect(await names('PRESS banca')).toEqual(expect.arrayContaining(['Press de banca', 'Press de banca con mancuernas', 'Press de banca en Smith']));
-    expect(await names('femoral')).toHaveLength(2);
+    expect(await names('femoral')).toHaveLength(4);
     expect(foldText('  Búlgara ')).toBe('bulgara');
     await d.close();
   });
@@ -86,10 +87,10 @@ describe('catálogo 0.6.0', () => {
     await raw.close();
     const d2 = await openDevice(path, USER, new CatalogTransport());
     // La migración v5 olvidó el catálogo aplicado: la siguiente sync lo vuelve a descargar.
-    expect(expectOk(await d2.exercises.list({})).filter((e) => e.ownerUserId === null).length).toBeLessThan(140);
+    expect(expectOk(await d2.exercises.list({})).filter((e) => e.ownerUserId === null).length).toBeLessThan(180);
     expectOk(await d2.sync.syncNow());
     const all = expectOk(await d2.exercises.list({}));
-    expect(all.filter((e) => e.ownerUserId === null)).toHaveLength(140);
+    expect(all.filter((e) => e.ownerUserId === null)).toHaveLength(180);
     expect(all.find((e) => e.id === own)).toMatchObject({ name: 'Ejercicio propio', accessTier: 'free', isUnilateral: false });
     expect(all.find((e) => e.name === 'Sentadilla trasera')).toMatchObject({ movementPattern: 'squat', accessTier: 'free' });
     expect(LOCAL_SCHEMA_VERSION).toBe(10);

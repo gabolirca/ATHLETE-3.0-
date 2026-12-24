@@ -4,7 +4,7 @@ import { CATALOG_VERSION, EQUIPMENT, EXERCISES, MUSCLE_GROUPS, modalityOf } from
 /**
  * Catálogo global incluido en la app para que funcione sin red ni cuenta desde la primera apertura.
  * Debe ser idéntico (ids, slugs y columnas de negocio) a la semilla del servidor:
- * migraciones 0300, 20261105000100, 20261108000100 y 20261109000200 (las dos últimas generadas desde `catalog-data.ts`).
+ * las migraciones de catálogo (de la 20261108000100 en adelante, generadas desde `catalog-data.ts`).
  * La prueba de integración `offline-identity.test.ts` lo compara con `athlete3.catalog_snapshot()`.
  *
  * Al cambiar el catálogo: editar `catalog-data.ts`, subir `CATALOG_VERSION` y generar la migración con `scripts/catalog-sql.ts`.
