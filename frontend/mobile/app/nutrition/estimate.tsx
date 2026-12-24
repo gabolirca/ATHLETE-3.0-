@@ -1,3 +1,4 @@
+import { OlimpoGate } from '@/plan/NutritionGate';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,7 +28,9 @@ const GOALS: ReadonlyArray<{ key: NutritionGoal; label: string }> = [
   { key: 'lose', label: 'Bajar grasa' }, { key: 'maintain', label: 'Mantener' }, { key: 'gain', label: 'Ganar músculo' },
 ];
 
-export default function EstimatePlanScreen() {
+export default function EstimatePlanScreen() { return <OlimpoGate title="Plan de comida"><EstimatePlanScreenContent/></OlimpoGate>; }
+
+function EstimatePlanScreenContent() {
   const router = useRouter();
   // Desde el asistente de bienvenida llegan estatura, peso y la meta para no volver a preguntarlos.
   const params = useLocalSearchParams<{ height?: string; weight?: string; goal?: string }>();

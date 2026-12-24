@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionButton } from '@/components/ActionButton';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { Eyebrow, Title } from '@/components/Typography';
@@ -30,10 +31,11 @@ export default function ChatListScreen() {
 
   return <Screen refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
     <Pressable accessibilityRole="button" accessibilityLabel="Regresar" hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}><Text style={s.back}>‹ Regresar</Text></Pressable>
-    <View><Eyebrow>MUNDO FIT</Eyebrow><Title>Mensajes</Title></View>
+    <View><Eyebrow>TU EQUIPO</Eyebrow><Title>Mensajes</Title></View>
     {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
     {threads && threads.length === 0 ? <EmptyState icon="chatbubbles-outline" title="Aún no tienes conversaciones"
-      detail="Vincúlate con tu coach (Entrenar → Entrenar con mi coach) o con tu nutriólogo (Mi gym → Mi alimentación) y aquí podrán escribirse."/> : null}
+      detail="¿Tu coach o nutriólogo te dio un código? Escríbelo y aquí podrán platicar. No necesitas ser socio de un gimnasio."/> : null}
+    {threads ? <ActionButton secondary={threads.length > 0} onPress={() => router.push('/nutrition/pro' as never)}>Tengo un código</ActionButton> : null}
     <View style={s.list}>{threads?.map((t) => {
       const color = ROLE_COLOR[t.peerRole]();
       return <Pressable key={t.linkId} accessibilityRole="button" accessibilityLabel={`Abrir conversación con ${t.peerName}${t.unread ? `, ${t.unread} sin leer` : ''}`}

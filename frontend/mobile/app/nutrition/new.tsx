@@ -8,11 +8,13 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { isLocalDate } from '@/lib/localDate';
 import { MealFormView } from '@/nutrition/MealFormView';
 import { emptyMealForm, localDateOfDevice, parseMealForm, shiftDay, yesterdayFits, type MealFormErrors, type MealFormValues } from '@/nutrition/mealForm';
+import { PRO_MEALS_PER_DAY, mealsPerDay, useFullVersion } from '@/plan/fullVersion';
 import { useNutrition } from '@/nutrition/mobileNutrition';
 
 export default function NewMealScreen() {
   const router = useRouter();
   const nutrition = useNutrition();
+  const plan = useFullVersion();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = localDateOfDevice(new Date());
   const [localDate, setLocalDate] = useState(isLocalDate(params.date) && params.date <= today ? params.date : today);
@@ -34,6 +36,11 @@ export default function NewMealScreen() {
     setPendingYesterday(null);
     setSaving(true);
     try {
+      const limit = plan.loading ? null : mealsPerDay(plan.tier);
+      if (limit !== null && (await nutrition.loadDay(date)).meals.length >= limit) {
+        setErrors({ form: limit === 0 ? 'Registrar comidas viene en los planes Pro y Olimpo.' : `Con Pro registras hasta ${PRO_MEALS_PER_DAY} comidas al día. Con Olimpo, las que quieras.` });
+        return;
+      }
       await nutrition.logMeal(parsed.draft);
       router.back();
     } catch (cause) {

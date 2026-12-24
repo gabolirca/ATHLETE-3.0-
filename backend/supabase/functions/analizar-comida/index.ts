@@ -145,6 +145,7 @@ Deno.serve(async (req) => {
   const cuota = await sb.rpc('consume_food_photo_quota', { p_max: LIMITE });
   if (cuota.error) {
     if (cuota.error.message.includes('RATE_LIMITED')) return responder({ error: 'RATE_LIMITED' }, 429);
+    if (cuota.error.message.includes('FORBIDDEN')) return responder({ error: 'PLAN_REQUIRED' }, 403);
     // Sin la función de cuota (falta la migración 20261110000300) o la base no responde.
     console.warn('analizar-comida: cuota no disponible', cuota.error.code ?? '', cuota.error.message.slice(0, 120));
     return responder({ error: 'NOT_READY' }, 503);

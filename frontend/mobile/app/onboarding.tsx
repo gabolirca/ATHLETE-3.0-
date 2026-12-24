@@ -10,6 +10,7 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import { EMPTY_ANSWERS, GOALS, goalLabel, parseBody, recommendProgram, sportsFor, type Access, type OnboardingAnswers } from '@/onboarding/recommend';
+import { useFullVersion } from '@/plan/fullVersion';
 import { setOnboardingDone } from '@/settings/devicePrefs';
 import { colors, themed } from '@/theme/colors';
 
@@ -32,6 +33,7 @@ function Option({ label, detail, icon, selected, onPress }: { label: string; det
 export default function OnboardingScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
+  const { tier } = useFullVersion();
   const [step, setStep] = useState(0);
   const [a, setA] = useState<OnboardingAnswers>(EMPTY_ANSWERS);
   const [error, setError] = useState('');
@@ -59,7 +61,7 @@ export default function OnboardingScreen() {
       if (next === 'train') target = '/train';
       router.back();
       if (target) router.push(target as never);
-      if (a.estimateNutrition && body.heightCm && body.weightKg) {
+      if (tier === 'olimpo' && a.estimateNutrition && body.heightCm && body.weightKg) {
         router.push({ pathname: '/nutrition/estimate', params: { height: String(body.heightCm), weight: String(body.weightKg), goal: a.goal === 'health' ? 'lose' : a.goal === 'strength' ? 'gain' : 'maintain' } });
       }
     } catch (cause) {
@@ -98,12 +100,12 @@ export default function OnboardingScreen() {
 
     {step === 3 ? <>
       <View><Eyebrow>PASO 4 DE 5 · OPCIONAL</Eyebrow><Title>Tus datos</Title></View>
-      <Text style={s.lead}>Sirven para calcular una meta provisional de calorías y proteína. Puedes dejarlos vacíos.</Text>
+      <Text style={s.lead}>Sirven para tu progreso y, si llevas tu nutrición, para tu meta de comida. Puedes dejarlos vacíos.</Text>
       <View style={s.row}>
         <View style={s.flex}><AppInput label="Estatura (cm)" defaultValue={a.heightCm} onChangeText={(t) => set('heightCm', t)} keyboardType="decimal-pad" placeholder="175"/></View>
         <View style={s.flex}><AppInput label="Peso (kg)" defaultValue={a.weightKg} onChangeText={(t) => set('weightKg', t)} keyboardType="decimal-pad" placeholder="78"/></View>
       </View>
-      <View style={s.switchRow}><Text style={s.switchText}>Calcular mi meta de comida al terminar</Text><Switch value={a.estimateNutrition} onValueChange={(v) => set('estimateNutrition', v)}/></View>
+      {tier === 'olimpo' ? <View style={s.switchRow}><Text style={s.switchText}>Calcular mi meta de comida al terminar</Text><Switch value={a.estimateNutrition} onValueChange={(v) => set('estimateNutrition', v)}/></View> : null}
     </> : null}
 
     {step === 4 ? <>
