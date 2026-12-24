@@ -2,12 +2,14 @@ import { useCallback, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { getActiveGymId } from '@/gym/activeGym';
 import { colors, themed } from '@/theme/colors';
 import { apptApi, apptDay, apptTime, isUpcoming, planPdfUrl, type MyAppointment, type PlanFile } from './apptApi';
 
 /**
  * Nutrición → arriba: tu plan en PDF (el que te subió tu nutriólogo) y tu próxima consulta (o agendar una).
- * Sin cuenta o sin red no se muestra nada.
+ * Sin cuenta o sin red no se muestra nada. Agendar solo se ofrece a socios de un gym: sin gym, la base respondería con
+ * los nutriólogos de Mundo Fit.
  */
 export function NutritionProCards() {
   const router = useRouter();
@@ -19,7 +21,8 @@ export function NutritionProCards() {
   useFocusEffect(useCallback(() => {
     apptApi.planFiles().then(setFiles).catch(() => setFiles(null));
     apptApi.mine().then(setAppts).catch(() => setAppts(null));
-    apptApi.pros().then((p) => setCanBook(p.some((x) => x.role === 'nutritionist'))).catch(() => setCanBook(false));
+    if (!getActiveGymId()) setCanBook(false);
+    else apptApi.pros().then((p) => setCanBook(p.some((x) => x.role === 'nutritionist'))).catch(() => setCanBook(false));
   }, []));
   const open = (f: PlanFile) => { setError(''); planPdfUrl(f.path).then((u) => Linking.openURL(u)).catch((e: Error) => setError(e.message)); };
   const next = (appts ?? []).find((a) => isUpcoming(a));
