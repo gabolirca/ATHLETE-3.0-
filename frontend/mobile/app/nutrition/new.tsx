@@ -38,7 +38,7 @@ export default function NewMealScreen() {
     try {
       const limit = plan.loading ? null : mealsPerDay(plan.tier);
       if (limit !== null && (await nutrition.loadDay(date)).meals.length >= limit) {
-        setErrors({ form: limit === 0 ? 'Registrar comidas viene en los planes Pro y Olimpo.' : `Con Pro registras hasta ${PRO_MEALS_PER_DAY} comidas al día. Con Olimpo, las que quieras.` });
+        setErrors({ form: limit === 0 ? 'Registrar comidas viene en los planes Pro y Olímpico.' : `Con Pro registras hasta ${PRO_MEALS_PER_DAY} comidas al día. Con Olímpico, las que quieras.` });
         return;
       }
       await nutrition.logMeal(parsed.draft);

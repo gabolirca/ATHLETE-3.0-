@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { Card } from '@/components/Card';
 import { Eyebrow } from '@/components/Typography';
 import type { Program, ProgramWeekStatus } from '@/data/trainingTypes';
+import { programLocked, showLocked, useFullVersion } from '@/plan/fullVersion';
 import { colors, themed } from '@/theme/colors';
 import { WEEKDAYS, daySummary, modalityInfo, todayWeekday, weekdayShort } from './format';
 import { useStartDay } from './useProgram';
@@ -22,20 +23,22 @@ export const hybridColor = () => colors.amber;
 export function HybridCard({ program, status, loaded }: { program: Program | null; status: ProgramWeekStatus; loaded: boolean }) {
   const router = useRouter();
   const startDay = useStartDay();
+  const plan = useFullVersion();
   if (!loaded) return null;
   if (!program) {
     return <Card accent={hybridColor()}>
       <Eyebrow>MODO HÍBRIDO</Eyebrow>
       <Text style={s.title}>Elige tu programa</Text>
       <Text style={s.muted}>Fuerza, cardio y funcional en una semana. Empieza con una plantilla y ajústala a lo que buscas.</Text>
-      {PROGRAM_TEMPLATES.map((t) => {
+      {[...PROGRAM_TEMPLATES].sort((a, b) => Number(programLocked(plan, a.slug)) - Number(programLocked(plan, b.slug))).map((t) => {
+        const locked = programLocked(plan, t.slug);
         const kinds = (['strength', 'conditioning', 'swim', 'run'] as const).map((m) => [m, t.sessions.filter((x) => x.modality === m).length] as const).filter(([, n]) => n > 0);
-        return <Pressable key={t.slug} accessibilityRole="button" accessibilityLabel={`Ver ${t.name}`} onPress={() => router.push(`/program/template/${t.slug}`)} style={s.template}>
+        return <Pressable key={t.slug} accessibilityRole="button" accessibilityLabel={locked ? `${t.name}, viene en Pro` : `Ver ${t.name}`} onPress={() => (locked ? showLocked(t.name, !plan.trialUsed) : router.push(`/program/template/${t.slug}`))} style={[s.template, locked && s.off]}>
           <View style={s.flex}>
             <Text style={s.name}>{t.name}</Text>
             <View style={s.chips}>{kinds.map(([m, n]) => { const info = modalityInfo(m); return <View key={m} style={s.chip}><Ionicons name={info.icon as never} size={12} color={info.color}/><Text style={s.chipText}>{n} {info.label.toLowerCase()}</Text></View>; })}</View>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+          {locked ? <Text style={s.pro}>PRO</Text> : null}<Ionicons name={locked ? 'lock-closed' : 'chevron-forward'} size={18} color={colors.secondary}/>
         </Pressable>;
       })}
     </Card>;
@@ -73,6 +76,7 @@ export function HybridCard({ program, status, loaded }: { program: Program | nul
 }
 
 const s = themed(() => StyleSheet.create({
+  off: { opacity: 0.55 }, pro: { color: colors.secondary, fontSize: 11, fontWeight: '800' },
   title: { color: colors.text, fontSize: 21, fontWeight: '800' }, muted: { color: colors.secondary, fontSize: 12, lineHeight: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   template: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 11 },

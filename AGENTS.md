@@ -63,9 +63,9 @@ Si cambias el catálogo de ejercicios: edita `catalog-data.ts`, sube `CATALOG_VE
 - La versión completa la decide el servidor (`my_entitlement`): suscripción, membresía de gimnasio, cortesía o prueba.
   La app solo la muestra; no la calcules en el teléfono.
 - A un socio de gimnasio no se le ofrece la prueba ni se le cobra.
-- Planes: Gratis, Pro ($84 al mes o $1,000 al año) y Olimpo ($179 o $1,800). Nombres, precios y límites viven en
+- Planes: Gratis, Pro ($84 al mes o $1,000 al año) y Olímpico ($179 o $1,800). Nombres, precios y límites viven en
   `frontend/mobile/src/plan/fullVersion.ts`; no los repitas en las pantallas.
-- Prueba, cortesía y membresía de gimnasio dan Olimpo.
+- Prueba, cortesía y membresía de gimnasio dan Olímpico.
 
 ## Publicar (solo Gabo)
 

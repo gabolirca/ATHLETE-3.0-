@@ -8,7 +8,7 @@ const mockRepository = {
   saveOnboarding: jest.fn().mockResolvedValue(undefined),
   adoptProgramTemplate: jest.fn().mockResolvedValue('plan-1'),
 };
-jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => ({ full: true, tier: 'olimpo', olimpo: true, loading: false, signedIn: true, trialUsed: true }) }));
+jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => ({ full: true, tier: 'olimpico', olimpico: true, loading: false, signedIn: true, trialUsed: true }) }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@/data/MobileTrainingContext', () => ({ useTrainingRepository: () => mockRepository }));

@@ -1,4 +1,4 @@
-import { OlimpoGate } from '@/plan/NutritionGate';
+import { OlimpicoGate } from '@/plan/NutritionGate';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,7 +28,7 @@ const GOALS: ReadonlyArray<{ key: NutritionGoal; label: string }> = [
   { key: 'lose', label: 'Bajar grasa' }, { key: 'maintain', label: 'Mantener' }, { key: 'gain', label: 'Ganar músculo' },
 ];
 
-export default function EstimatePlanScreen() { return <OlimpoGate title="Plan de comida"><EstimatePlanScreenContent/></OlimpoGate>; }
+export default function EstimatePlanScreen() { return <OlimpicoGate title="Plan de comida"><EstimatePlanScreenContent/></OlimpicoGate>; }
 
 function EstimatePlanScreenContent() {
   const router = useRouter();

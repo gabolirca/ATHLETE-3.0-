@@ -90,7 +90,7 @@ export default function SettingsScreen() {
 
     <Pressable accessibilityRole="button" accessibilityLabel="Tu plan" onPress={() => router.push('/plan' as never)} style={[s.me, plan.full && { borderColor: colors.green }]}>
       <IconTile icon={plan.full ? 'star-circle' : 'lock-open-outline'} color={TILE.blue}/>
-      <View style={s.flex}><Text style={s.rowTitle}>{plan.full ? `Plan ${PLAN_NAME[plan.tier]}` : 'Plan gratuito'}</Text><Text style={s.rowDetail}>{plan.full ? sourceLabel(plan.source) : 'Ver qué trae Pro y Olimpo'}</Text></View>
+      <View style={s.flex}><Text style={s.rowTitle}>{plan.full ? `Plan ${PLAN_NAME[plan.tier]}` : 'Plan gratuito'}</Text><Text style={s.rowDetail}>{plan.full ? sourceLabel(plan.source) : 'Ver qué trae Pro y Olímpico'}</Text></View>
       <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
     </Pressable>
 

@@ -20,7 +20,7 @@ export async function hasPhotoConsent(): Promise<boolean> {
 export async function acceptPhotoConsent(): Promise<void> { await SecureStore.setItemAsync(CONSENT_KEY, '1'); }
 
 const MESSAGES: Record<string, string> = {
-  PLAN_REQUIRED: 'La foto de comida con IA viene en el plan Olimpo.',
+  PLAN_REQUIRED: 'La foto de comida con IA viene en el plan Olímpico.',
   UNAUTHENTICATED: 'Inicia sesión en tu cuenta para analizar fotos (Perfil → Cuenta).',
   RATE_LIMITED: 'Llegaste al límite de fotos de hoy. Mañana se renueva; mientras, regístrala a mano.',
   NOT_CONFIGURED: 'El análisis de fotos todavía no está activado en el servidor (faltan las llaves del proveedor de IA).',

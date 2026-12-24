@@ -16,18 +16,18 @@ test('gratis: sin plan y sin foto con IA', async () => {
 test('la prueba trae todo, con foto y su tope diario', async () => {
   const u = await createUser();
   await asUser(u, (c) => c.query('select athlete3.start_trial()'));
-  expect(await mine(u)).toMatchObject({ full: true, plan: 'olimpo', source: 'trial', trialUsed: true });
+  expect(await mine(u)).toMatchObject({ full: true, plan: 'olimpico', source: 'trial', trialUsed: true });
   await photo(u); await photo(u);
   expect((await pgError(photo(u))).message).toContain('RATE_LIMITED');
 });
 
-test('Pro es de paga pero sin foto; si además tiene Olimpo vigente, gana Olimpo; vencido no cuenta', async () => {
+test('Pro es de paga pero sin foto; si además tiene Olímpico vigente, gana Olímpico; vencido no cuenta', async () => {
   const u = await createUser();
   await grant(u, 'store_subscription', 'pro');
   expect(await mine(u)).toMatchObject({ full: true, plan: 'pro', source: 'store_subscription' });
   expect((await pgError(photo(u))).message).toContain('ATHLETE:FORBIDDEN');
-  await grant(u, 'trial', 'olimpo', "now() - interval '1 day'");
+  await grant(u, 'trial', 'olimpico', "now() - interval '1 day'");
   expect(await mine(u)).toMatchObject({ plan: 'pro' });
-  await grant(u, 'courtesy', 'olimpo');
-  expect(await mine(u)).toMatchObject({ plan: 'olimpo', source: 'courtesy' });
+  await grant(u, 'courtesy', 'olimpico');
+  expect(await mine(u)).toMatchObject({ plan: 'olimpico', source: 'courtesy' });
 });

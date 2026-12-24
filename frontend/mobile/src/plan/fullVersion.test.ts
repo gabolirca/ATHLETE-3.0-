@@ -26,7 +26,7 @@ test('la caché respeta el vencimiento y aguanta basura', () => {
 });
 
 test('planes: Pro registra 3 comidas; prueba, cortesía o un servidor sin planes dan todo', () => {
-  expect([tierOf(FREE), tierOf({ full: true, plan: 'pro' }), tierOf({ full: true, plan: 'olimpo' }), tierOf({ full: true })]).toEqual(['free', 'pro', 'olimpo', 'olimpo']);
-  expect([mealsPerDay('free'), mealsPerDay('pro'), mealsPerDay('olimpo')]).toEqual([0, 3, null]);
+  expect([tierOf(FREE), tierOf({ full: true, plan: 'pro' }), tierOf({ full: true, plan: 'olimpico' }), tierOf({ full: true })]).toEqual(['free', 'pro', 'olimpico', 'olimpico']);
+  expect([mealsPerDay('free'), mealsPerDay('pro'), mealsPerDay('olimpico')]).toEqual([0, 3, null]);
   expect(fromCache(JSON.stringify({ full: true, plan: 'pro', source: 'store_subscription', expiresAt: null, trialUsed: false }))).toMatchObject({ plan: 'pro' });
 });

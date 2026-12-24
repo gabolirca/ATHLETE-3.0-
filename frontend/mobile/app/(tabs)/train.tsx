@@ -84,7 +84,7 @@ export default function TrainScreen() {
       })}
       {canCreateRoutine(plan.full, routines.length)
         ? <RowCard icon="plus-circle-outline" title="Crear rutina" detail={plan.full ? 'Elige ejercicios, series y descansos' : `Llevas ${routines.length} de ${FREE_LIMITS.routines} rutinas propias`} onPress={() => router.push('/routines/new')}/>
-        : <RowCard icon="lock-outline" title="Más rutinas propias" detail="Rutinas ilimitadas en Pro y Olimpo" onPress={() => showLocked('Rutinas ilimitadas', !plan.trialUsed)}/>}
+        : <RowCard icon="lock-outline" title="Más rutinas propias" detail="Rutinas ilimitadas en Pro y Olímpico" onPress={() => showLocked('Rutinas ilimitadas', !plan.trialUsed)}/>}
       <RowCard icon="lightning-bolt" title="Sesión libre" detail="Sin rutina: agrega ejercicios sobre la marcha" onPress={() => router.push('/workout/new')}/>
     </View>
 

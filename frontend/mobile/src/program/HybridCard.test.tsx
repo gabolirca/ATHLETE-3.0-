@@ -5,6 +5,7 @@ import { todayWeekday } from './format';
 
 const mockRouter = { push: jest.fn() };
 const mockRepository = { startProgramDay: jest.fn().mockResolvedValue('w-1'), getOverview: jest.fn() };
+jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => ({ full: true, tier: 'pro', olimpico: false, loading: false, signedIn: true, trialUsed: true }) }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useFocusEffect: () => undefined }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@/data/MobileTrainingContext', () => ({ useTrainingRepository: () => mockRepository }));

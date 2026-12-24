@@ -16,7 +16,7 @@ const mockNutrition = {
   setTarget: jest.fn().mockResolvedValue({}),
 };
 
-const mockPlan = { full: true, tier: 'olimpo', olimpo: true, loading: false, source: 'courtesy', expiresAt: null, trialUsed: false, signedIn: true, refresh: jest.fn(), startTrial: jest.fn() };
+const mockPlan = { full: true, tier: 'olimpico', olimpico: true, loading: false, source: 'courtesy', expiresAt: null, trialUsed: false, signedIn: true, refresh: jest.fn(), startTrial: jest.fn() };
 jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => mockPlan }));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
@@ -118,17 +118,17 @@ test('versión gratis: Nutrición muestra el candado y lleva a la versión compl
   mockPlan.full = false;
   try {
     const screen = await render(<NutritionScreen />);
-    expect(screen.getByText('Lleva tu nutrición con Pro u Olimpo')).toBeTruthy();
+    expect(screen.getByText('Lleva tu nutrición con Pro u Olímpico')).toBeTruthy();
     expect(screen.getByText('Probar 7 días gratis')).toBeTruthy();
   } finally { mockPlan.full = true; }
 });
 
-test('Pro: con 3 comidas del día ya no abre el registro ni la foto; Olimpo sí', async () => {
+test('Pro: con 3 comidas del día ya no abre el registro ni la foto; Olímpico sí', async () => {
   const { Alert } = jest.requireActual('react-native');
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const meal = (id: string) => ({ id, mealType: 'lunch', description: `Comida ${id}`, consumedAt: new Date().toISOString(), localDate: today, energyKcal: 100, proteinG: null, carbsG: null, fatG: null, source: 'manual' });
   mockNutrition.loadDay.mockResolvedValue({ meals: [meal('a'), meal('b'), meal('c')], summary: { localDate: today, entryCount: 3, energyKcal: 300, proteinG: null, carbsG: null, fatG: null, entriesMissingEnergy: 0 } });
-  Object.assign(mockPlan, { tier: 'pro', olimpo: false });
+  Object.assign(mockPlan, { tier: 'pro', olimpico: false });
   try {
     const screen = await render(<NutritionScreen />);
     await waitFor(() => expect(screen.getByText('3 de 3 este día')).toBeTruthy());
@@ -138,10 +138,10 @@ test('Pro: con 3 comidas del día ya no abre el registro ni la foto; Olimpo sí'
     expect(alert).toHaveBeenCalledTimes(2);
     expect(alert.mock.calls[0]![0]).toBe('Ya registraste 3 comidas');
     expect(mockRouter.push).not.toHaveBeenCalled();
-    Object.assign(mockPlan, { tier: 'olimpo', olimpo: true });
+    Object.assign(mockPlan, { tier: 'olimpico', olimpico: true });
     const top = await render(<NutritionScreen />);
     await waitFor(() => expect(top.getByText('Escríbela tú')).toBeTruthy());
     await fireEvent.press(top.getByLabelText('Registrar a mano'));
     expect(mockRouter.push).toHaveBeenCalled();
-  } finally { Object.assign(mockPlan, { tier: 'olimpo', olimpo: true }); alert.mockRestore(); }
+  } finally { Object.assign(mockPlan, { tier: 'olimpico', olimpico: true }); alert.mockRestore(); }
 });

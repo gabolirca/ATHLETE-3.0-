@@ -1,11 +1,11 @@
--- ATHLETE · Planes Gratis, Pro y Olimpo (decididos el 23-dic-2026).
---  1) entitlements.tier: 'pro' u 'olimpo'. Todo lo que ya existe (prueba, cortesía) queda en 'olimpo', que es "todo".
+-- ATHLETE · Planes Gratis, Pro y Olímpico (decididos el 23-dic-2026).
+--  1) entitlements.tier: 'pro' u 'olimpico'. Todo lo que ya existe (prueba, cortesía) queda en 'olimpico', que es "todo".
 --  2) my_entitlement() dice también el plan. Si hay varias fuentes vigentes, gana el plan más alto.
---  3) La foto de comida con IA cuesta dinero: el servidor exige Olimpo, no solo la app.
+--  3) La foto de comida con IA cuesta dinero: el servidor exige Olímpico, no solo la app.
 -- Mundo Fit no usa estas funciones (su versión completa sale de gym_info y tiene la foto apagada).
 
 alter table athlete3_private.entitlements
-  add column if not exists tier text not null default 'olimpo' check (tier in ('pro', 'olimpo'));
+  add column if not exists tier text not null default 'olimpico' check (tier in ('pro', 'olimpico'));
 
 create or replace function athlete3.my_entitlement()
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -14,9 +14,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       select e.source, e.tier, e.expires_at from athlete3_private.entitlements e
       where e.user_id = auth.uid() and (e.expires_at is null or e.expires_at > now())
       union all
-      select 'gym_membership', 'olimpo', u.until from (select athlete3_private.gym_full_until(auth.uid()) as until) u where u.until is not null
+      select 'gym_membership', 'olimpico', u.until from (select athlete3_private.gym_full_until(auth.uid()) as until) u where u.until is not null
     ) x
-    order by case x.tier when 'olimpo' then 1 else 2 end,
+    order by case x.tier when 'olimpico' then 1 else 2 end,
       case x.source when 'store_subscription' then 1 when 'gym_membership' then 2 when 'courtesy' then 3 else 4 end, x.expires_at desc nulls first
     limit 1
   )
@@ -32,8 +32,8 @@ create or replace function athlete3.consume_food_photo_quota(p_max integer defau
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform athlete3_private.require_user_id();
-  if (athlete3.my_entitlement() ->> 'plan') is distinct from 'olimpo' then
-    raise exception using errcode = '42501', message = 'ATHLETE:FORBIDDEN', detail = 'la foto con IA viene en Olimpo';
+  if (athlete3.my_entitlement() ->> 'plan') is distinct from 'olimpico' then
+    raise exception using errcode = '42501', message = 'ATHLETE:FORBIDDEN', detail = 'la foto con IA viene en Olímpico';
   end if;
   perform athlete3_private.consume_rate_limit('food_photo', least(greatest(coalesce(p_max, 25), 1), 100), 86400);
 end;

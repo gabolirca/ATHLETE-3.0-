@@ -6,7 +6,7 @@ import { useOptionalAccount } from '@/account/AccountProvider';
 import { call } from '@/account/rpc';
 
 /**
- * Planes: Gratis, Pro y Olimpo (decididos el 23-dic-2026). `full` = cualquier plan de paga; `tier` dice cuál. El servidor lo decide por sus fuentes:
+ * Planes: Gratis, Pro y Olímpico (decididos el 23-dic-2026). `full` = cualquier plan de paga; `tier` dice cuál. El servidor lo decide por sus fuentes:
  * suscripción en la app (Apple/Google), membresía de un gimnasio asociado, cortesía del panel o prueba de 7 días.
  * Los límites de la versión gratis viven aquí para ajustarlos en un solo lugar.
  */
@@ -17,15 +17,19 @@ export const FREE_LIMITS = {
   historyDays: 30,
 } as const;
 
-/** Pro registra comidas con tope diario; Olimpo, sin tope. */
+/** El único programa híbrido del plan gratuito; los demás, con Pro u Olímpico. Quien ya sigue uno lo conserva. */
+export const FREE_PROGRAM = 'hibrido-3-dias';
+export const programLocked = (p: { full: boolean; loading: boolean }, slug: string) => !p.full && !p.loading && slug !== FREE_PROGRAM;
+
+/** Pro registra comidas con tope diario; Olímpico, sin tope. */
 export const PRO_MEALS_PER_DAY = 3;
 /** Precios decididos (MXN). Al conectar RevenueCat, el precio que se muestra debe venir de la tienda. */
-export const PRICES = { pro: { month: 84, year: 1000 }, olimpo: { month: 179, year: 1800 } } as const;
-export type PlanTier = 'free' | 'pro' | 'olimpo';
-export const PLAN_NAME: Record<PlanTier, string> = { free: 'Plan gratuito', pro: 'Pro', olimpo: 'Olimpo' };
+export const PRICES = { pro: { month: 84, year: 1000 }, olimpico: { month: 179, year: 1800 } } as const;
+export type PlanTier = 'free' | 'pro' | 'olimpico';
+export const PLAN_NAME: Record<PlanTier, string> = { free: 'Plan gratuito', pro: 'Pro', olimpico: 'Olímpico' };
 
 export type EntitlementSource = 'store_subscription' | 'gym_membership' | 'courtesy' | 'trial';
-export type Entitlement = { full: boolean; source: EntitlementSource | null; expiresAt: string | null; trialUsed: boolean; /** Qué plan de paga; si el servidor no lo dice, es el completo. */ plan?: 'pro' | 'olimpo' | null };
+export type Entitlement = { full: boolean; source: EntitlementSource | null; expiresAt: string | null; trialUsed: boolean; /** Qué plan de paga; si el servidor no lo dice, es el completo. */ plan?: 'pro' | 'olimpico' | null };
 export const FREE: Entitlement = { full: false, source: null, expiresAt: null, trialUsed: false };
 
 const SOURCE_LABEL: Record<EntitlementSource, string> = {
@@ -37,10 +41,10 @@ const SOURCE_LABEL: Record<EntitlementSource, string> = {
 export const sourceLabel = (s: EntitlementSource | null) => (s ? SOURCE_LABEL[s] : 'Versión gratis');
 
 /** Prueba, cortesía y membresía de gimnasio traen todo; Pro solo sale de una suscripción Pro. */
-export const tierOf = (e: Pick<Entitlement, 'full' | 'plan'>): PlanTier => (!e.full ? 'free' : e.plan === 'pro' ? 'pro' : 'olimpo');
+export const tierOf = (e: Pick<Entitlement, 'full' | 'plan'>): PlanTier => (!e.full ? 'free' : e.plan === 'pro' ? 'pro' : 'olimpico');
 
 /** Comidas que se pueden registrar por día (null = sin tope). */
-export const mealsPerDay = (tier: PlanTier): number | null => (tier === 'olimpo' ? null : tier === 'pro' ? PRO_MEALS_PER_DAY : 0);
+export const mealsPerDay = (tier: PlanTier): number | null => (tier === 'olimpico' ? null : tier === 'pro' ? PRO_MEALS_PER_DAY : 0);
 
 const cacheKey = (uid: string) => `athlete3.entitlement.${uid.replace(/[^a-zA-Z0-9]/g, '')}`;
 
@@ -105,7 +109,7 @@ export function useFullVersion() {
   const loading = loadedFor !== uid;
   const tier = tierOf(state);
   // Mientras carga no se bloquea nada (sin internet manda lo último que dijo el servidor).
-  return { ...state, tier, olimpo: tier === 'olimpo' || loading, loading, signedIn: Boolean(uid), refresh, startTrial };
+  return { ...state, tier, olimpico: tier === 'olimpico' || loading, loading, signedIn: Boolean(uid), refresh, startTrial };
 }
 
 export function canCreateRoutine(full: boolean, ownCount: number): boolean {
@@ -118,8 +122,8 @@ export function historyCutoff(full: boolean, now = new Date()): Date | null {
 }
 
 /** Lo que no trae tu plan: dice en cuál viene, ofrece la prueba si no la has usado y lleva a los planes. */
-export function showLocked(what: string, canTry = false, needs: 'pro' | 'olimpo' = 'pro') {
-  const where = needs === 'olimpo' ? 'Viene en el plan Olimpo.' : 'Viene en los planes Pro y Olimpo.';
+export function showLocked(what: string, canTry = false, needs: 'pro' | 'olimpico' = 'pro') {
+  const where = needs === 'olimpico' ? 'Viene en el plan Olímpico.' : 'Viene en los planes Pro y Olímpico.';
   Alert.alert(what, canTry ? `${where} Pruébalo 7 días gratis, sin tarjeta.` : where, [
     { text: 'Ahora no', style: 'cancel' },
     { text: canTry ? 'Probar gratis' : 'Ver planes', onPress: () => router.push('/plan' as never) },

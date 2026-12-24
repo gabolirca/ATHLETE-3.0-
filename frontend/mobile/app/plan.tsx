@@ -11,9 +11,9 @@ import { colors, themed } from '@/theme/colors';
 import { displayBold } from '@/theme/fonts';
 
 const PLANS: ReadonlyArray<{ tier: PlanTier; items: readonly string[] }> = [
-  { tier: 'free', items: [`Hasta ${FREE_LIMITS.routines} rutinas propias`, 'Ejercicios básicos del catálogo', `Historial de ${FREE_LIMITS.historyDays} días`, 'Racha, niveles y récords', 'Tu forma griega y duelo'] },
-  { tier: 'pro', items: ['Todo lo del plan gratuito', 'Todos los ejercicios', 'Rutinas e historial sin límite', `Registro de ${PRO_MEALS_PER_DAY} comidas al día`] },
-  { tier: 'olimpo', items: ['Todo lo de Pro', 'Comidas sin límite', 'Plan de comida con tus datos', 'Cargar el plan de tu nutriólogo', 'Foto de comida con IA'] },
+  { tier: 'free', items: [`Hasta ${FREE_LIMITS.routines} rutinas propias`, 'Ejercicios básicos del catálogo', `Historial de ${FREE_LIMITS.historyDays} días`, '1 programa híbrido de 3 días', 'Racha, niveles y récords', 'Tu forma griega y duelo'] },
+  { tier: 'pro', items: ['Todo lo del plan gratuito', 'Todos los ejercicios', 'Todos los programas híbridos', 'Rutinas e historial sin límite', `Registro de ${PRO_MEALS_PER_DAY} comidas al día`] },
+  { tier: 'olimpico', items: ['Todo lo de Pro', 'Comidas sin límite', 'Plan de comida con tus datos', 'Cargar el plan de tu nutriólogo', 'Foto de comida con IA'] },
 ];
 const money = (n: number) => `$${n.toLocaleString('es-MX')}`;
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -50,12 +50,12 @@ export default function PlanScreen() {
     {msg ? <Text accessibilityRole="alert" style={[s.msg, { color: msg.ok ? colors.green : colors.red }]}>{msg.text}</Text> : null}
     {!plan.loading && !plan.full && !plan.trialUsed ? <>
       <ActionButton onPress={() => void trial()} loading={busy}>{plan.signedIn ? 'Probar 7 días gratis' : 'Crear cuenta y reclamar 7 días gratis'}</ActionButton>
-      <Text style={s.detail}>Pruebas todo lo de Olimpo. Sin tarjeta y sin cobro al terminar: después sigues con tu plan gratuito y no se borra nada.</Text>
+      <Text style={s.detail}>Pruebas todo lo de Olímpico. Sin tarjeta y sin cobro al terminar: después sigues con tu plan gratuito y no se borra nada.</Text>
     </> : null}
 
     {PLANS.map(({ tier, items }) => {
       const mine = !plan.loading && plan.tier === tier;
-      const tone = tier === 'olimpo' ? colors.amber : tier === 'pro' ? colors.blue : colors.secondary;
+      const tone = tier === 'olimpico' ? colors.amber : tier === 'pro' ? colors.blue : colors.secondary;
       const price = tier === 'free' ? null : PRICES[tier];
       return <View key={tier} style={[s.card, mine && { borderColor: tone }]}>
         <View style={s.head}><Text style={[s.name, { color: tone }]}>{tier === 'free' ? 'Gratis' : PLAN_NAME[tier]}</Text>{mine ? <Text style={[s.mine, { color: tone, borderColor: tone }]}>TU PLAN</Text> : null}</View>

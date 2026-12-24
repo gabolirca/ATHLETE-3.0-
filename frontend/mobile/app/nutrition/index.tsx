@@ -126,10 +126,10 @@ export function NutritionScreen({ asTab = false }: { asTab?: boolean }) {
     </View> : null}
 
     {!isFuture ? <View style={s.actions}>
-      {FEATURES.foodPhoto ? <Pressable accessibilityRole="button" accessibilityLabel="Comida por foto" disabled={!nutrition} onPress={() => (plan.olimpo ? router.push({ pathname: '/nutrition/photo', params: { date } }) : showLocked('Comida por foto', !plan.trialUsed, 'olimpo'))} style={[s.action, s.actionMain]}>
-        <MaterialCommunityIcons name="camera" size={26} color="white"/><Text style={s.actionMainText}>Por foto</Text><Text style={s.actionMainSub}>{plan.olimpo ? 'La IA reconoce tu plato' : '🔒 En Olimpo'}</Text>
+      {FEATURES.foodPhoto ? <Pressable accessibilityRole="button" accessibilityLabel="Comida por foto" disabled={!nutrition} onPress={() => (plan.olimpico ? router.push({ pathname: '/nutrition/photo', params: { date } }) : showLocked('Comida por foto', !plan.trialUsed, 'olimpico'))} style={[s.action, s.actionMain]}>
+        <MaterialCommunityIcons name="camera" size={26} color="white"/><Text style={s.actionMainText}>Por foto</Text><Text style={s.actionMainSub}>{plan.olimpico ? 'La IA reconoce tu plato' : '🔒 En Olímpico'}</Text>
       </Pressable> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Registrar a mano" disabled={!nutrition} onPress={() => (atLimit ? showLocked(`Ya registraste ${PRO_MEALS_PER_DAY} comidas`, !plan.trialUsed, 'olimpo') : router.push({ pathname: '/nutrition/new', params: { date } }))} style={s.action}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Registrar a mano" disabled={!nutrition} onPress={() => (atLimit ? showLocked(`Ya registraste ${PRO_MEALS_PER_DAY} comidas`, !plan.trialUsed, 'olimpico') : router.push({ pathname: '/nutrition/new', params: { date } }))} style={s.action}>
         <MaterialCommunityIcons name="pencil-plus" size={26} color={colors.blue}/><Text style={s.actionText}>Registrar</Text><Text style={s.actionSub}>{limit ? `${Math.min(meals.length, limit)} de ${limit} este día` : 'Escríbela tú'}</Text>
       </Pressable>
     </View> : null}

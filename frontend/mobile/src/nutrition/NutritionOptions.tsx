@@ -16,10 +16,10 @@ export function NutritionOptions() {
   const router = useRouter();
   const plan = useFullVersion();
   return <View style={s.list}>
-    {OPTIONS.filter((o) => o.key !== 'app' || FEATURES.nutritionCalc).map((o) => <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={o.title} onPress={() => (plan.olimpo ? router.push(o.to as never) : showLocked(o.title, !plan.trialUsed, 'olimpo'))} style={s.row}>
+    {OPTIONS.filter((o) => o.key !== 'app' || FEATURES.nutritionCalc).map((o) => <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={o.title} onPress={() => (plan.olimpico ? router.push(o.to as never) : showLocked(o.title, !plan.trialUsed, 'olimpico'))} style={s.row}>
       <View style={s.icon}><Ionicons name={o.icon as never} size={20} color={colors.blue}/></View>
       <View style={s.flex}><Text style={s.title}>{o.title}</Text><Text style={s.detail}>{o.detail}</Text></View>
-      <Ionicons name={plan.olimpo ? 'chevron-forward' : 'lock-closed'} size={18} color={colors.secondary}/>
+      <Ionicons name={plan.olimpico ? 'chevron-forward' : 'lock-closed'} size={18} color={colors.secondary}/>
     </Pressable>)}
   </View>;
 }

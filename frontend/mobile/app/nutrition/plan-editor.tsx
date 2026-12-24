@@ -1,4 +1,4 @@
-import { OlimpoGate } from '@/plan/NutritionGate';
+import { OlimpicoGate } from '@/plan/NutritionGate';
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -13,7 +13,7 @@ import { draftFromPlan, newPlanDraft, type PlanDraft } from '@/nutrition/planFor
 import { colors, themed } from '@/theme/colors';
 
 /** "Cargar mi plan": el usuario captura el plan de su nutriólogo por tiempos y raciones del SMAE. */
-export default function PlanEditorScreen() { return <OlimpoGate title="Cargar mi plan"><PlanEditorScreenContent/></OlimpoGate>; }
+export default function PlanEditorScreen() { return <OlimpicoGate title="Cargar mi plan"><PlanEditorScreenContent/></OlimpicoGate>; }
 
 function PlanEditorScreenContent() {
   const router = useRouter();

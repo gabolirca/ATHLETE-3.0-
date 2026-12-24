@@ -3,7 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
 const mockNutrition = { logMeal: jest.fn().mockResolvedValue({}) };
-jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => ({ full: true, tier: 'olimpo', olimpo: true, loading: false, signedIn: true, trialUsed: true }) }));
+jest.mock('@/plan/fullVersion', () => ({ ...jest.requireActual('@/plan/fullVersion'), useFullVersion: () => ({ full: true, tier: 'olimpico', olimpico: true, loading: false, signedIn: true, trialUsed: true }) }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null, MaterialCommunityIcons: () => null }));
 jest.mock('@/nutrition/mobileNutrition', () => ({ useNutrition: () => mockNutrition }));

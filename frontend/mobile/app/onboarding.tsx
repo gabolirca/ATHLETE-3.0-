@@ -10,7 +10,7 @@ import { Eyebrow, Title } from '@/components/Typography';
 import { Screen } from '@/components/Screen';
 import { useTrainingRepository } from '@/data/MobileTrainingContext';
 import { EMPTY_ANSWERS, GOALS, goalLabel, parseBody, recommendProgram, sportsFor, type Access, type OnboardingAnswers } from '@/onboarding/recommend';
-import { useFullVersion } from '@/plan/fullVersion';
+import { FREE_PROGRAM, programLocked, useFullVersion } from '@/plan/fullVersion';
 import { setOnboardingDone } from '@/settings/devicePrefs';
 import { colors, themed } from '@/theme/colors';
 
@@ -33,7 +33,8 @@ function Option({ label, detail, icon, selected, onPress }: { label: string; det
 export default function OnboardingScreen() {
   const router = useRouter();
   const repository = useTrainingRepository();
-  const { tier } = useFullVersion();
+  const plan = useFullVersion();
+  const { tier } = plan;
   const [step, setStep] = useState(0);
   const [a, setA] = useState<OnboardingAnswers>(EMPTY_ANSWERS);
   const [error, setError] = useState('');
@@ -41,7 +42,10 @@ export default function OnboardingScreen() {
   const set = <K extends keyof OnboardingAnswers>(k: K, v: OnboardingAnswers[K]) => { setA((x) => ({ ...x, [k]: v })); setError(''); };
   useEffect(() => { repository?.getAthleteProfile().then((p) => { if (p.displayName) setA((x) => ({ ...x, name: x.name || p.displayName })); }).catch(() => undefined); }, [repository]);
 
-  const rec = recommendProgram(a);
+  // En el plan gratuito se sugiere el programa que sí puede empezar hoy.
+  const ideal = recommendProgram(a);
+  const rec = ideal.slug && programLocked(plan, ideal.slug)
+    ? { slug: FREE_PROGRAM, reason: 'Viene en tu plan gratuito: 2 días de fuerza y 1 funcional con cardio. Los demás programas se abren con Pro.' } : ideal;
   const template = rec.slug ? PROGRAM_TEMPLATES.find((t) => t.slug === rec.slug) ?? null : null;
 
   async function skip() { await setOnboardingDone(); router.back(); }
@@ -61,7 +65,7 @@ export default function OnboardingScreen() {
       if (next === 'train') target = '/train';
       router.back();
       if (target) router.push(target as never);
-      if (tier === 'olimpo' && a.estimateNutrition && body.heightCm && body.weightKg) {
+      if (tier === 'olimpico' && a.estimateNutrition && body.heightCm && body.weightKg) {
         router.push({ pathname: '/nutrition/estimate', params: { height: String(body.heightCm), weight: String(body.weightKg), goal: a.goal === 'health' ? 'lose' : a.goal === 'strength' ? 'gain' : 'maintain' } });
       }
     } catch (cause) {
@@ -105,7 +109,7 @@ export default function OnboardingScreen() {
         <View style={s.flex}><AppInput label="Estatura (cm)" defaultValue={a.heightCm} onChangeText={(t) => set('heightCm', t)} keyboardType="decimal-pad" placeholder="175"/></View>
         <View style={s.flex}><AppInput label="Peso (kg)" defaultValue={a.weightKg} onChangeText={(t) => set('weightKg', t)} keyboardType="decimal-pad" placeholder="78"/></View>
       </View>
-      {tier === 'olimpo' ? <View style={s.switchRow}><Text style={s.switchText}>Calcular mi meta de comida al terminar</Text><Switch value={a.estimateNutrition} onValueChange={(v) => set('estimateNutrition', v)}/></View> : null}
+      {tier === 'olimpico' ? <View style={s.switchRow}><Text style={s.switchText}>Calcular mi meta de comida al terminar</Text><Switch value={a.estimateNutrition} onValueChange={(v) => set('estimateNutrition', v)}/></View> : null}
     </> : null}
 
     {step === 4 ? <>
