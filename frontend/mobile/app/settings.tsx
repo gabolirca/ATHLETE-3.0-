@@ -141,7 +141,12 @@ export default function SettingsScreen() {
     <NutritionSettingsCard/>
     <AccountCard/>
 
-    <Section title="PRIVACIDAD">
+    <Section title="PRIVACIDAD Y FUENTES">
+      <Pressable accessibilityRole="button" accessibilityLabel="Fuentes de los cálculos y recomendaciones" onPress={() => router.push('/sources' as never)} style={s.row}>
+        <IconTile icon="book-open-variant" color={TILE.teal}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Fuentes</Text><Text style={s.rowDetail}>De dónde salen los cálculos y recomendaciones de salud</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+      </Pressable>
       <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={s.row}>
         <IconTile icon="shield-lock-outline" color={TILE.teal}/>
         <View style={s.flex}><Text style={s.rowTitle}>Aviso de privacidad</Text><Text style={s.rowDetail}>Qué datos guardamos, para qué y tus derechos</Text></View>

@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { OlimpicoGate } from '@/plan/NutritionGate';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -55,6 +56,7 @@ function EstimatePlanScreenContent() {
       <View><Eyebrow>PLAN PROVISIONAL</Eyebrow><Title>{NUTRITION_DISCLAIMER.title}</Title></View>
       <Card accent={colors.red}>
         {NUTRITION_DISCLAIMER.points.map((p, i) => <View key={i} style={s.point}><Text style={s.bullet}>•</Text><Text style={s.pointText}>{p}</Text></View>)}
+        <SourcesLink/>
       </Card>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={NUTRITION_DISCLAIMER.accept} onPress={() => setChecked((c) => !c)} style={s.check}>
         <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={22} color={checked ? colors.blue : colors.secondary}/>
@@ -129,6 +131,7 @@ function EstimatePlanScreenContent() {
       <Text style={s.hint}>Basal {formatAmount(plan.bmrKcal)} kcal · gasto diario estimado {formatAmount(plan.tdeeKcal)} kcal.</Text>
       {plan.flooredToMinimum ? <Text style={s.warn}>Lo subimos al mínimo recomendado sin supervisión. Para bajar más, hazlo con un nutriólogo.</Text> : null}
       <Label>No es un plan de un nutriólogo.</Label>
+      <SourcesLink/>
       {errors.form ? <Text accessibilityRole="alert" style={s.error}>{errors.form}</Text> : null}
       <ActionButton onPress={() => void useAsTarget()} loading={saving}>Usar como mi meta</ActionButton>
     </Card> : null}

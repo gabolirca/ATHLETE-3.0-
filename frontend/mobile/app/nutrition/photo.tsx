@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { OlimpicoGate } from '@/plan/NutritionGate';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -134,6 +135,7 @@ function FoodPhotoScreenContent() {
         <Eyebrow>TOTAL (TABLA SMAE)</Eyebrow>
         <Text style={s.total}>{t.kcal} kcal</Text>
         <Text style={s.hint}>Proteína {formatAmount(t.proteinG)} g · Carbohidratos {formatAmount(t.carbsG)} g · Grasa {formatAmount(t.fatG)} g</Text>
+        <SourcesLink/>
       </Card>
       <View style={s.chips}>{MEAL_TYPES.map((m) => <Chip key={m.key} label={m.label} icon={m.icon} selected={mealType === m.key} onPress={() => setMealType(m.key)}/>)}</View>
       <ActionButton onPress={() => void save()} loading={saving}>Guardar comida</ActionButton>
