@@ -426,3 +426,6 @@ enabled = true
 
 [functions.enviar-avisos]
 verify_jwt = false
+
+[functions.suscripciones]
+verify_jwt = false

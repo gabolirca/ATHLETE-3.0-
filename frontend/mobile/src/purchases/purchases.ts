@@ -1,0 +1,108 @@
+import { NativeModules, Platform } from 'react-native';
+import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases';
+import { getCloud } from '@/account/cloud';
+import { pickKey } from './key';
+
+/**
+ * Compras dentro de la app (App Store / Google Play) por medio de RevenueCat.
+ * La app compra; el servidor decide el plan: después de comprar se le pide revisar la cuenta (función `suscripciones`).
+ */
+export type Period = 'month' | 'year';
+export type PaidTier = 'pro' | 'olimpico';
+export type Offer = { tier: PaidTier; period: Period; price: string; pkg: PurchasesPackage };
+
+const OFFERING = 'planes';
+const PACKAGES: Record<string, { tier: PaidTier; period: Period }> = {
+  pro_mensual: { tier: 'pro', period: 'month' }, pro_anual: { tier: 'pro', period: 'year' },
+  olimpico_mensual: { tier: 'olimpico', period: 'month' }, olimpico_anual: { tier: 'olimpico', period: 'year' },
+};
+
+const storeKey = () => pickKey({
+  test: process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY,
+  ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
+  android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
+}, Platform.OS, __DEV__);
+
+/** Las versiones instaladas antes de los pagos no traen el módulo nativo: ahí no se ofrece comprar. */
+export const purchasesAvailable = () => Boolean(NativeModules.RNPurchases) && storeKey() !== null;
+export const isTestStore = () => storeKey()?.test === true;
+
+// Se carga hasta que hace falta, para no tocar el arranque de la app.
+const sdk = () => (require('react-native-purchases') as typeof import('react-native-purchases')).default;
+let configuredFor: string | null = null;
+
+/** La compra siempre queda a nombre de la cuenta de ATHLETE con sesión, nunca anónima. */
+async function connect(uid: string) {
+  const key = storeKey();
+  if (!key || !purchasesAvailable()) throw new Error('Las compras no están disponibles en esta versión.');
+  const P = sdk();
+  if (configuredFor === null) P.configure({ apiKey: key.key, appUserID: uid });
+  else if (configuredFor !== uid) await P.logIn(uid);
+  configuredFor = uid;
+  return P;
+}
+
+/** Los planes a la venta con el precio de la tienda, y cuál ya paga esta persona (aunque su prueba gratis siga activa). */
+export async function loadStore(uid: string): Promise<{ offers: Offer[]; owned: PaidTier | null }> {
+  const P = await connect(uid);
+  const [offerings, info] = await Promise.all([P.getOfferings(), P.getCustomerInfo()]);
+  const offers = (offerings.all[OFFERING]?.availablePackages ?? []).flatMap((pkg) => {
+    const kind = PACKAGES[pkg.identifier];
+    return kind ? [{ ...kind, price: pkg.product.priceString, pkg }] : [];
+  });
+  return { offers, owned: ownedTier(info) };
+}
+
+/** true = comprado; false = la persona cerró la ventana de pago. */
+export async function buy(uid: string, offer: Offer): Promise<boolean> {
+  const P = await connect(uid);
+  try {
+    // En Android un cambio de plan reemplaza al anterior; en iPhone lo resuelve Apple por el grupo de suscripción.
+    const old = Platform.OS === 'android' && !isTestStore()
+      ? (await P.getCustomerInfo()).activeSubscriptions.find((id) => !id.startsWith(offer.pkg.product.identifier.split(':')[0]!)) : undefined;
+    await P.purchasePackage(offer.pkg, null, old ? { oldProductIdentifier: old.split(':')[0]! } : null);
+    return true;
+  } catch (e) {
+    if ((e as { userCancelled?: boolean | null }).userCancelled) return false;
+    throw new Error(purchaseMessage((e as { code?: string }).code));
+  }
+}
+
+/** true = la cuenta de la tienda tenía una suscripción vigente. */
+export async function restore(uid: string): Promise<boolean> {
+  const P = await connect(uid);
+  try { return ownedTier(await P.restorePurchases()) !== null; }
+  catch (e) { throw new Error(purchaseMessage((e as { code?: string }).code)); }
+}
+const ownedTier = (info: CustomerInfo): PaidTier | null => (info.entitlements.active.olimpico ? 'olimpico' : info.entitlements.active.pro ? 'pro' : null);
+
+export async function manage(uid: string) { await (await connect(uid)).showManageSubscriptions(); }
+
+/** Códigos de RevenueCat (PURCHASES_ERROR_CODE) que le sirven a la persona; lo demás, un mensaje general. */
+export function purchaseMessage(code?: string): string {
+  switch (code) {
+    case '3': return 'Este teléfono o cuenta no permite hacer compras.';
+    case '6': return 'Ya tienes esta suscripción. Toca "Restaurar compras".';
+    case '7': return 'Esta suscripción está ligada a otra cuenta de ATHLETE. Entra con esa cuenta.';
+    case '10': case '35': return 'Se perdió la conexión. Cuando tengas red, toca "Restaurar compras" antes de volver a intentar.';
+    case '20': return 'Tu pago está pendiente de aprobación. Tu plan se activa en cuanto se apruebe.';
+    default: return 'No se pudo completar la compra. Si ves un cobro, toca "Restaurar compras".';
+  }
+}
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Pide al servidor revisar la suscripción y dice qué plan guardó. null = todavía no aparece (llega sola en unos minutos). */
+export async function confirmWithServer(pause = 2000, tries = 4): Promise<PaidTier | null> {
+  for (let i = 0; i < tries; i++) {
+    if (i) await wait(pause);
+    const cloud = getCloud();
+    if (!cloud) return null;
+    try {
+      const { data, error } = await cloud.supabase.functions.invoke('suscripciones', { body: {} });
+      const tier = (data as { plan?: PaidTier | null } | null)?.plan;
+      if (!error && tier) return tier;
+    } catch { /* sin red: se intenta otra vez */ }
+  }
+  return null;
+}

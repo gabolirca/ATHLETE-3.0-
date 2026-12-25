@@ -23,7 +23,7 @@ export const programLocked = (p: { full: boolean; loading: boolean }, slug: stri
 
 /** Pro registra comidas con tope diario; Olímpico, sin tope. */
 export const PRO_MEALS_PER_DAY = 3;
-/** Precios decididos (MXN). Al conectar RevenueCat, el precio que se muestra debe venir de la tienda. */
+/** Precios decididos (MXN). Solo se muestran mientras no se puede comprar; al comprar, manda el precio de la tienda. */
 export const PRICES = { pro: { month: 84, year: 1000 }, olimpico: { month: 179, year: 1800 } } as const;
 export type PlanTier = 'free' | 'pro' | 'olimpico';
 export const PLAN_NAME: Record<PlanTier, string> = { free: 'Plan gratuito', pro: 'Pro', olimpico: 'Olímpico' };
@@ -81,19 +81,23 @@ export function useFullVersion() {
     return () => { listeners.delete(l); };
   }, [uid]);
 
-  const refresh = useCallback(async () => {
-    if (!uid) { owner.current = null; setState(FREE); setLoadedFor(null); return; }
+  /** Devuelve lo que acaba de decir el servidor, o null sin red. */
+  const refresh = useCallback(async (): Promise<Entitlement | null> => {
+    if (!uid) { owner.current = null; setState(FREE); setLoadedFor(null); return null; }
     if (owner.current !== uid) { owner.current = uid; setState(FREE); } // nunca mostrar lo de otra cuenta
     const cached = fromCache(await SecureStore.getItemAsync(cacheKey(uid)).catch(() => null));
     if (cached && current.current === uid) setState(cached);
+    let fresh: Entitlement | null = null;
     try {
       const e = await call<Entitlement>('my_entitlement');
-      if (current.current !== uid) return;
+      if (current.current !== uid) return null;
+      fresh = e;
       announce(uid, e);
       await SecureStore.setItemAsync(cacheKey(uid), JSON.stringify(e)).catch(() => undefined);
     } catch { /* sin red: se queda lo guardado */ }
-    if (current.current !== uid) return;
+    if (current.current !== uid) return null;
     setLoadedFor(uid);
+    return fresh;
   }, [uid]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -109,7 +113,7 @@ export function useFullVersion() {
   const loading = loadedFor !== uid;
   const tier = tierOf(state);
   // Mientras carga no se bloquea nada (sin internet manda lo último que dijo el servidor).
-  return { ...state, tier, olimpico: tier === 'olimpico' || loading, loading, signedIn: Boolean(uid), refresh, startTrial };
+  return { ...state, tier, olimpico: tier === 'olimpico' || loading, loading, signedIn: Boolean(uid), uid, refresh, startTrial };
 }
 
 export function canCreateRoutine(full: boolean, ownCount: number): boolean {
