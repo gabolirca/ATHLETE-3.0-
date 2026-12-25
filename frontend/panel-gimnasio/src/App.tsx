@@ -6,6 +6,7 @@ import { useTheme, type ThemePref } from './theme';
 import { Coach } from './Coach';
 import { Nutrition } from './Nutrition';
 import { Agenda } from './Agenda';
+import { Entry } from './Entry';
 import { Settings } from './Settings';
 import { Branches, Plans, SocialLinks, TeamContacts } from './SettingsExtra';
 
@@ -168,9 +169,10 @@ function SetPassword({ email, first, onDone, onCancel }: { email: string; first:
   </Shell>;
 }
 
-type Section = 'inicio' | 'socios' | 'rutinas' | 'reto' | 'equipo' | 'reportes' | 'sugerencias' | 'coach' | 'nutri' | 'agenda' | 'config';
+type Section = 'inicio' | 'entrada' | 'socios' | 'rutinas' | 'reto' | 'equipo' | 'reportes' | 'sugerencias' | 'coach' | 'nutri' | 'agenda' | 'config';
 const PAGES: Record<Section, { title: string; sub: string; icon: IconName }> = {
   inicio: { title: 'Inicio', sub: '', icon: 'home' },
+  entrada: { title: 'Entrada', sub: 'Lee el código del socio y ve si su membresía está vigente.', icon: 'qr' },
   socios: { title: 'Socios', sub: 'Registra, renueva y revisa membresías.', icon: 'users' },
   rutinas: { title: 'Rutinas', sub: 'Las que ven todos los socios en la app.', icon: 'dumbbell' },
   reto: { title: 'Reto del mes', sub: 'La meta del mes y cómo va cada sede.', icon: 'trophy' },
@@ -201,7 +203,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
   const roles = gym.roles ?? [];
   const groups: Array<[string, Section[]]> = [
     ['', ['inicio']],
-    ...(gym.isStaff ? [['Recepción', ['socios', 'rutinas', 'reto', 'equipo', 'reportes', 'sugerencias']]] as Array<[string, Section[]]> : []),
+    ...(gym.isStaff ? [['Recepción', ['entrada', 'socios', 'rutinas', 'reto', 'equipo', 'reportes', 'sugerencias']]] as Array<[string, Section[]]> : []),
     ...(roles.includes('coach') || roles.includes('nutritionist') ? [['Profesionales', [
       ...(roles.includes('coach') ? ['coach'] : []), ...(roles.includes('nutritionist') ? ['nutri'] : []), 'agenda'] as Section[]]] as Array<[string, Section[]]> : []),
     // Configuración: solo el dueño (la base lo vuelve a revisar al guardar y al subir el logo).
@@ -237,8 +239,8 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
     <main className="content">
       {current === 'inicio' ? <Home gym={gym} name={name} go={go} gymName={active?.name ?? ''}/> : <>
         <header className="page-head"><div><h1>{page.title}</h1>{page.sub ? <p>{page.sub}</p> : null}</div></header>
-        <div className={`grid ${current === 'rutinas' || current === 'config' || current === 'reto' || current === 'agenda' || current === 'reportes' || current === 'sugerencias' ? 'one' : ''}`}>
-          {current === 'socios' ? <>
+        <div className={`grid ${current === 'entrada' || current === 'rutinas' || current === 'config' || current === 'reto' || current === 'agenda' || current === 'reportes' || current === 'sugerencias' ? 'one' : ''}`}>
+          {current === 'entrada' ? <Entry gym={gym} isOwner={active?.roles.includes('owner') ?? false}/> : current === 'socios' ? <>
             <Register gym={gym} onSaved={() => setRefresh((n) => n + 1)}/>
             <Members gym={gym} refresh={refresh}/>
           </> : current === 'rutinas' ? <Routines/>
@@ -381,8 +383,9 @@ function ThemeSwitch() {
   </div>;
 }
 
-type IconName = 'home' | 'users' | 'dumbbell' | 'trophy' | 'badge' | 'whistle' | 'apple' | 'clock' | 'alert' | 'calendar' | 'bulb' | 'gear';
+type IconName = 'qr' | 'home' | 'users' | 'dumbbell' | 'trophy' | 'badge' | 'whistle' | 'apple' | 'clock' | 'alert' | 'calendar' | 'bulb' | 'gear';
 const ICONS: Record<IconName, string> = {
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20v-2',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',

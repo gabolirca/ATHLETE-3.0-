@@ -126,7 +126,24 @@ function summary(clientId: string) {
     topLifts: [{ exercise: 'Sentadilla con barra', e1rmKg: 118, bestWeightKg: 100 }, { exercise: 'Press de banca', e1rmKg: 86, bestWeightKg: 75 }, { exercise: 'Peso muerto', e1rmKg: 140, bestWeightKg: 120 }], clientId };
 }
 
+let entryOn = true; let entryN = 0;
+type DemoEntry = { id: number; at: string; name: string; result: string; allowed: boolean; method: string; userId: string; branch: string };
+const entries: DemoEntry[] = members.filter((m) => m.active).slice(0, 14).map((m, i) => ({ id: ++entryN, at: new Date(Date.now() - (i * 11 + 12) * 60000).toISOString(), name: m.name, result: 'ok', allowed: true, method: i % 5 === 3 ? 'manual' : 'qr', userId: m.userId, branch: m.branchSlug }));
+function checkIn(m: Member, branch: string | null, method: string) {
+  const left = Math.round((new Date(`${m.validUntil}T12:00:00`).getTime() - Date.now()) / 86400000); const plan = plans.find((p) => p.slug === m.planSlug);
+  const result = left < -3 ? 'expired' : branch && !plan?.allBranches && branch !== m.branchSlug ? 'other_branch' : left < 0 ? 'grace' : 'ok';
+  const allowed = result === 'ok' || result === 'grace';
+  const before = allowed ? entries.find((e) => e.userId === m.userId && e.allowed && Date.now() - new Date(e.at).getTime() < 600000) : undefined;
+  if (!before) entries.unshift({ id: ++entryN, at: new Date().toISOString(), name: m.name, result, allowed, method, userId: m.userId, branch: branch ?? m.branchSlug });
+  return { result, allowed, repeatedAt: before?.at ?? null, userId: m.userId, name: m.name, photo: null, planName: plan?.name ?? null, validUntil: m.validUntil, graceDaysLeft: left < 0 ? Math.max(0, 3 + left) : null, branchName: branches.find((b) => b.slug === m.branchSlug)?.name ?? null };
+}
+
 const handlers: Record<string, (a: Json) => unknown> = {
+  staff_check_in: (a) => checkIn(pick(members), (a.p_branch as string) ?? null, 'qr'),
+  staff_check_in_person: (a) => checkIn(members.find((m) => m.userId === a.p_user_id)!, (a.p_branch as string) ?? null, 'manual'),
+  staff_entries_today: (a) => { if (!entryOn) return { enabled: false }; const e = entries.filter((x) => !a.p_branch || x.branch === a.p_branch); const ok = e.filter((x) => x.allowed);
+    return { enabled: true, people: new Set(ok.map((x) => x.userId)).size, lastHour: new Set(ok.filter((x) => Date.now() - new Date(x.at).getTime() < 3600000).map((x) => x.userId)).size, recent: e.slice(0, 40) }; },
+  owner_set_entry: (a) => { entryOn = Boolean(a.p_enabled); return { enabled: entryOn }; },
   panel_me: () => ({ isPlatformAdmin: false, name: ME.name, gyms: [{ id: GYM_ID, slug: 'demo', name: 'Training Club Demo', roles: ['owner', 'staff', 'coach', 'nutritionist'], brand, graceDays: 3 }] }),
   gym_public_brand: () => ({ slug: 'demo', name: 'Training Club Demo', logoUrl: brand.logoUrl ?? null, primaryColor: brand.primaryColor, tagline: brand.tagline }),
   owner_save_brand: (a) => { for (const k of Object.keys(brand)) delete brand[k]; Object.assign(brand, a.p_brand as Json); return { brand: { ...brand }, privacyUrl: null, city: 'Tulancingo' }; },

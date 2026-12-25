@@ -85,6 +85,9 @@ export function kickPush(): void {
 }
 const kicked = <T,>(p: Promise<T>): Promise<T> => p.then((v) => { kickPush(); return v; });
 
+export type EntryResult = { result: 'ok' | 'grace' | 'expired' | 'pending' | 'other_branch' | 'not_member' | 'old_code' | 'invalid'; allowed: boolean; repeatedAt?: string | null;
+  userId?: string; name?: string; photo?: string | null; planName?: string | null; validUntil?: string | null; graceDaysLeft?: number | null; branchName?: string | null };
+export type EntriesToday = { enabled: boolean; people: number; lastHour: number; recent: Array<{ id: number; at: string; name: string; result: string; allowed: boolean; method: 'qr' | 'manual' }> };
 export type ChatReport = { id: string; createdAt: string; reason: 'spam' | 'abuse' | 'inappropriate' | 'other'; details: string | null; blocked: boolean; reporter: string; reported: string; message: string | null; resolvedAt: string | null };
 export type Suggestion = { id: string; createdAt: string; kind: 'idea' | 'problem' | 'other'; body: string; name: string; email: string | null; resolvedAt: string | null };
 
@@ -96,6 +99,11 @@ export const api = {
   setMember: (userId: string, input: { branchSlug: string; planSlug: string; validUntil: string; appFull: boolean }) =>
     rpc<Membership>('staff_set_member', { p_user_id: userId, p_branch_slug: input.branchSlug, p_plan_slug: input.planSlug, p_valid_until: input.validUntil, p_app_full: input.appFull }),
   listMembers: (filter: Filter, branch: string | null) => rpc<MemberRow[]>('staff_list_members', { p_filter: filter, p_branch: branch }),
+  // ---------- Entrada con QR ----------
+  checkIn: (code: string, branch: string | null) => rpc<EntryResult>('staff_check_in', { p_code: code, p_branch: branch }),
+  checkInPerson: (userId: string, branch: string | null) => rpc<EntryResult>('staff_check_in_person', { p_user_id: userId, p_branch: branch }),
+  entriesToday: (branch: string | null) => rpc<EntriesToday>('staff_entries_today', { p_branch: branch }).then((t): EntriesToday => ({ enabled: t.enabled, people: t.people ?? 0, lastHour: t.lastHour ?? 0, recent: t.recent ?? [] })),
+  setEntry: (on: boolean) => rpc<{ enabled: boolean }>('owner_set_entry', { p_enabled: on }),
   listTeam: () => rpc<TeamRow[]>('staff_list_team'),
   setStaffBranch: (userId: string, branch: string | null) => rpc<void>('staff_set_staff_branch', { p_user_id: userId, p_branch: branch }),
   chatReports: (all = false) => rpc<ChatReport[]>('staff_chat_reports', { p_include_resolved: all }),
