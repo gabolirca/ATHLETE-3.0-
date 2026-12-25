@@ -5,6 +5,7 @@ import { pickKey } from './key';
 
 /**
  * Compras dentro de la app (App Store / Google Play) por medio de RevenueCat.
+ * La librería va fija en 11.1.1: desde la 12 ya no se instala con CocoaPods, que es lo que usa este proyecto en iPhone.
  * La app compra; el servidor decide el plan: después de comprar se le pide revisar la cuenta (función `suscripciones`).
  */
 export type Period = 'month' | 'year';
