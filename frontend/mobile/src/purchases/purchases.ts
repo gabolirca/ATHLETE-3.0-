@@ -10,7 +10,8 @@ import { pickKey } from './key';
  */
 export type Period = 'month' | 'year';
 export type PaidTier = 'pro' | 'olimpico';
-export type Offer = { tier: PaidTier; period: Period; price: string; pkg: PurchasesPackage };
+/** `amount` y `perMonth` vienen de la tienda: sirven para decir cuánto se ahorra al pagar el año. */
+export type Offer = { tier: PaidTier; period: Period; price: string; amount: number; perMonth: string | null; pkg: PurchasesPackage };
 
 const OFFERING = 'planes';
 const PACKAGES: Record<string, { tier: PaidTier; period: Period }> = {
@@ -49,7 +50,7 @@ export async function loadStore(uid: string): Promise<{ offers: Offer[]; owned: 
   const [offerings, info] = await Promise.all([P.getOfferings(), P.getCustomerInfo()]);
   const offers = (offerings.all[OFFERING]?.availablePackages ?? []).flatMap((pkg) => {
     const kind = PACKAGES[pkg.identifier];
-    return kind ? [{ ...kind, price: pkg.product.priceString, pkg }] : [];
+    return kind ? [{ ...kind, price: pkg.product.priceString, amount: pkg.product.price, perMonth: pkg.product.pricePerMonthString ?? null, pkg }] : [];
   });
   return { offers, owned: ownedTier(info) };
 }
