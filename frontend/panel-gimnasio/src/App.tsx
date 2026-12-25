@@ -6,7 +6,7 @@ import { useTheme, type ThemePref } from './theme';
 import { Coach } from './Coach';
 import { Nutrition } from './Nutrition';
 import { Agenda } from './Agenda';
-import { Entry } from './Entry';
+import { Entry, ENTRY_QR } from './Entry';
 import { Settings } from './Settings';
 import { Branches, Plans, SocialLinks, TeamContacts } from './SettingsExtra';
 
@@ -203,7 +203,7 @@ function Reception({ email, name, onChangePassword }: { email: string; name: str
   const roles = gym.roles ?? [];
   const groups: Array<[string, Section[]]> = [
     ['', ['inicio']],
-    ...(gym.isStaff ? [['Recepción', ['entrada', 'socios', 'rutinas', 'reto', 'equipo', 'reportes', 'sugerencias']]] as Array<[string, Section[]]> : []),
+    ...(gym.isStaff ? [['Recepción', [...(ENTRY_QR ? ['entrada'] : []), 'socios', 'rutinas', 'reto', 'equipo', 'reportes', 'sugerencias']]] as Array<[string, Section[]]> : []),
     ...(roles.includes('coach') || roles.includes('nutritionist') ? [['Profesionales', [
       ...(roles.includes('coach') ? ['coach'] : []), ...(roles.includes('nutritionist') ? ['nutri'] : []), 'agenda'] as Section[]]] as Array<[string, Section[]]> : []),
     // Configuración: solo el dueño (la base lo vuelve a revisar al guardar y al subir el logo).

@@ -5,6 +5,9 @@ import qrcode from 'qrcode-generator';
 import Svg, { Path } from 'react-native-svg';
 import { entryCode, entryWindow, readEntryPass, refreshEntryPass, type EntryPass } from './entryPass';
 
+/** Versión 2 de ATHLETE: el control de entrada queda apagado en la primera versión de las tiendas. */
+export const ENTRY_QR = false;
+
 /** Dibuja el QR como un solo trazo: un cuadro por módulo oscuro. */
 export function qrPath(text: string): { size: number; d: string } {
   const qr = qrcode(0, 'M'); qr.addData(text, 'Alphanumeric'); qr.make();

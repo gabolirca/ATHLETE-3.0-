@@ -3,6 +3,8 @@ import { api, fmtDate, type EntriesToday, type EntryResult, type GymInfo, type P
 import { gymPrefix } from './gym';
 import { DEMO, supabase } from './supabase';
 
+/** Versión 2 de ATHLETE: la sección solo sale en la demostración hasta que se active el control de entrada. */
+export const ENTRY_QR = DEMO;
 const BRANCH_KEY = 'athlete.gym.entry.branch';
 type Tone = 'ok' | 'warn' | 'bad';
 

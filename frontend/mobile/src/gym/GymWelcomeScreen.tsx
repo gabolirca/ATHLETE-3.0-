@@ -16,7 +16,7 @@ import { readGymSnapshot, writeGymInfo, writeGymStatus, writeGyms } from './offl
 import { Branches, Contact, MemberCard } from './MyGymView';
 import { brandPrimary, loadGymInfo } from './gymData';
 import { useGym } from './useGym';
-import { EntryPassCard } from './EntryPassCard';
+import { ENTRY_QR, EntryPassCard } from './EntryPassCard';
 
 const SERVICES: Array<{ route: string; title: string; icon: string }> = [
   { route: '/gym-routines', title: 'Rutinas del gym', icon: 'barbell-outline' },
@@ -112,7 +112,7 @@ export function GymWelcomeScreen({ api = gymApi }: { api?: GymApi }) {
     {joinState?.state === 'active' || joinState?.state === 'grace' ? <>
       <Eyebrow>MI GIMNASIO</Eyebrow><Title>{gymInfo?.name ?? selection?.name ?? 'Tu gimnasio'}</Title>
       {full.info.gym && full.info.gym.id === selection?.id ? <MemberCard info={full.info}/> : null}
-      {userId && selection ? <EntryPassCard userId={userId} gymId={selection.id}/> : null}
+      {ENTRY_QR && userId && selection ? <EntryPassCard userId={userId} gymId={selection.id}/> : null}
       {joinState.state === 'grace' ? <View style={s.notice}><Ionicons name="time-outline" size={20} color={colors.amber}/><Text style={s.noticeText}>Te quedan {joinState.graceDaysLeft ?? 0} días de gracia. Tus datos se conservan; al vencer, las funciones del gym se bloquean.</Text></View> : null}
       {typeof gymInfo?.brand?.tagline === 'string' || typeof gymInfo?.brand?.phrase === 'string' ? <Text style={s.copy}>{String(gymInfo?.brand?.tagline ?? gymInfo?.brand?.phrase)}</Text> : null}
       {SERVICES.map((item) => <Pressable key={item.route} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => openService(item.route)}><Card><View style={s.row}><Ionicons name={item.icon as never} size={20} color={brandColor(gymInfo?.brand)}/><Text style={s.gymName}>{item.title}</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/></View></Card></Pressable>)}
