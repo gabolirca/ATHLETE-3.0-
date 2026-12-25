@@ -13,6 +13,9 @@ export type PaidTier = 'pro' | 'olimpico';
 /** `amount` y `perMonth` vienen de la tienda: sirven para decir cuánto se ahorra al pagar el año. */
 export type Offer = { tier: PaidTier; period: Period; price: string; amount: number; perMonth: string | null; pkg: PurchasesPackage };
 
+/** Lo que paga hoy. `next`: plan más bajo ya contratado para cuando termine este. */
+export type Owned = { tier: PaidTier; period: Period | null; endsAt: string | null; renews: boolean; next: PaidTier | null };
+
 const OFFERING = 'planes';
 const PACKAGES: Record<string, { tier: PaidTier; period: Period }> = {
   pro_mensual: { tier: 'pro', period: 'month' }, pro_anual: { tier: 'pro', period: 'year' },
@@ -45,24 +48,35 @@ async function connect(uid: string) {
 }
 
 /** Los planes a la venta con el precio de la tienda, y cuál ya paga esta persona (aunque su prueba gratis siga activa). */
-export async function loadStore(uid: string): Promise<{ offers: Offer[]; owned: PaidTier | null }> {
+export async function loadStore(uid: string): Promise<{ offers: Offer[]; owned: Owned | null }> {
   const P = await connect(uid);
   const [offerings, info] = await Promise.all([P.getOfferings(), P.getCustomerInfo()]);
   const offers = (offerings.all[OFFERING]?.availablePackages ?? []).flatMap((pkg) => {
     const kind = PACKAGES[pkg.identifier];
     return kind ? [{ ...kind, price: pkg.product.priceString, amount: pkg.product.price, perMonth: pkg.product.pricePerMonthString ?? null, pkg }] : [];
   });
-  return { offers, owned: ownedTier(info) };
+  const tier = ownedTier(info);
+  if (!tier) return { offers, owned: null };
+  const active = info.entitlements.active[tier]!;
+  const period = offers.find((o) => o.tier === tier && baseId(o.pkg.product.identifier) === baseId(active.productIdentifier))?.period ?? null;
+  return { offers, owned: { tier, period, endsAt: active.expirationDate, renews: active.willRenew, next: tier === 'olimpico' && info.entitlements.active.pro ? 'pro' : null } };
 }
 
-/** true = comprado; false = la persona cerró la ventana de pago. */
-export async function buy(uid: string, offer: Offer): Promise<boolean> {
+/** En Google Play el identificador puede traer el plan base: `athlete_pro_mensual:mensual`. */
+const baseId = (id: string) => id.split(':')[0]!;
+
+/**
+ * true = comprado; false = la persona cerró la ventana de pago.
+ * `later`: bajar de plan o cambiar de mensual a anual entra cuando termina lo ya pagado; subir de plan, al momento.
+ */
+export async function buy(uid: string, offer: Offer, later = false): Promise<boolean> {
   const P = await connect(uid);
   try {
-    // En Android un cambio de plan reemplaza al anterior; en iPhone lo resuelve Apple por el grupo de suscripción.
+    // En Android hay que decir qué plan se reemplaza y cuándo; en iPhone lo resuelve Apple por el grupo de suscripción.
     const old = Platform.OS === 'android' && !isTestStore()
-      ? (await P.getCustomerInfo()).activeSubscriptions.find((id) => !id.startsWith(offer.pkg.product.identifier.split(':')[0]!)) : undefined;
-    await P.purchasePackage(offer.pkg, null, old ? { oldProductIdentifier: old.split(':')[0]! } : null);
+      ? (await P.getCustomerInfo()).activeSubscriptions.map(baseId).find((id) => id !== baseId(offer.pkg.product.identifier)) : undefined;
+    const mode = P.STORE_REPLACEMENT_MODE;
+    await P.purchasePackage(offer.pkg, null, old ? { oldProductIdentifier: old, replacementMode: later ? mode.DEFERRED : mode.WITH_TIME_PRORATION } : null);
     return true;
   } catch (e) {
     if ((e as { userCancelled?: boolean | null }).userCancelled) return false;

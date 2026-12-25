@@ -11,7 +11,7 @@ import { GreekFigure } from '@/greek/GreekFigure';
 import { PLAN_NAME, PRICES, sourceLabel, useFullVersion, type PlanTier } from '@/plan/fullVersion';
 import { COMPARE, PLAN_CONTENT, TIERS, yearlySaving } from '@/plan/planContent';
 import { rememberClaim } from '@/plan/planMoment';
-import { buy, confirmWithServer, isTestStore, loadStore, manage, purchasesAvailable, restore, type Offer, type PaidTier, type Period } from '@/purchases/purchases';
+import { buy, confirmWithServer, isTestStore, loadStore, manage, purchasesAvailable, restore, type Offer, type Owned, type PaidTier, type Period } from '@/purchases/purchases';
 import { colors, themed } from '@/theme/colors';
 import { display, displayBold } from '@/theme/fonts';
 
@@ -19,6 +19,7 @@ import { display, displayBold } from '@/theme/fonts';
 const APPLE_TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const money = (n: number) => `$${n.toLocaleString('es-MX')}`;
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+const PERIOD: Record<Period, string> = { month: 'mensual', year: 'anual' };
 const toneOf = (t: PlanTier) => (t === 'olimpico' ? colors.amber : t === 'pro' ? colors.blue : colors.secondary);
 const rank = (t: PlanTier | null | undefined) => (t ? TIERS.indexOf(t) : 0);
 
@@ -30,12 +31,14 @@ export default function PlanScreen() {
   // A un socio de gimnasio no se le ofrece comprar: ya tiene todo.
   const included = plan.full && plan.source !== 'store_subscription' && plan.source !== 'trial';
   const canBuy = purchasesAvailable() && !included && !plan.loading;
-  const [period, setPeriod] = useState<Period>('month');
+  const [chosen, setPeriod] = useState<Period | null>(null);
   const [picked, setPicked] = useState<PlanTier | null>(null);
-  const [store, setStore] = useState<{ offers: Offer[]; owned: PaidTier | null } | null>(null);
+  const [store, setStore] = useState<{ offers: Offer[]; owned: Owned | null } | null>(null);
   const [working, setWorking] = useState<string | null>(null);
   const [compare, setCompare] = useState(false);
   const uid = plan.uid;
+  const owned = store?.owned ?? null;
+  const period: Period = chosen ?? owned?.period ?? 'month';
 
   const loadPrices = useCallback(async () => {
     if (!canBuy || !uid) { setStore(null); return; }
@@ -57,14 +60,21 @@ export default function PlanScreen() {
     catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : 'No se pudo completar. Intenta de nuevo.' }); }
     finally { setWorking(null); }
   }
-  const subscribe = (offer: Offer) => act('buy', async (u) => { if (await buy(u, offer)) await activate(); });
+  const subscribe = (offer: Offer, later: boolean) => act('buy', async (u) => {
+    if (!(await buy(u, offer, later))) return;
+    if (!later || !owned) { await activate(); return; }
+    await Promise.all([confirmWithServer().then(() => plan.refresh()), loadPrices()]);
+    setMsg({ ok: true, text: `Listo. Sigues con ${PLAN_NAME[owned.tier]}${owned.endsAt ? ` hasta el ${fmt(owned.endsAt)}` : ''} y después pasas a ${PLAN_NAME[offer.tier]} ${PERIOD[offer.period]}.` });
+  });
+  // La cancelación siempre la hace la persona en su cuenta de Apple o Google.
+  const manageOrExplain = () => { if (isTestStore()) setMsg({ ok: true, text: 'En la tienda de prueba no se cancela: el plan se vence solo. En la app publicada, aquí se abre tu cuenta de Apple o Google.' }); else void act('manage', manage); };
   const restorePurchases = () => act('restore', async (u) => {
     if (await restore(u)) await activate();
     else setMsg({ ok: false, text: 'No encontramos una suscripción activa en tu cuenta de la tienda.' });
   });
 
   // Pagó y el servidor todavía no lo tiene (se cayó la red, por ejemplo): se revisa solo, una vez por visita.
-  const pending = Boolean(store?.owned) && !plan.loading && plan.source !== 'store_subscription' && rank(plan.tier) < rank(store?.owned);
+  const pending = Boolean(owned) && !plan.loading && plan.source !== 'store_subscription' && rank(plan.tier) < rank(owned?.tier);
   const checked = useRef(false);
   const latest = useRef(activate);
   latest.current = activate;
@@ -78,8 +88,8 @@ export default function PlanScreen() {
     finally { setWorking(null); }
   }
 
-  // Abre en el plan que sigue del que tienes; si ya tienes el más alto, en ese.
-  const tier: PlanTier = picked ?? (plan.tier === 'free' && !store?.owned ? 'pro' : 'olimpico');
+  // Abre en el plan que pagas; si no pagas ninguno, en Pro (o en Olímpico si ya lo tienes por tu gimnasio o la prueba).
+  const tier: PlanTier = picked ?? owned?.tier ?? (plan.tier === 'free' ? 'pro' : plan.tier);
   const content = PLAN_CONTENT[tier];
   const tone = toneOf(tier);
   const mine = !plan.loading && plan.tier === tier;
@@ -87,11 +97,25 @@ export default function PlanScreen() {
   const offer = find(period);
   const list = tier === 'free' ? null : PRICES[tier];
   const saving = list ? yearlySaving(find('month')?.amount ?? list.month, find('year')?.amount ?? list.year) : null;
-  // No se ofrece lo que ya paga, ni Pro a quien paga Olímpico (lo baja desde su tienda).
-  const sell = canBuy && tier !== 'free' && rank(tier) > rank(store?.owned) && (!uid || offer);
-  const canTry = !plan.loading && !plan.full && !plan.trialUsed && !store?.owned;
+  const canTry = !plan.loading && !plan.full && !plan.trialUsed && !owned;
+
+  // Qué botón va: suscribirse, subir, bajar, cambiar de mensual a anual, o nada si ya lo tienes.
+  const up = rank(tier) > rank(owned?.tier);
+  const down = Boolean(owned) && tier !== 'free' && rank(tier) < rank(owned?.tier);
+  const same = owned?.tier === tier;
+  const scheduled = down && owned?.next === tier;
+  const change = canBuy && tier !== 'free' && !scheduled && (!uid || offer) && (!same || (owned?.period && owned.period !== period));
+  const label = !uid ? 'Entra para suscribirte' : !owned ? `Suscribirme a ${content.name}` : same ? `Cambiar a pago ${PERIOD[period]}` : `Cambiar a ${content.name}`;
+  const until = owned?.endsAt ? ` hasta el ${fmt(owned.endsAt)}` : ' hasta que termine lo que ya pagaste';
+  const note = !canBuy || !owned ? null
+    : tier === 'free' ? `Para volver a Gratis, cancela tu suscripción. Sigues con ${PLAN_NAME[owned.tier]}${until} y no se borra nada.`
+    : scheduled ? `Ya tienes ${content.name} contratado para cuando termine ${PLAN_NAME[owned.tier]}.`
+    : same && !change ? 'Para cambiar de plan, elige otro arriba.'
+    : up ? 'El cambio entra al momento. Tu tienda te muestra el total antes de cobrar.'
+    : `Sigues con ${PLAN_NAME[owned.tier]}${same && owned.period ? ` ${PERIOD[owned.period]}` : ''}${until}. Después entra el cambio.`;
 
   const status = plan.loading ? null
+    : owned && plan.source === 'store_subscription' ? `Tienes ${PLAN_NAME[owned.tier]}${owned.period ? ` ${PERIOD[owned.period]}` : ''}${owned.endsAt ? ` · ${owned.renews ? 'se renueva' : 'termina'} el ${fmt(owned.endsAt)}` : ''}`
     : plan.full ? `Tienes ${PLAN_NAME[plan.tier]} · ${sourceLabel(plan.source)}${plan.expiresAt ? ` · hasta el ${fmt(plan.expiresAt)}` : ''}`
     : plan.signedIn ? 'Tienes el plan gratuito' : 'Estás usando ATHLETE sin cuenta';
 
@@ -131,7 +155,7 @@ export default function PlanScreen() {
         </View>
       </View>
 
-      {list && !included && store?.owned !== tier ? <View style={s.periods}>
+      {list && !included ? <View style={s.periods}>
         {(['month', 'year'] as const).map((p) => <Pressable key={p} accessibilityRole="button" accessibilityLabel={p === 'month' ? 'Pago mensual' : 'Pago anual'} accessibilityState={{ selected: period === p }} onPress={() => setPeriod(p)} style={[s.period, period === p && s.periodOn]}>
           <Text style={[s.periodText, period === p && { color: colors.text }]}>{p === 'month' ? 'Mensual' : 'Anual'}</Text>
           {p === 'year' && saving ? <Text style={s.save}>−{saving} %</Text> : null}
@@ -142,10 +166,11 @@ export default function PlanScreen() {
         <View style={s.itemIcon}><Ionicons name={icon} size={18} color={tone}/></View><Text style={s.itemText}>{text}</Text>
       </View>)}</View>
 
-      {sell ? <ActionButton loading={working === 'buy'} disabled={working !== null} onPress={() => { if (!uid) router.push('/account/login'); else if (offer) void subscribe(offer); }}>
-        {!uid ? 'Entra para suscribirte' : store?.owned === 'pro' ? 'Cambiar a Olímpico' : `Suscribirme a ${content.name}`}</ActionButton> : null}
+      {change ? <ActionButton secondary={down} loading={working === 'buy'} disabled={working !== null} onPress={() => { if (!uid) router.push('/account/login'); else if (offer) void subscribe(offer, Boolean(owned) && !up); }}>{label}</ActionButton> : null}
+      {canBuy && owned && (same || tier === 'free') ? <ActionButton secondary disabled={working !== null} onPress={manageOrExplain}>{tier === 'free' ? 'Cancelar mi suscripción' : 'Administrar o cancelar'}</ActionButton> : null}
+      {note ? <Text style={s.small}>{note}</Text> : null}
       {canTry && tier !== 'free' ? <>
-        <ActionButton secondary={Boolean(sell)} loading={working === 'trial'} disabled={working !== null} onPress={() => void trial()}>{plan.signedIn ? 'Probar 7 días gratis' : 'Crear cuenta y probar 7 días'}</ActionButton>
+        <ActionButton secondary={Boolean(change)} loading={working === 'trial'} disabled={working !== null} onPress={() => void trial()}>{plan.signedIn ? 'Probar 7 días gratis' : 'Crear cuenta y probar 7 días'}</ActionButton>
         <Text style={s.small}>La prueba abre todo Olímpico. Sin tarjeta y sin cobro al terminar.</Text>
       </> : null}
       {canBuy && isTestStore() ? <Text style={s.small}>Tienda de prueba: no se cobra nada y los precios salen en dólares.</Text> : null}
@@ -169,7 +194,6 @@ export default function PlanScreen() {
       <Text style={s.small}>El cobro se hace a tu cuenta de {Platform.OS === 'ios' ? 'Apple' : 'Google Play'}. La suscripción se renueva sola cada mes o cada año hasta que la canceles; puedes hacerlo cuando quieras, al menos 24 horas antes de la renovación.</Text>
       <View style={s.links}>
         <Link label={working === 'restore' ? 'Buscando…' : 'Restaurar compras'} disabled={working !== null} onPress={() => void restorePurchases()}/>
-        {store?.owned && !isTestStore() ? <Link label="Administrar o cancelar" onPress={() => void act('manage', manage)}/> : null}
         {Platform.OS === 'ios' ? <Link label="Términos de uso" onPress={() => void Linking.openURL(APPLE_TERMS_URL)}/> : null}
         <Link label="Aviso de privacidad" onPress={() => void Linking.openURL(PRIVACY_URL)}/>
       </View>

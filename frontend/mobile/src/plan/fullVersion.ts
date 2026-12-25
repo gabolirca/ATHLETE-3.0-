@@ -24,7 +24,7 @@ export const programLocked = (p: { full: boolean; loading: boolean }, slug: stri
 /** Pro registra comidas con tope diario; Olímpico, sin tope. */
 export const PRO_MEALS_PER_DAY = 3;
 /** Precios decididos (MXN). Solo se muestran mientras no se puede comprar; al comprar, manda el precio de la tienda. */
-export const PRICES = { pro: { month: 84, year: 1000 }, olimpico: { month: 179, year: 1800 } } as const;
+export const PRICES = { pro: { month: 84, year: 920 }, olimpico: { month: 179, year: 1800 } } as const;
 export type PlanTier = 'free' | 'pro' | 'olimpico';
 export const PLAN_NAME: Record<PlanTier, string> = { free: 'Plan gratuito', pro: 'Pro', olimpico: 'Olímpico' };
 
