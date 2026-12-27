@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -99,6 +100,7 @@ export function PlanEditor({ initial, submitLabel, onSubmit, saving, error }: {
       <Text style={s.total}>{totals.kcal} kcal</Text>
       <Text style={s.hint}>Proteína {totals.proteinG} g · Carbos {totals.carbsG} g · Grasa {totals.fatG} g</Text>
       <Text style={s.hint}>Calculado con los valores promedio del SMAE. Se usará como la meta diaria.</Text>
+      <SourcesLink/>
     </Card>
 
     {errors.form ? <Text accessibilityRole="alert" style={s.error}>{errors.form}</Text> : null}

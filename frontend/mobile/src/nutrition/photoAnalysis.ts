@@ -31,7 +31,7 @@ const MESSAGES: Record<string, string> = {
 
 export class PhotoAnalysisError extends Error {}
 
-/** Manda la foto (base64, ya reducida) a la Edge Function. La foto no se guarda en ningún lado. */
+/** Manda la foto (base64, ya reducida) a la Edge Function. ATHLETE no guarda la foto. */
 export async function analyzeFoodPhoto(base64: string, mime: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<FoodPhotoResult> {
   const cloud = getCloud();
   if (!cloud) throw new PhotoAnalysisError('La nube no está configurada en esta compilación.');

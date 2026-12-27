@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { useCallback, useRef, useState } from 'react';
 import { cancelOpenWorkoutReminder, remindOpenWorkout } from '@/notifications/trainingReminder';
 import { DEFAULT_REST_SECONDS, RestTimerBar, RestTimerFullScreen, useRestTimer } from '@/components/RestTimer';
@@ -143,6 +144,7 @@ export default function WorkoutScreen() {
       {suggestion ? <View style={s.suggestBox} accessibilityLabel={`Sugerencia de hoy: ${formatSuggestion(suggestion)}. ${suggestion.reason}`}>
         <Text style={s.suggestTitle}>Sugerencia de hoy · {formatSuggestion(suggestion)}</Text>
         <Text style={s.suggestReason}>{suggestion.reason}</Text>
+        <SourcesLink/>
       </View> : null}
       <NewRecordBadge records={exercise.newRecords ?? []}/>
       {exercise.modality === 'cardio' || exercise.loadType === 'time' ? exercise.sets.filter((set, i) => i < Math.max(exercise.setsTarget ?? 1, exercise.sets.filter((x) => x.durationSeconds || x.distanceMeters).length + (active && !progress.complete ? 1 : 0))).map((set, index) =>

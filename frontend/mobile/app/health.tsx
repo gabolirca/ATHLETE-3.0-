@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,6 +46,7 @@ export default function HealthScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel="Regresar" hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}><Text style={s.back}>‹ Regresar</Text></Pressable>
     <Title>Salud y lesiones</Title>
     <View style={s.privacy}><Ionicons name="lock-closed" size={15} color={colors.secondary}/><Text style={s.detail}>Solo la ves tú. Sirve para avisarte qué cuidar al entrenar. No es un diagnóstico.</Text></View>
+    <SourcesLink/>
     <HealthForm value={a} onChange={(v) => { setA(v); setMsg(null); }} birth={birth} onBirthChange={(t) => { setBirth(t); setMsg(null); }}/>
     {msg ? <Text accessibilityRole={msg.ok ? undefined : 'alert'} style={[s.msg, { color: msg.ok ? colors.green : colors.red }]}>{msg.ok ? '✓ ' : ''}{msg.text}</Text> : null}
     <ActionButton onPress={() => void save()} loading={busy}>Guardar</ActionButton>

@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/Card';
@@ -35,9 +36,9 @@ export function RecordCard({ record }: { record: ExerciseRecord }) {
 }
 
 export function RecordsExplainer() {
-  return <Text style={s.note}>
+  return <View style={{ gap: 6 }}><Text style={s.note}>
     PR: lo más pesado que has levantado. 1RM estimado: lo que podrías levantar una sola vez, calculado con tus series (fórmula de Epley). Es una estimación, no una medición.
-  </Text>;
+  </Text><SourcesLink/></View>;
 }
 
 /** Aviso dentro del entrenamiento cuando una serie rompe un récord. */

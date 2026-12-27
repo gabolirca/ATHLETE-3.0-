@@ -320,6 +320,10 @@ export type PlatformBilling = { month: string; gyms: GymBilling[] };
 
 export type InviteResult = { pedidos: number; enviados: number; omitidos: number; fallos: string[] };
 
+export type GiftPlan = 'pro' | 'olimpico';
+/** Los tiempos gratis que permite Apple. */
+export type GiftPeriod = 'P3D' | 'P1W' | 'P2W' | 'P1M' | 'P2M' | 'P3M' | 'P6M' | 'P1Y';
+
 /** Código de un atleta que promociona ATHLETE. */
 export type ReferralCode = {
   id: string;
@@ -329,6 +333,11 @@ export type ReferralCode = {
   discountPercent: number;
   trialDays: number;
   commissionMxn: number;
+  /** Regalo que activa Apple con una oferta del mismo nombre. null = el código no regala nada. */
+  giftPlan: GiftPlan | null;
+  giftPeriod: GiftPeriod | null;
+  /** Ya se creó esa oferta en App Store Connect; mientras no, la app no la ofrece. */
+  giftReady: boolean;
   maxUses: number | null;
   expiresOn: string | null;
   active: boolean;

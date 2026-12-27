@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { OlimpicoGate } from '@/plan/NutritionGate';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,7 +22,7 @@ type Step = 'consent' | 'choose' | 'analyzing' | 'review';
 
 /**
  * Nutrición Pro: foto → la IA reconoce platillos y porción en equivalentes SMAE → tú ajustas → se guarda.
- * Las kcal y macros salen de la tabla SMAE, no del modelo. La foto no se guarda en ningún lado.
+ * Las kcal y macros salen de la tabla SMAE, no del modelo. ATHLETE no guarda la foto.
  */
 export default function FoodPhotoScreen() { return <OlimpicoGate title="Comida por foto"><FoodPhotoScreenContent/></OlimpicoGate>; }
 
@@ -95,7 +96,7 @@ function FoodPhotoScreenContent() {
 
     {step === 'consent' ? <Card>
       <Text style={s.body}>Toma una foto de tu plato y la IA reconoce qué hay y cuánto, en equivalentes del SMAE. Las calorías y macros los calculamos con la tabla SMAE.</Text>
-      <Text style={s.body}>• La foto se manda a un servicio de IA solo para reconocerla y <Text style={s.bold}>no se guarda</Text> en ningún lado.</Text>
+      <Text style={s.body}>• La foto se manda a un servicio de IA solo para reconocerla. <Text style={s.bold}>ATHLETE no la guarda.</Text></Text>
       <Text style={s.body}>• Es una estimación: revisa y ajusta las porciones antes de guardar.</Text>
       <Text style={s.body}>• Necesita internet y tu cuenta iniciada.</Text>
       <ActionButton onPress={async () => { await acceptPhotoConsent(); setStep('choose'); }}>Entendido, continuar</ActionButton>
@@ -134,6 +135,7 @@ function FoodPhotoScreenContent() {
         <Eyebrow>TOTAL (TABLA SMAE)</Eyebrow>
         <Text style={s.total}>{t.kcal} kcal</Text>
         <Text style={s.hint}>Proteína {formatAmount(t.proteinG)} g · Carbohidratos {formatAmount(t.carbsG)} g · Grasa {formatAmount(t.fatG)} g</Text>
+        <SourcesLink/>
       </Card>
       <View style={s.chips}>{MEAL_TYPES.map((m) => <Chip key={m.key} label={m.label} icon={m.icon} selected={mealType === m.key} onPress={() => setMealType(m.key)}/>)}</View>
       <ActionButton onPress={() => void save()} loading={saving}>Guardar comida</ActionButton>

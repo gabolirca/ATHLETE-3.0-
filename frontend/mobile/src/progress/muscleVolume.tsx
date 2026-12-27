@@ -1,3 +1,4 @@
+import { SourcesLink } from '@/legal/SourcesLink';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MuscleVolumeItem, WeeklyMuscleVolume } from '@/data/trainingTypes';
 import { CATEGORY_COLORS, OTHERS_COLOR, type DonutSegment } from '@/charts/Donut';
@@ -46,7 +47,7 @@ export function MuscleVolumeRow({ item, scaleMax }: { item: MuscleVolumeItem; sc
 }
 
 export function VolumeExplainer() {
-  return <Text style={s.note}>Series efectivas de los últimos 7 días (sin calentamiento). El músculo principal del ejercicio suma 1 serie y el secundario 0.5. La franja es una referencia general para ganar músculo (no es una prescripción): por debajo el estímulo suele quedarse corto y por encima cuesta recuperarse.</Text>;
+  return <View style={{ gap: 6 }}><Text style={s.note}>Series efectivas de los últimos 7 días (sin calentamiento). El músculo principal del ejercicio suma 1 serie y el secundario 0.5. La franja es una referencia general para ganar músculo (no es una prescripción): por debajo el estímulo suele quedarse corto y por encima cuesta recuperarse.</Text><SourcesLink/></View>;
 }
 
 const s = themed(() => StyleSheet.create({

@@ -8,7 +8,7 @@ import { Ring } from '@/components/Loading';
 import { AppInput } from '@/components/AppInput';
 import { Screen } from '@/components/Screen';
 import { useAccount } from '@/account/AccountProvider';
-import { PRIVACY_URL } from '@/account/deleteAccount';
+import { PRIVACY_URL, TERMS_URL } from '@/account/deleteAccount';
 import { appleEnabled, googleEnabled } from '@/account/socialSignIn';
 import { BRAND, BRAND_COLOR, MARK_RATIO } from '@/brand/assets';
 import { setPendingPassword } from '@/account/pendingPassword';
@@ -271,7 +271,8 @@ function AppleButton({ onPress, disabled }: { onPress: () => void; disabled: boo
 
 function Footer() {
   return <View style={s.footer}>
-    <Text style={s.legal}>Al continuar aceptas el{' '}
+    <Text style={s.legal}>Al continuar aceptas los{' '}
+      <Text accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL).catch(() => undefined)} style={s.legalLink}>Términos de uso</Text>{' '}y el{' '}
       <Text accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={s.legalLink}>Aviso de privacidad</Text>
     </Text>
     <Image source={require('../../assets/brand/by-lirca.png')} resizeMode="contain" accessibilityLabel="Hecho por LIRCA"

@@ -1,7 +1,8 @@
 import { call, RpcError } from './rpc';
 
-export const PRIVACY_URL = 'https://athlete.lirca.com.mx/privacidad/';
-export const DELETE_ACCOUNT_URL = 'https://athlete.lirca.com.mx/privacidad/#borrar-cuenta';
+export const PRIVACY_URL = 'https://lirca.com.mx/athlete/privacidad/';
+export const TERMS_URL = 'https://lirca.com.mx/athlete/terminos/';
+export const DELETE_ACCOUNT_URL = 'https://lirca.com.mx/athlete/privacidad/#borrar-cuenta';
 
 const MESSAGES: Record<string, string> = {
   FORBIDDEN: 'Esta cuenta administra el panel de ATHLETE y no se borra con un toque. Solicita el borrado y lo hacemos contigo.',

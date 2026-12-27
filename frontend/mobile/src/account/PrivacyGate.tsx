@@ -12,7 +12,7 @@ import { PushRegistrar } from '@/push/PushRegistrar';
 import { colors, themed } from '@/theme/colors';
 
 /** Versión del aviso publicado. Si cambia el texto del aviso, se sube y la app vuelve a pedir la aceptación. */
-export const PRIVACY_VERSION = 'athlete-v1-2026-12-18';
+export const PRIVACY_VERSION = 'athlete-v2-2026-12-26';
 const cacheKey = (userId: string) => `athlete3.privacy.${userId.replace(/[^a-zA-Z0-9]/g, '')}.${PRIVACY_VERSION.replace(/[^a-zA-Z0-9]/g, '')}`;
 
 type State = 'checking' | 'needed' | 'ok';
@@ -76,10 +76,10 @@ export function PrivacyConsent({ onAccept, onSignOut }: { onAccept: () => Promis
     <View style={s.list}>
       {[
         ['barbell-outline', 'Guardamos tus entrenamientos, rutinas y progreso para mostrártelos en tus teléfonos.'],
-        ['heart-outline', 'Tu peso, medidas, ficha de salud y alimentación son datos de salud: solo los ves tú.'],
+        ['heart-outline', 'Tu peso, medidas, ficha de salud y alimentación son datos de salud: solo los ves tú y el coach o nutriólogo que vincules.'],
         ['camera-outline', 'Las fotos de comida se analizan y se descartan: no las guardamos.'],
         ['close-circle-outline', 'No vendemos tus datos ni los usamos para publicidad.'],
-        ['trash-outline', 'Puedes borrar tu cuenta y todo lo tuyo desde Ajustes cuando quieras.'],
+        ['trash-outline', 'Puedes borrar tu cuenta desde Ajustes cuando quieras. Tus mensajes de chat se conservan bloqueados 6 meses.'],
       ].map(([icon, text]) => <View key={text} style={s.item}><Ionicons name={icon as never} size={20} color={colors.accentText}/><Text style={s.itemText}>{text}</Text></View>)}
     </View>
     <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)}><Text style={s.link}>Leer el aviso de privacidad completo</Text></Pressable>

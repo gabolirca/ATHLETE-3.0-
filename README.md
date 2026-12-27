@@ -62,6 +62,7 @@ cd frontend/panel-gimnasio && npm install && VITE_DEMO=true npm run dev
 | Ejercicios del catálogo | `shared/data/src/catalog/catalog-data.ts` (lleva migración, ver `AGENTS.md`) |
 | Programas híbridos | `shared/domain/src/templates/` |
 | Notificaciones | `frontend/mobile/src/notifications/` y `backend/supabase/functions/enviar-avisos` |
+| Compras y planes | `frontend/mobile/src/purchases/`, `frontend/mobile/app/plan.tsx` y `backend/supabase/functions/suscripciones` |
 | Comida por foto | `backend/supabase/functions/analizar-comida` |
 | Cobro a gimnasios | `frontend/panel-gyms/src/pages/BillingCut.tsx` |
 
