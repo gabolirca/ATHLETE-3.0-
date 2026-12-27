@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { PRIVACY_URL } from '@/account/deleteAccount';
 import { ActionButton } from '@/components/ActionButton';
 import { Screen } from '@/components/Screen';
 import { Title } from '@/components/Typography';
-import { GreekFigure } from '@/greek/GreekFigure';
 import { PLAN_NAME, PRICES, sourceLabel, useFullVersion, type PlanTier } from '@/plan/fullVersion';
+import { PlanPicker } from '@/plan/PlanPicker';
 import { COMPARE, PLAN_CONTENT, TIERS, yearlySaving } from '@/plan/planContent';
 import { rememberClaim } from '@/plan/planMoment';
 import { buy, confirmWithServer, isTestStore, loadStore, manage, purchasesAvailable, restore, type Offer, type Owned, type PaidTier, type Period } from '@/purchases/purchases';
@@ -92,7 +91,6 @@ export default function PlanScreen() {
   const tier: PlanTier = picked ?? owned?.tier ?? (plan.tier === 'free' ? 'pro' : plan.tier);
   const content = PLAN_CONTENT[tier];
   const tone = toneOf(tier);
-  const mine = !plan.loading && plan.tier === tier;
   const find = (p: Period) => store?.offers.find((o) => o.tier === tier && o.period === p);
   const offer = find(period);
   const list = tier === 'free' ? null : PRICES[tier];
@@ -131,29 +129,20 @@ export default function PlanScreen() {
       <Text style={s.msgText}>{msg.text}</Text>
     </View> : null}
 
-    <View style={s.tabs}>
-      {TIERS.map((t) => <Pressable key={t} accessibilityRole="button" accessibilityLabel={`Ver plan ${PLAN_CONTENT[t].name}`} accessibilityState={{ selected: tier === t }} onPress={() => setPicked(t)} style={[s.tab, tier === t && { backgroundColor: colors.surfaceRaised, borderColor: toneOf(t) }]}>
-        <Text style={[s.tabText, tier === t && { color: colors.text }]}>{PLAN_CONTENT[t].name}</Text>
-      </Pressable>)}
-    </View>
+    <PlanPicker value={tier} mine={plan.loading ? null : plan.tier} tone={toneOf} onChange={setPicked}/>
 
     <View style={[s.hero, { borderColor: tone }]}>
       <View style={s.heroTop}>
         <View style={s.heroText}>
-          {mine ? <Text style={[s.mine, { color: tone, borderColor: tone }]}>TU PLAN</Text> : null}
           <Text style={[s.name, { color: tier === 'free' ? colors.text : tone }]}>{content.name}</Text>
           <Text style={s.line}>{content.line}</Text>
-          {list && !included ? <View style={s.priceBox}>
-            <Text style={s.price}>{offer ? offer.price : money(period === 'month' ? list.month : list.year)}</Text>
-            <Text style={s.detail}>{period === 'month' ? 'al mes' : 'al año'}</Text>
-            {period === 'year' && saving && offer?.perMonth ? <Text style={s.detail}>Sale en {offer.perMonth} al mes</Text> : null}
-          </View> : null}
         </View>
-        <View style={s.figure}>
-          <Svg width={210} height={210} style={s.glow}><Defs><RadialGradient id="g" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={tone} stopOpacity={0.38}/><Stop offset="1" stopColor={tone} stopOpacity={0}/></RadialGradient></Defs><Circle cx={105} cy={105} r={105} fill="url(#g)"/></Svg>
-          <GreekFigure god={content.god} color={content.color} height={196} label={`Figura del plan ${content.name}`}/>
-        </View>
+        {list && !included ? <View style={s.priceBox}>
+          <Text style={s.price}>{offer ? offer.price : money(period === 'month' ? list.month : list.year)}</Text>
+          <Text style={s.detail}>{period === 'month' ? 'al mes' : 'al año'}</Text>
+        </View> : null}
       </View>
+      {period === 'year' && saving && offer?.perMonth ? <Text style={s.detail}>Sale en {offer.perMonth} al mes</Text> : null}
 
       {list && !included ? <View style={s.periods}>
         {(['month', 'year'] as const).map((p) => <Pressable key={p} accessibilityRole="button" accessibilityLabel={p === 'month' ? 'Pago mensual' : 'Pago anual'} accessibilityState={{ selected: period === p }} onPress={() => setPeriod(p)} style={[s.period, period === p && s.periodOn]}>
@@ -216,18 +205,12 @@ const s = themed(() => StyleSheet.create({
   small: { color: colors.secondary, fontSize: 12, lineHeight: 17 },
   msg: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14 },
   msgText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 19, fontWeight: '700' },
-  tabs: { flexDirection: 'row', gap: 6, padding: 5, borderRadius: 16, backgroundColor: colors.surface },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent' },
-  tabText: { color: colors.secondary, fontSize: 18, ...displayBold },
   hero: { gap: 16, padding: 18, borderRadius: 24, borderWidth: 1.5, backgroundColor: colors.surface, overflow: 'hidden' },
-  heroTop: { flexDirection: 'row', minHeight: 196 },
-  heroText: { flex: 1, justifyContent: 'center', gap: 4 },
-  figure: { width: 134, alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute', left: -38, top: -7 },
-  mine: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '800', borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 2, overflow: 'hidden' },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  heroText: { flex: 1, gap: 2 },
   name: { fontSize: 46, lineHeight: 48, ...display },
   line: { color: colors.text, fontSize: 15, lineHeight: 20 },
-  priceBox: { marginTop: 10 },
+  priceBox: { alignItems: 'flex-end' },
   price: { color: colors.text, fontSize: 38, lineHeight: 41, ...display },
   periods: { flexDirection: 'row', padding: 4, borderRadius: 14, backgroundColor: colors.black },
   period: { flex: 1, minHeight: 44, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
