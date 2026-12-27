@@ -7,7 +7,7 @@ import { useOptionalAccount } from '@/account/AccountProvider';
 import { Image, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { AccountCard } from '@/account/AccountCard';
-import { PRIVACY_URL } from '@/account/deleteAccount';
+import { PRIVACY_URL, TERMS_URL } from '@/account/deleteAccount';
 import { PLAN_NAME, sourceLabel, useFullVersion } from '@/plan/fullVersion';
 import { AppInput } from '@/components/AppInput';
 import { Title } from '@/components/Typography';
@@ -150,6 +150,11 @@ export default function SettingsScreen() {
       <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={s.row}>
         <IconTile icon="shield-lock-outline" color={TILE.teal}/>
         <View style={s.flex}><Text style={s.rowTitle}>Aviso de privacidad</Text><Text style={s.rowDetail}>Qué datos guardamos, para qué y tus derechos</Text></View>
+        <Ionicons name="open-outline" size={17} color={colors.secondary}/>
+      </Pressable>
+      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL).catch(() => undefined)} style={s.row}>
+        <IconTile icon="file-document-outline" color={TILE.teal}/>
+        <View style={s.flex}><Text style={s.rowTitle}>Términos de uso</Text><Text style={s.rowDetail}>Planes, códigos, salud y chat</Text></View>
         <Ionicons name="open-outline" size={17} color={colors.secondary}/>
       </Pressable>
       {signedIn ? <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi cuenta" onPress={() => router.push('/account/delete' as never)} style={s.row}>

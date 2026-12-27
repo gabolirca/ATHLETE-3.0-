@@ -50,6 +50,7 @@ export default function DeleteAccountScreen() {
     <Title>Eliminar mi cuenta</Title>
     <Text style={s.body}>Se borra para siempre la cuenta {email ? <Text style={s.bold}>{email}</Text> : 'con la que entraste'} y todo lo que guardaste en ATHLETE:</Text>
     <View style={s.list}>{GONE.map((t) => <View key={t} style={s.item}><Ionicons name="close-circle" size={18} color={colors.red}/><Text style={s.itemText}>{t}</Text></View>)}</View>
+    <Text style={s.hint}>Tus mensajes de chat dejan de verse y se conservan bloqueados 6 meses por si hay un reporte; después se eliminan solos.</Text>
     <Text style={s.hint}>Si tienes una suscripción, cancélala en Apple o Google: borrar la cuenta no la cancela. Si después quieres volver, puedes crear una cuenta nueva desde cero.</Text>
     <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL)}><Text style={s.link}>Leer el aviso de privacidad</Text></Pressable>
     <AppInput label={`Escribe ${WORD} para confirmar`} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} maxLength={10}/>
