@@ -77,7 +77,7 @@ describe('corte mensual', () => {
   test('el código de atleta solo registra quién invitó: no desbloquea nada', async () => {
     const u = await createUser(); const code = `T${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
     await pool.query("insert into athlete3_private.referral_codes (code, owner_name, trial_days, discount_percent) values ($1, 'Ana', 14, 20)", [code]);
-    expect(await rpc(u, 'athlete3.redeem_referral_code($1)', [code])).toEqual({ code, discountPercent: 0, trialDays: 0, by: 'Ana' });
+    expect(await rpc(u, 'athlete3.redeem_referral_code($1)', [code])).toEqual({ code, discountPercent: 0, trialDays: 0, by: 'Ana', gift: null });
     expect((await plan(u)).full).toBe(false);
     await pool.query('delete from athlete3_private.referral_codes where code = $1', [code]);
   });

@@ -51,7 +51,7 @@ export default function OnboardingScreen() {
   async function skip() { await setOnboardingDone(); router.back(); }
 
   /** Guarda el perfil y sigue con lo que eligió. */
-  async function finish(next: 'program' | 'routines' | 'home' | 'train') {
+  async function finish(next: 'program' | 'routines' | 'home' | 'train' | 'code') {
     if (!repository) return;
     const body = parseBody(a);
     if (!body.ok) { setError(body.error); setStep(3); return; }
@@ -63,9 +63,10 @@ export default function OnboardingScreen() {
       if (next === 'program' && template) target = `/program/${await repository.adoptProgramTemplate(template.slug)}`;
       if (next === 'routines') target = '/routines/new';
       if (next === 'train') target = '/train';
+      if (next === 'code') target = '/redeem-code';
       router.back();
       if (target) router.push(target as never);
-      if (tier === 'olimpico' && a.estimateNutrition && body.heightCm && body.weightKg) {
+      if (next !== 'code' && tier === 'olimpico' && a.estimateNutrition && body.heightCm && body.weightKg) {
         router.push({ pathname: '/nutrition/estimate', params: { height: String(body.heightCm), weight: String(body.weightKg), goal: a.goal === 'health' ? 'lose' : a.goal === 'strength' ? 'gain' : 'maintain' } });
       }
     } catch (cause) {
@@ -129,6 +130,9 @@ export default function OnboardingScreen() {
         <ActionButton secondary onPress={() => void finish('train')}>Ver programas híbridos</ActionButton>
       </Card>}
       <Pressable accessibilityRole="button" onPress={() => void finish('home')}><Text style={s.link}>Solo quiero registrar mis entrenamientos</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void finish('code')} style={s.code}>
+        <Ionicons name="gift-outline" size={20} color={colors.accentText}/><Text style={s.codeText}>¿Tienes un código de atleta?</Text>
+      </Pressable>
     </> : null}
 
     {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
@@ -157,5 +161,6 @@ const s = themed(() => StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, switchText: { color: colors.text, fontSize: 14, flex: 1 },
   program: { color: colors.text, fontSize: 22, fontWeight: '800' }, reason: { color: colors.text, fontSize: 13, lineHeight: 19 },
   link: { color: colors.accentText, fontSize: 14, fontWeight: '700', textAlign: 'center', paddingVertical: 10 },
+  code: { minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, codeText: { color: colors.accentText, fontSize: 15, fontWeight: '700' },
   error: { color: colors.red, fontSize: 12 }, nav: { flexDirection: 'row', gap: 10 },
 }));

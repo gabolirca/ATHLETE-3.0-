@@ -60,8 +60,8 @@ let mockAnnouncements: Announcement[] = [];
 let mockPlans: Record<string, UserPlan[]> = {};
 function seedCodes(): ReferralCode[] {
   return [
-    { id: 'c1', code: 'ANAFIT', ownerName: 'Ana Torres', ownerEmail: 'ana@correo.mx', discountPercent: 20, trialDays: 14, commissionMxn: 30, maxUses: null, expiresOn: null, active: true, notes: null, createdAt: '2026-11-02', uses: 48, usesMonth: 12, paying: 19, commissionDueMxn: 570 },
-    { id: 'c2', code: 'BETOPOWER', ownerName: 'Beto Ramírez', ownerEmail: null, discountPercent: 15, trialDays: 7, commissionMxn: 25, maxUses: 200, expiresOn: '2027-03-31', active: true, notes: 'Powerlifting', createdAt: '2026-12-01', uses: 9, usesMonth: 9, paying: 2, commissionDueMxn: 50 },
+    { id: 'c1', code: 'ANAFIT', ownerName: 'Ana Torres', ownerEmail: 'ana@correo.mx', discountPercent: 0, trialDays: 0, commissionMxn: 30, giftPlan: 'pro', giftPeriod: 'P1M', giftReady: true, maxUses: null, expiresOn: null, active: true, notes: null, createdAt: '2026-11-02', uses: 48, usesMonth: 12, paying: 19, commissionDueMxn: 570 },
+    { id: 'c2', code: 'BETOPOWER', ownerName: 'Beto Ramírez', ownerEmail: null, discountPercent: 0, trialDays: 0, commissionMxn: 25, giftPlan: 'olimpico', giftPeriod: 'P1W', giftReady: false, maxUses: 200, expiresOn: '2027-03-31', active: true, notes: 'Powerlifting', createdAt: '2026-12-01', uses: 9, usesMonth: 9, paying: 2, commissionDueMxn: 50 },
   ];
 }
 mockCodes = seedCodes();

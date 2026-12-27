@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, formatApiError } from '../api/client';
-import type { CodePerson, ReferralCode, ReferralCodeInput } from '../api/types';
+import type { CodePerson, GiftPeriod, GiftPlan, ReferralCode, ReferralCodeInput } from '../api/types';
 import { useCached } from '../lib/useCached';
 
 const money = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);
@@ -11,11 +11,17 @@ function suggest(name: string): string {
 }
 
 const EMPTY: ReferralCodeInput = {
-  code: '', ownerName: '', ownerEmail: null, discountPercent: 20, trialDays: 14, commissionMxn: 30,
+  code: '', ownerName: '', ownerEmail: null, discountPercent: 0, trialDays: 0, commissionMxn: 30,
+  giftPlan: null, giftPeriod: null, giftReady: false,
   maxUses: null, expiresOn: null, active: true, notes: null,
 };
 
-/** Códigos para atletas que promocionan ATHLETE: descuento o días de prueba para quien entra, comisión para el atleta. */
+const PLAN: Record<GiftPlan, string> = { pro: 'Pro', olimpico: 'Olímpico' };
+const PERIOD: Record<GiftPeriod, string> = { P3D: '3 días', P1W: '7 días', P2W: '14 días', P1M: '1 mes', P2M: '2 meses', P3M: '3 meses', P6M: '6 meses', P1Y: '1 año' };
+const giftText = (c: { giftPlan?: GiftPlan | null; giftPeriod?: GiftPeriod | null }) =>
+  c.giftPlan && c.giftPeriod ? `${PERIOD[c.giftPeriod]} de ${PLAN[c.giftPlan]}` : null;
+
+/** Códigos para atletas que promocionan ATHLETE: regalo para quien entra (lo activa Apple) y comisión para el atleta. */
 export function CodesPage() {
   const cached = useCached('codes', () => api.platformListCodes());
   const codes = cached.data ?? null;
@@ -103,8 +109,8 @@ export function CodesPage() {
             <div className="field">
               <label htmlFor="cd-code">Código</label>
               <div className="row-gap" style={{ gap: 6 }}>
-                <input id="cd-code" className="input" required value={form.code} onChange={(e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} placeholder="ANAFIT" maxLength={20} />
-                <button type="button" className="btn btn-sm" onClick={() => set({ code: suggest(form.ownerName) })}>Generar</button>
+                <input id="cd-code" className="input" required value={form.code} onChange={(e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), giftReady: false })} placeholder="ANAFIT" maxLength={20} />
+                <button type="button" className="btn btn-sm" onClick={() => set({ code: suggest(form.ownerName), giftReady: false })}>Generar</button>
               </div>
             </div>
             <div className="field">
@@ -112,12 +118,22 @@ export function CodesPage() {
               <input id="cd-email" className="input" type="email" value={form.ownerEmail ?? ''} onChange={(e) => set({ ownerEmail: e.target.value || null })} />
             </div>
             <div className="field">
-              <label htmlFor="cd-disc">Descuento acordado (%)</label>
-              <input id="cd-disc" className="input" type="number" min={0} max={100} value={form.discountPercent} onChange={(e) => set({ discountPercent: Number(e.target.value) })} />
+              <label htmlFor="cd-gift">Regalo</label>
+              <select id="cd-gift" className="input" value={form.giftPlan ?? ''} onChange={(e) => {
+                const giftPlan = (e.target.value || null) as GiftPlan | null;
+                set({ giftPlan, giftPeriod: giftPlan ? form.giftPeriod ?? 'P1M' : null, giftReady: false });
+              }}>
+                <option value="">Sin regalo</option>
+                <option value="pro">Pro</option>
+                <option value="olimpico">Olímpico</option>
+              </select>
             </div>
             <div className="field">
-              <label htmlFor="cd-trial">Días de prueba acordados</label>
-              <input id="cd-trial" className="input" type="number" min={0} max={90} value={form.trialDays} onChange={(e) => set({ trialDays: Number(e.target.value) })} />
+              <label htmlFor="cd-period">Tiempo del regalo</label>
+              <select id="cd-period" className="input" disabled={!form.giftPlan} value={form.giftPeriod ?? ''} onChange={(e) => set({ giftPeriod: e.target.value as GiftPeriod, giftReady: false })}>
+                {!form.giftPlan && <option value="">—</option>}
+                {(Object.keys(PERIOD) as GiftPeriod[]).map((p) => <option key={p} value={p}>{PERIOD[p]}</option>)}
+              </select>
             </div>
             <div className="field">
               <label htmlFor="cd-com">Comisión al atleta por persona que paga (MXN)</label>
@@ -132,6 +148,20 @@ export function CodesPage() {
               <input id="cd-exp" className="input" type="date" value={form.expiresOn ?? ''} onChange={(e) => set({ expiresOn: e.target.value || null })} />
             </div>
           </div>
+          {form.giftPlan && form.giftPeriod && (
+            <div className="alert" style={{ marginBottom: 12 }}>
+              <strong>Para que el regalo funcione, créalo también en App Store Connect:</strong>
+              <ol style={{ margin: '8px 0', paddingLeft: 20 }}>
+                <li>ATHLETE → Suscripciones → {PLAN[form.giftPlan]} mensual → Códigos de oferta.</li>
+                <li>Oferta gratis de {PERIOD[form.giftPeriod]}, sin renovación automática para que no se cobre al terminar. Si ya existe, usa esa.</li>
+                <li>Agrega el código personalizado <strong>{form.code || '(escribe el código arriba)'}</strong>.</li>
+              </ol>
+              <label className="row-gap" style={{ gap: 8, cursor: 'pointer' }}>
+                <input type="checkbox" checked={form.giftReady} onChange={(e) => set({ giftReady: e.target.checked })} />
+                Ya lo creé en App Store Connect
+              </label>
+            </div>
+          )}
           <div className="field">
             <label htmlFor="cd-notes">Notas</label>
             <input id="cd-notes" className="input" value={form.notes ?? ''} onChange={(e) => set({ notes: e.target.value || null })} placeholder="Ej. powerlifter, Instagram @…" />
@@ -155,7 +185,7 @@ export function CodesPage() {
                 <tr>
                   <th>Código</th>
                   <th>Atleta</th>
-                  <th>Beneficio</th>
+                  <th>Regalo</th>
                   <th>Usos</th>
                   <th>Pagando</th>
                   <th>Comisión a pagar</th>
@@ -175,10 +205,8 @@ export function CodesPage() {
                       {c.ownerEmail && <div className="muted" style={{ fontSize: '0.78rem' }}>{c.ownerEmail}</div>}
                     </td>
                     <td>
-                      {c.discountPercent ? `${c.discountPercent}% de descuento` : ''}
-                      {c.discountPercent && c.trialDays ? ' · ' : ''}
-                      {c.trialDays ? `${c.trialDays} días gratis` : ''}
-                      {!c.discountPercent && !c.trialDays && <span className="muted">—</span>}
+                      {giftText(c) ?? <span className="muted">—</span>}
+                      {giftText(c) && !c.giftReady && <div className="muted" style={{ fontSize: '0.78rem' }}>Falta crearlo en Apple</div>}
                     </td>
                     <td>
                       {c.uses}
@@ -228,7 +256,7 @@ export function CodesPage() {
       )}
 
       <p className="muted" style={{ fontSize: '0.84rem' }}>
-        El código no da descuento ni días por sí solo: Apple y Google no lo permiten. El beneficio se crea como oferta en cada tienda cuando se activen los pagos.
+        El código no abre nada por sí solo: el regalo lo activa Apple con una oferta del mismo nombre. La comisión cuenta cuando la persona hace su primer pago, no durante el regalo.
       </p>
     </div>
   );

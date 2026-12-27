@@ -90,6 +90,13 @@ export async function restore(uid: string): Promise<boolean> {
   try { return ownedTier(await P.restorePurchases()) !== null; }
   catch (e) { throw new Error(purchaseMessage((e as { code?: string }).code)); }
 }
+/** Al volver de canjear un código en la App Store: trae lo que se activó fuera de la app. */
+export async function syncStore(uid: string): Promise<{ offers: Offer[]; owned: Owned | null }> {
+  const P = await connect(uid);
+  try { await P.syncPurchasesForResult(); }
+  catch { throw new Error('No pudimos revisar tu regalo. Revisa tu conexión e intenta de nuevo.'); }
+  return loadStore(uid);
+}
 const ownedTier = (info: CustomerInfo): PaidTier | null => (info.entitlements.active.olimpico ? 'olimpico' : info.entitlements.active.pro ? 'pro' : null);
 
 export async function manage(uid: string) { await (await connect(uid)).showManageSubscriptions(); }

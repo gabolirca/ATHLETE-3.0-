@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
   try {
     for (const uid of cuentas) {
       const e = estadoDe(await suscripcionesDe(uid, proyecto, llave));
-      const { error } = await admin.rpc('sync_store_subscription', { p_user_id: uid, p_tier: e.tier, p_expires_at: e.expiresAt, p_reference: e.reference, p_is_test: e.isTest });
+      const { error } = await admin.rpc('sync_store_subscription', { p_user_id: uid, p_tier: e.tier, p_expires_at: e.expiresAt, p_reference: e.reference, p_is_test: e.isTest, p_is_free: e.isFree });
       if (error) throw new Error(error.message.slice(0, 120));
       plan = e.tier;
     }

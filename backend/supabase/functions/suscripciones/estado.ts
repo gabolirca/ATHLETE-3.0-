@@ -4,11 +4,12 @@ export type Suscripcion = {
   gives_access?: boolean; status?: string; store?: string; environment?: string;
   current_period_ends_at?: number | null; ends_at?: number | null;
   entitlements?: { items?: Array<{ lookup_key?: string }> };
+  total_revenue_in_usd?: { gross?: number } | null;
 };
-export type Estado = { tier: 'pro' | 'olimpico' | null; expiresAt: string | null; reference: string | null; isTest: boolean };
+export type Estado = { tier: 'pro' | 'olimpico' | null; expiresAt: string | null; reference: string | null; isTest: boolean; /** Todavía no ha pagado nada (regalo o prueba): no genera comisión. */ isFree: boolean };
 
 const DIA = 86_400_000;
-const NADA: Estado = { tier: null, expiresAt: null, reference: null, isTest: false };
+const NADA: Estado = { tier: null, expiresAt: null, reference: null, isTest: false, isFree: false };
 
 /** La mejor suscripción vigente: Olímpico antes que Pro, pagada antes que de prueba, y la que dure más. */
 export function estadoDe(subs: Suscripcion[], ahora = Date.now()): Estado {
@@ -22,11 +23,11 @@ export function estadoDe(subs: Suscripcion[], ahora = Date.now()): Estado {
     const hasta = s.status === 'in_grace_period' ? Math.max(fin, ahora + 3 * DIA) : fin;
     // La tienda de prueba puede seguir diciendo "con acceso" ya vencida: manda la fecha.
     if (hasta <= ahora) return [];
-    return [{ tier, hasta, isTest: s.environment !== 'production', reference: s.store ?? 'tienda' }];
+    return [{ tier, hasta, isTest: s.environment !== 'production', reference: s.store ?? 'tienda', isFree: s.total_revenue_in_usd?.gross === 0 }];
   });
   vigentes.sort((a, b) => Number(b.tier === 'olimpico') - Number(a.tier === 'olimpico') || Number(a.isTest) - Number(b.isTest) || b.hasta - a.hasta);
   const m = vigentes[0];
-  return m ? { tier: m.tier, expiresAt: new Date(m.hasta).toISOString(), reference: m.reference, isTest: m.isTest } : NADA;
+  return m ? { tier: m.tier, expiresAt: new Date(m.hasta).toISOString(), reference: m.reference, isTest: m.isTest, isFree: m.isFree } : NADA;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

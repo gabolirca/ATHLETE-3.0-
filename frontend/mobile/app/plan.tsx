@@ -176,6 +176,10 @@ export default function PlanScreen() {
       {canBuy && isTestStore() ? <Text style={s.small}>Tienda de prueba: no se cobra nada y los precios salen en dólares.</Text> : null}
     </View>
 
+    {!included && !plan.loading ? <Pressable accessibilityRole="button" onPress={() => router.push('/redeem-code' as never)} style={s.code}>
+      <Ionicons name="gift-outline" size={20} color={colors.accentText}/><Text style={s.codeText}>Tengo un código de atleta</Text><Ionicons name="chevron-forward" size={18} color={colors.secondary}/>
+    </Pressable> : null}
+
     <View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: compare }} onPress={() => setCompare((v) => !v)} style={s.compareHead}>
         <Text style={s.compareTitle}>Comparar los planes</Text><Ionicons name={compare ? 'chevron-up' : 'chevron-down'} size={20} color={colors.secondary}/>
@@ -234,6 +238,8 @@ const s = themed(() => StyleSheet.create({
   item: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   itemIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceRaised },
   itemText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 20 },
+  code: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface },
+  codeText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   compareHead: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   compareTitle: { color: colors.text, fontSize: 20, ...displayBold },
   table: { paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.surface },

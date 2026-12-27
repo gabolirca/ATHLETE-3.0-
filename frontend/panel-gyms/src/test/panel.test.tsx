@@ -214,8 +214,13 @@ describe('Panel multi-gym ATHLETE', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo código' }));
     fireEvent.change(screen.getByLabelText('Atleta'), { target: { value: 'Carla Run' } });
     fireEvent.change(screen.getByLabelText('Código'), { target: { value: 'carla run' } });
+    fireEvent.change(screen.getByLabelText('Regalo'), { target: { value: 'pro' } });
+    fireEvent.change(screen.getByLabelText('Tiempo del regalo'), { target: { value: 'P1W' } });
+    expect(screen.getByText(/sin renovación automática/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Guardar código' }));
     expect(await screen.findByText('Código CARLARUN guardado.')).toBeInTheDocument();
+    expect(await screen.findByText('7 días de Pro')).toBeInTheDocument();
+    expect(screen.getAllByText('Falta crearlo en Apple').length).toBeGreaterThan(0);
     c.unmount();
 
     render(<UsersPage />);
