@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { localDateOfDevice } from '@/lib/localDate';
 
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 let mockParams: Record<string, string> = {};
 const today = localDateOfDevice(new Date());
 const mockNutrition = {
@@ -27,6 +27,7 @@ jest.mock('@/nutrition/mobileNutrition', () => ({ useNutrition: () => mockNutrit
 
 import NutritionScreen from '../../app/nutrition/index';
 import EstimatePlanScreen from '../../app/nutrition/estimate';
+import EstimateResultScreen from '../../app/nutrition/estimate-result';
 import NutritionTargetScreen from '../../app/nutrition/target';
 import PlanEditorScreen from '../../app/nutrition/plan-editor';
 
@@ -47,16 +48,23 @@ test('calcula con Mifflin-St Jeor y guarda la meta como "estimated"', async () =
   mockStore.set('athlete3.nutrition-disclaimer', JSON.stringify({ version: 'nutricion-provisional-v1-2026-11-07' }));
   const screen = await render(<EstimatePlanScreen />);
   await waitFor(() => expect(screen.getByText('Calcular mi plan')).toBeTruthy());
-  await fireEvent.press(screen.getByText('Calcular'));
+  await fireEvent.press(screen.getByText('Calcular mi dieta'));
   await waitFor(() => expect(screen.getByText('Elige una opción (la fórmula es distinta).')).toBeTruthy());
   await fireEvent.press(screen.getByText('Hombre'));
   await fireEvent.changeText(screen.getByLabelText('Edad (años)'), '30');
   await fireEvent.changeText(screen.getByLabelText('Estatura (cm)'), '180');
   await fireEvent.changeText(screen.getByLabelText('Peso (kg)'), '80');
-  await fireEvent.press(screen.getByText('Calcular'));
-  await waitFor(() => expect(screen.getByText('2760')).toBeTruthy()); // moderada, mantener
-  expect(screen.getByText('No es un plan de un nutriólogo.')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Usar como mi meta'));
+  await fireEvent.press(screen.getByText('Calcular mi dieta'));
+  const params = { sex: 'male', age: '30', height: '180', weight: '80', activity: 'moderate', goal: 'maintain' };
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/nutrition/estimate-result', params });
+  expect(screen.queryByText('Usar como mi meta')).toBeNull(); // el resultado ya no sale abajo del formulario
+  await screen.unmount();
+  mockParams = params;
+  const result = await render(<EstimateResultScreen />);
+  expect(result.getByText('2760')).toBeTruthy(); // moderada, mantener
+  expect(result.getByText(/No es un plan de un nutriólogo/)).toBeTruthy(); expect(result.getByText(/revisarlo con tu médico o nutriólogo/)).toBeTruthy();
+  expect(result.getByText('Así podría verse un día')).toBeTruthy(); expect(result.getByText('Desayuno')).toBeTruthy();
+  await fireEvent.press(result.getByText('Usar como mi meta'));
   await waitFor(() => expect(mockNutrition.setTarget).toHaveBeenCalledWith({ effectiveFrom: today, energyKcal: 2760, proteinG: 144, carbsG: expect.any(Number), fatG: 77, source: 'estimated' }));
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/nutrition');
 });
@@ -69,9 +77,13 @@ test('menores de edad no reciben cálculo', async () => {
   await fireEvent.changeText(screen.getByLabelText('Edad (años)'), '16');
   await fireEvent.changeText(screen.getByLabelText('Estatura (cm)'), '160');
   await fireEvent.changeText(screen.getByLabelText('Peso (kg)'), '55');
-  await fireEvent.press(screen.getByText('Calcular'));
+  await fireEvent.press(screen.getByText('Calcular mi dieta'));
   await waitFor(() => expect(screen.getByText('El cálculo es solo para adultos de 18 a 90 años.')).toBeTruthy());
-  expect(screen.queryByText('Usar como mi meta')).toBeNull();
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  await screen.unmount();
+  mockParams = { sex: 'female', age: '16', height: '160', weight: '55', activity: 'moderate', goal: 'lose' };
+  const result = await render(<EstimateResultScreen />);
+  expect(result.getByText('Faltan tus datos')).toBeTruthy(); expect(result.queryByText('Usar como mi meta')).toBeNull();
 });
 
 test('captura el plan del nutriólogo: kcal obligatorias, macros opcionales', async () => {

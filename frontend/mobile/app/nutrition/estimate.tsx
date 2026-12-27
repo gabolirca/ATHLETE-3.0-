@@ -4,17 +4,15 @@ import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { estimateNutritionPlan, validateNutritionPlanInput, type ActivityLevel, type BiologicalSex, type NutritionGoal, type NutritionPlanEstimate } from '@athlete/domain';
+import { validateNutritionPlanInput, type ActivityLevel, type BiologicalSex, type NutritionGoal } from '@athlete/domain';
 import { ActionButton } from '@/components/ActionButton';
 import { AppInput } from '@/components/AppInput';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Screen } from '@/components/Screen';
-import { Eyebrow, Label, Title } from '@/components/Typography';
+import { Eyebrow, Title } from '@/components/Typography';
 import { NUTRITION_DISCLAIMER, acceptNutritionDisclaimer, hasAcceptedNutritionDisclaimer } from '@/legal/nutritionDisclaimer';
-import { localDateOfDevice } from '@/lib/localDate';
-import { formatAmount, parseAmount } from '@/nutrition/mealForm';
-import { useNutrition } from '@/nutrition/mobileNutrition';
+import { parseAmount } from '@/nutrition/mealForm';
 import { colors, themed } from '@/theme/colors';
 import { ScreenSkeleton } from '@/components/Loading';
 
@@ -35,19 +33,16 @@ function EstimatePlanScreenContent() {
   const router = useRouter();
   // Desde el asistente de bienvenida llegan estatura, peso y la meta para no volver a preguntarlos.
   const params = useLocalSearchParams<{ height?: string; weight?: string; goal?: string }>();
-  const nutrition = useNutrition();
   const [accepted, setAccepted] = useState<boolean | null>(null);
   const [checked, setChecked] = useState(false);
   const [sex, setSex] = useState<BiologicalSex | null>(null);
   const [activity, setActivity] = useState<ActivityLevel>('moderate');
   const [goal, setGoal] = useState<NutritionGoal>(params.goal === 'lose' || params.goal === 'gain' ? params.goal : 'maintain');
   const [values, setValues] = useState({ age: '', height: params.height ?? '', weight: params.weight ?? '' });
-  const [errors, setErrors] = useState<Partial<Record<'sex' | 'age' | 'height' | 'weight' | 'form', string>>>({});
-  const [plan, setPlan] = useState<NutritionPlanEstimate | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<'sex' | 'age' | 'height' | 'weight', string>>>({});
 
   useEffect(() => { void hasAcceptedNutritionDisclaimer().then(setAccepted); }, []);
-  const set = (k: keyof typeof values, v: string) => { setValues((cur) => ({ ...cur, [k]: v })); setPlan(null); };
+  const set = (k: keyof typeof values, v: string) => { setValues((cur) => ({ ...cur, [k]: v })); };
 
   if (accepted === null) return <Screen><ScreenSkeleton cards={2}/></Screen>;
 
@@ -76,21 +71,8 @@ function EstimatePlanScreenContent() {
     if (invalid.includes('height')) e.height = 'Escribe tu estatura en centímetros (120–230).';
     if (invalid.includes('weight')) e.weight = 'Escribe tu peso en kilos (35–300).';
     setErrors(e);
-    if (Object.keys(e).length || !sex) { setPlan(null); return; }
-    setPlan(estimateNutritionPlan({ sex, ageYears: age!, heightCm: height!, weightKg: weight!, activity, goal }));
-  }
-
-  async function useAsTarget() {
-    if (!nutrition || !plan || saving) return;
-    setSaving(true);
-    try {
-      await nutrition.setTarget({ effectiveFrom: localDateOfDevice(new Date()), energyKcal: plan.energyKcal, proteinG: plan.proteinG, carbsG: plan.carbsG, fatG: plan.fatG, source: 'estimated' });
-      router.dismissTo('/nutrition');
-    } catch (cause) {
-      setErrors({ form: cause instanceof Error ? cause.message : 'No se pudo guardar la meta.' });
-    } finally {
-      setSaving(false);
-    }
+    if (Object.keys(e).length || !sex) return;
+    router.push({ pathname: '/nutrition/estimate-result', params: { sex, age: String(age), height: String(height), weight: String(weight), activity, goal } } as never);
   }
 
   const num = { autoCorrect: false, spellCheck: false, keyboardType: 'decimal-pad' as const };
@@ -99,8 +81,8 @@ function EstimatePlanScreenContent() {
     <Card>
       <Eyebrow>SEXO (PARA LA FÓRMULA)</Eyebrow>
       <View style={s.chips}>
-        <Chip label="Hombre" selected={sex === 'male'} onPress={() => { setSex('male'); setPlan(null); }}/>
-        <Chip label="Mujer" selected={sex === 'female'} onPress={() => { setSex('female'); setPlan(null); }}/>
+        <Chip label="Hombre" selected={sex === 'male'} onPress={() => { setSex('male'); }}/>
+        <Chip label="Mujer" selected={sex === 'female'} onPress={() => { setSex('female'); }}/>
       </View>
       {errors.sex ? <Text accessibilityRole="alert" style={s.error}>{errors.sex}</Text> : null}
       <View style={s.row}>
@@ -112,34 +94,17 @@ function EstimatePlanScreenContent() {
     <Card>
       <Eyebrow>ACTIVIDAD</Eyebrow>
       {ACTIVITIES.map((a) => <Pressable key={a.key} accessibilityRole="button" accessibilityState={{ selected: activity === a.key }} accessibilityLabel={a.label}
-        onPress={() => { setActivity(a.key); setPlan(null); }} style={[s.option, activity === a.key && s.optionOn]}>
+        onPress={() => { setActivity(a.key); }} style={[s.option, activity === a.key && s.optionOn]}>
         <Text style={s.optionLabel}>{a.label}</Text><Text style={s.hint}>{a.detail}</Text>
       </Pressable>)}
     </Card>
     <Card>
       <Eyebrow>OBJETIVO</Eyebrow>
-      <View style={s.chips}>{GOALS.map((g) => <Chip key={g.key} label={g.label} selected={goal === g.key} onPress={() => { setGoal(g.key); setPlan(null); }}/>)}</View>
+      <View style={s.chips}>{GOALS.map((g) => <Chip key={g.key} label={g.label} selected={goal === g.key} onPress={() => { setGoal(g.key); }}/>)}</View>
     </Card>
-    <ActionButton secondary onPress={calculate}>Calcular</ActionButton>
-
-    {plan ? <Card accent={colors.blue}>
-      <Eyebrow>SUGERENCIA PROVISIONAL</Eyebrow>
-      <View style={s.kcalRow}><Text style={s.kcal}>{formatAmount(plan.energyKcal)}</Text><Text style={s.unit}>kcal al día</Text></View>
-      <View style={s.row}>
-        <Macro label="Proteína" value={plan.proteinG}/><Macro label="Carbos" value={plan.carbsG}/><Macro label="Grasa" value={plan.fatG}/>
-      </View>
-      <Text style={s.hint}>Basal {formatAmount(plan.bmrKcal)} kcal · gasto diario estimado {formatAmount(plan.tdeeKcal)} kcal.</Text>
-      {plan.flooredToMinimum ? <Text style={s.warn}>Lo subimos al mínimo recomendado sin supervisión. Para bajar más, hazlo con un nutriólogo.</Text> : null}
-      <Label>No es un plan de un nutriólogo.</Label>
-      <SourcesLink/>
-      {errors.form ? <Text accessibilityRole="alert" style={s.error}>{errors.form}</Text> : null}
-      <ActionButton onPress={() => void useAsTarget()} loading={saving}>Usar como mi meta</ActionButton>
-    </Card> : null}
+    <ActionButton onPress={calculate}>Calcular mi dieta</ActionButton>
+    <Text style={s.foot}>Es una estimación general. En la siguiente pantalla ves cuánto sería y cómo podría verse un día.</Text>
   </Screen>;
-}
-
-function Macro({ label, value }: { label: string; value: number }) {
-  return <View style={s.macro}><Text style={s.macroValue}>{value} g</Text><Text style={s.hint}>{label}</Text></View>;
 }
 
 const s = themed(() => StyleSheet.create({
@@ -155,11 +120,6 @@ const s = themed(() => StyleSheet.create({
   optionOn: { borderColor: colors.blue, backgroundColor: colors.accentDeep },
   optionLabel: { color: colors.text, fontSize: 13, fontWeight: '800' },
   hint: { color: colors.secondary, fontSize: 11, lineHeight: 16 },
-  warn: { color: colors.amber, fontSize: 11, lineHeight: 16 },
   error: { color: colors.red, fontSize: 11 },
-  kcalRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  kcal: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -1 },
-  unit: { color: colors.secondary, fontSize: 14, fontWeight: '700' },
-  macro: { flex: 1, backgroundColor: colors.surfaceRaised, borderRadius: 12, padding: 10, gap: 2 },
-  macroValue: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  foot: { color: colors.secondary, fontSize: 12, lineHeight: 17, textAlign: 'center' },
 }));

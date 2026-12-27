@@ -21,3 +21,4 @@ export * from './health';
 export * from './benchmarks';
 export * from './bodyweight';
 export * from './smae';
+export * from './exampleDay';
